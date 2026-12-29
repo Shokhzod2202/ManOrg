@@ -179,6 +179,104 @@ describe('ordering from a custom supplier', () => {
     expect(cleared.body.supplierName).toBeNull();
   });
 
+  it('sells an item by the box and by the piece, each at its price (issue 163)', async () => {
+    const other = await store().post('/market/custom-suppliers').send({ name: 'Drinks house' });
+    const base = `/market/custom-suppliers/${other.body.id}`;
+    const pear = await product('Pear drink 450 ml', '8801234500048', 12);
+    const added = await store()
+      .post(`${base}/items`)
+      .send({ productId: pear, price: 19_200 })
+      .expect(201);
+    const itemId = added.body.id as string;
+    let version = 1;
+    const change = (body: Record<string, unknown>) =>
+      store().patch(`${base}/items/${itemId}`).set('If-Match', String(version)).send(body);
+    expect(added.body).toMatchObject({
+      unit: 'box',
+      unitsPerBox: 12,
+      piecePrice: null,
+      pricePerPiece: 1_600,
+      alsoByPiece: false,
+    });
+    const place = (lines: unknown[]) =>
+      store().post(`${base}/orders`).send({ pickupOn: tomorrow(), lines });
+    // Sold only by the box: a piece is refused.
+    await place([{ itemId, quantity: 5, unit: 'piece' }]).expect(400);
+    await place([{ itemId, quantity: 5, unit: 'crate' }]).expect(400);
+    await change({ piecePrice: -1 }).expect(400);
+    const both = await change({ alsoByPiece: true, piecePrice: 1_700 }).expect(200);
+    version = both.body.version;
+    expect(both.body).toMatchObject({ price: 19_200, piecePrice: 1_700, pricePerPiece: 1_700 });
+    const audit = await auditFor(itemId, { organizationId: storeId, userId: admin.userId });
+    expect(audit.at(-1)).toMatchObject({
+      before: { piecePrice: null, alsoByPiece: false },
+      after: { piecePrice: 1_700, alsoByPiece: true },
+    });
+
+    const order = await place([{ itemId, quantity: 5, unit: 'piece' }]).expect(201);
+    expect(order.body).toMatchObject({ total: 8_500 });
+    expect(order.body.lines[0]).toMatchObject({
+      unit: 'piece',
+      unitsPerBox: 1,
+      pieces: 5,
+      price: 1_700,
+    });
+    // Without a unit a new order counts boxes, and a change keeps what the order counts.
+    const boxes = await place([{ itemId, quantity: 2 }]).expect(201);
+    expect(boxes.body.lines[0]).toMatchObject({ unit: 'box', pieces: 24, amount: 38_400 });
+    const url = `/market/custom-supplier-orders/${order.body.id}`;
+    const more = await store()
+      .patch(url)
+      .set('If-Match', '1')
+      .send({ lines: [{ itemId, quantity: 7 }] })
+      .expect(200);
+    expect(more.body.lines[0]).toMatchObject({ unit: 'piece', quantity: 7, amount: 11_900 });
+
+    // The supplier's price is for a piece: it stays with pieces and goes with a change to boxes.
+    const token = order.body.sharePath.slice(3);
+    await api.http
+      .patch(`/api/v1/public/custom-orders/${token}`)
+      .set('If-Match', String(more.body.version))
+      .send({ lines: [{ id: more.body.lines[0].id, price: 1_500 }] })
+      .expect(200);
+    let now = await store().get(url).expect(200);
+    now = await store()
+      .patch(url)
+      .set('If-Match', String(now.body.version))
+      .send({ lines: [{ itemId, quantity: 8, unit: 'piece' }] })
+      .expect(200);
+    expect(now.body.lines[0]).toMatchObject({ supplierPrice: 1_500, amount: 12_000 });
+
+    // No longer sold by the piece: a line already ordered so keeps its unit and price.
+    version = (await change({ alsoByPiece: false }).expect(200)).body.version;
+    now = await store()
+      .patch(url)
+      .set('If-Match', String(now.body.version))
+      .send({ lines: [{ itemId, quantity: 9, unit: 'piece' }] })
+      .expect(200);
+    expect(now.body.lines[0]).toMatchObject({ unit: 'piece', unitsPerBox: 1, price: 1_700 });
+    now = await store()
+      .patch(url)
+      .set('If-Match', String(now.body.version))
+      .send({ lines: [{ itemId, quantity: 1, unit: 'box' }] })
+      .expect(200);
+    expect(now.body.lines[0]).toMatchObject({ supplierPrice: null, amount: 19_200 });
+
+    // Sold by the piece only: the saved piece price is its price, and box fields are refused.
+    const single = await change({ unit: 'piece' }).expect(200);
+    version = single.body.version;
+    expect(single.body).toMatchObject({
+      unit: 'piece',
+      unitsPerBox: 1,
+      price: 1_700,
+      piecePrice: null,
+      pricePerPiece: 1_700,
+      alsoByPiece: false,
+    });
+    await change({ piecePrice: 1_800 }).expect(400);
+    await change({ alsoByPiece: true }).expect(400);
+  });
+
   it('numbers the next order 2 and lists the newest first', async () => {
     const next = await store()
       .post(`/market/custom-suppliers/${supplierId}/orders`)

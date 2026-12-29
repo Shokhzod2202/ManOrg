@@ -235,7 +235,10 @@ describe('who sells this item (Scan → Order)', () => {
           unit: 'box',
           unitsPerBox: 10,
           price: 50_000,
+          pricePerPiece: 5_000,
+          alsoByPiece: false,
           onTruck: 0,
+          onTruckUnit: 'box',
           openOrders: [],
         },
         {
@@ -244,7 +247,10 @@ describe('who sells this item (Scan → Order)', () => {
           unit: 'piece',
           unitsPerBox: 1,
           price: null,
+          pricePerPiece: null,
+          alsoByPiece: false,
           onTruck: 0,
+          onTruckUnit: 'piece',
           openOrders: [],
         },
       ]);
@@ -263,6 +269,17 @@ describe('who sells this item (Scan → Order)', () => {
         manual: true,
       });
       expect((await manual())[1]).toMatchObject({ itemId: kbItem, onTruck: 5 });
+      // Decided 2026-12-29 (issue 163): a line says whether it counts boxes or pieces, never both.
+      const line = { productId: kbItem, quantity: 1, name: 'Doktorskaya', unitPrice: null };
+      await store()
+        .put(`/market/order-drafts/${kb}`)
+        .send({
+          lines: [
+            { ...line, unit: 'box' },
+            { ...line, unit: 'piece' },
+          ],
+        })
+        .expect(400);
       // Another store cannot save an order for it.
       await api
         .as(other, otherId)
@@ -292,7 +309,8 @@ describe('who sells this item (Scan → Order)', () => {
         number: 1,
         pickupOn: day(3),
         quantity: 0,
-        lines: [{ itemId: teaItem.id, quantity: 6 }],
+        unit: 'piece',
+        lines: [{ itemId: teaItem.id, quantity: 6, unit: 'piece' }],
       });
       await store()
         .patch(`/market/custom-supplier-orders/${open.id}`)

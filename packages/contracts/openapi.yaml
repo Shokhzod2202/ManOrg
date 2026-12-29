@@ -11048,6 +11048,9 @@ paths:
         Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item.
         New orders, their link and Telegram posts carry it, so the supplier knows the item; the
         store's product keeps its name.
+        Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by
+        the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it
+        be ordered by the piece too; both are refused (400) for an item sold by the piece.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -11066,6 +11069,8 @@ paths:
                 unit: { type: string, enum: [box, piece] }
                 unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
                 price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                piecePrice: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                alsoByPiece: { type: boolean }
                 imageKey: { type: [string, 'null'], maxLength: 200 }
       responses:
         '201':
@@ -11086,6 +11091,10 @@ paths:
         Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted.
         Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for
         the item; null goes back to the store's product name. Orders already placed keep theirs.
+        Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by
+        the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it
+        be ordered by the piece too; both are refused (400) for an item sold by the piece.
+        Changing unit from box to piece without a price takes piecePrice as the price.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -11105,6 +11114,8 @@ paths:
                 unit: { type: string, enum: [box, piece] }
                 unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
                 price: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                piecePrice: { type: [integer, 'null'], minimum: 0, maximum: 100000000 }
+                alsoByPiece: { type: boolean }
                 imageKey: { type: [string, 'null'], maxLength: 200 }
                 archived: { type: boolean }
       responses:
@@ -20307,6 +20318,9 @@ components:
           unit,
           unitsPerBox,
           price,
+          piecePrice,
+          pricePerPiece,
+          alsoByPiece,
           archived,
           version,
         ]
@@ -20328,7 +20342,16 @@ components:
             no copy yet, then show imageUrl.
         unit: { type: string, enum: [box, piece] }
         unitsPerBox: { type: integer }
-        price: { type: [integer, 'null'] }
+        price: { type: [integer, 'null'], description: 'For one unit: a box or a piece.' }
+        piecePrice:
+          type: [integer, 'null']
+          description: The price saved for one piece of an item sold by the box.
+        pricePerPiece:
+          type: [integer, 'null']
+          description: >-
+            What one piece costs: piecePrice, else the box price divided by its pieces (rounded);
+            null without a price.
+        alsoByPiece: { type: boolean, description: Sold by the box and orderable by the piece too. }
         archived: { type: boolean }
         version: { type: integer }
     CustomSupplierDetail:
@@ -20347,6 +20370,12 @@ components:
       properties:
         itemId: { type: string, format: uuid }
         quantity: { type: integer, minimum: 1, maximum: 100000 }
+        unit:
+          type: string
+          enum: [box, piece]
+          description: >-
+            Decided 2026-12-29 (issue 163). What quantity counts. Left out, the unit the item already
+            has on this order, else the item's own. piece on an item sold by the box needs alsoByPiece.
     CustomSupplierOrder:
       type: object
       required:
@@ -23497,6 +23526,12 @@ components:
         productId: { type: string, format: uuid }
         quantity: { type: integer, minimum: 1, maximum: 100000 }
         name: { type: string, minLength: 1, maxLength: 200 }
+        unit:
+          type: string
+          enum: [box, piece]
+          description: >-
+            Decided 2026-12-29 (issue 163). What a Manual supplier's line counts; left out, the
+            item's own unit. One product cannot be on the draft both ways.
         unitPrice:
           {
             type: [integer, 'null'],
@@ -23568,8 +23603,20 @@ components:
                     quantity: { type: integer }
     ManualProductOffer:
       type: object
-      description: "One of the store's Manual suppliers with the item on its list (decided 2026-12-27). Quantities are in `unit`."
-      required: [supplier, itemId, unit, unitsPerBox, price, onTruck, openOrders]
+      description: "One of the store's Manual suppliers with the item on its list (decided 2026-12-27). Quantities are in the unit named beside them (issue 163)."
+      required:
+        [
+          supplier,
+          itemId,
+          unit,
+          unitsPerBox,
+          price,
+          pricePerPiece,
+          alsoByPiece,
+          onTruck,
+          onTruckUnit,
+          openOrders,
+        ]
       properties:
         supplier:
           type: object
@@ -23582,28 +23629,33 @@ components:
         unit: { type: string, enum: [box, piece] }
         unitsPerBox: { type: integer }
         price: { type: [integer, 'null'], description: 'Per box or piece, as the unit says.' }
+        pricePerPiece: { type: [integer, 'null'] }
+        alsoByPiece: { type: boolean, description: Sold by the box and orderable by the piece too. }
         onTruck: { type: integer }
+        onTruckUnit: { type: string, enum: [box, piece] }
         openOrders:
           type: array
           description: 'Placed orders for a pickup from today on. One with an item since taken off the list, or one the supplier said they have none of, is left out: it is changed on its own page.'
           items:
             type: object
-            required: [id, number, pickupOn, version, quantity, lines]
+            required: [id, number, pickupOn, version, quantity, unit, lines]
             properties:
               id: { type: string, format: uuid }
               number: { type: integer }
               pickupOn: { type: string, format: date }
               version: { type: integer }
               quantity: { type: integer, description: 'This item in the order now.' }
+              unit: { type: string, enum: [box, piece] }
               lines:
                 type: array
                 description: "The order's lines as they stand, with the supplier's own quantity when they changed it."
                 items:
                   type: object
-                  required: [itemId, quantity]
+                  required: [itemId, quantity, unit]
                   properties:
                     itemId: { type: string, format: uuid }
                     quantity: { type: integer }
+                    unit: { type: string, enum: [box, piece] }
     OrderDraft:
       type: object
       required: [id, supplier, lines, lineCount, estimatedTotal, deliveryDate, updatedAt]

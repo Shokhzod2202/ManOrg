@@ -8,6 +8,8 @@ const lines = z
     z.strictObject({
       itemId: z.uuid(),
       quantity: z.number().int().min(1).max(100_000),
+      /** Decided 2026-12-29 (issue 163): left out, the order's own unit, else the item's. */
+      unit: z.enum(['box', 'piece']).optional(),
     }),
   )
   .min(1, 'Add at least one item.')

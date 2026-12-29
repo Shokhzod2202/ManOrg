@@ -11,12 +11,18 @@ import { ShowMore, useParts } from '../../../../../../components/show-more';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
 import { get, patch, post, put } from '../../../../../../lib/api';
 import { seoulDate, won } from '../../../../../../lib/format';
-import { supplierNamed } from '../../../../../../lib/own-items';
+import {
+  type OwnSold,
+  type OwnUnit,
+  ownPrice,
+  supplierNamed,
+  switchedOwn,
+} from '../../../../../../lib/own-items';
 import { t } from '../../../../../../lib/i18n';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
 
-interface Item {
+interface Item extends OwnSold {
   id: string;
   /** What the supplier calls it; the store's own name when it saved none (issue 164). */
   name: string;
@@ -25,9 +31,6 @@ interface Item {
   imageUrl: string | null;
   /** The small copy the list shows; null when there is none yet. */
   thumbnailUrl: string | null;
-  unit: 'box' | 'piece';
-  unitsPerBox: number;
-  price: number | null;
   archived: boolean;
 }
 interface Supplier {
@@ -51,17 +54,18 @@ interface OrderDetail {
   status: 'placed' | 'cancelled' | 'received';
   sharePath: string | null;
   version: number;
-  lines: { itemId: string; quantity: number }[];
+  lines: { itemId: string; quantity: number; unit: OwnUnit }[];
 }
 
 /** Cards drawn at a time on a long list. */
 const PART = 40;
 
 /** The lines as one string, to tell whether they changed since the truck last saved them. */
-const keyOf = (qty: Record<string, number>) =>
+const keyOf = (qty: Record<string, number>, units: Record<string, OwnUnit>) =>
   JSON.stringify(
     Object.entries(qty)
       .filter(([, n]) => n > 0)
+      .map(([id, n]) => [id, `${n} ${units[id] ?? ''}`] as const)
       .sort(([a], [b]) => a.localeCompare(b)),
   );
 
@@ -104,6 +108,8 @@ function OrderForm() {
   );
   const act = useAction();
   const [qty, setQty] = useState<Record<string, number>>({});
+  /** Decided 2026-12-29 (issue 163): box or piece, for each item sold both ways, once chosen. */
+  const [units, setUnits] = useState<Record<string, OwnUnit>>({});
   const [q, setQ] = useState('');
   const [pickupOn, setPickupOn] = useState(seoulDate(1));
   const [note, setNote] = useState('');
@@ -125,11 +131,14 @@ function OrderForm() {
         if (!live) return;
         const d: Draft | undefined = r.items.find((x) => x.supplier.id === id);
         const saved = Object.fromEntries((d?.lines ?? []).map((l) => [l.productId, l.quantity]));
-        setSavedKey(keyOf(saved));
+        const by: Record<string, OwnUnit> = {};
+        for (const l of d?.lines ?? []) if (l.unit) by[l.productId] = l.unit;
+        setSavedKey(keyOf(saved, by));
         if (!d) return;
         setDraftId(d.id);
         // Anything already typed here stands.
         setQty((typed) => ({ ...saved, ...typed }));
+        setUnits((typed) => ({ ...by, ...typed }));
         if (d.deliveryDate && d.deliveryDate >= seoulDate()) setPickupOn(d.deliveryDate);
         if (openReview) setReviewing(true);
       })
@@ -141,8 +150,10 @@ function OrderForm() {
     // Loaded once per supplier.
   }, [id, editId]);
 
-  const fill = (o: OrderDetail) =>
+  const fill = (o: OrderDetail) => {
     setQty(Object.fromEntries(o.lines.map((l) => [l.itemId, l.quantity])));
+    setUnits(Object.fromEntries(o.lines.map((l) => [l.itemId, l.unit])));
+  };
 
   useEffect(() => {
     if (!editId) return;
@@ -189,10 +200,14 @@ function OrderForm() {
       )
     : items;
   const byId = new Map(items.map((i) => [i.id, i]));
+  const unitOf = (itemId: string): OwnUnit => {
+    const i = byId.get(itemId)!;
+    return i.alsoByPiece ? (units[itemId] ?? i.unit) : i.unit;
+  };
   const lines = Object.entries(qty)
     .filter(([itemId, n]) => n > 0 && byId.has(itemId))
-    .map(([itemId, quantity]) => ({ itemId, quantity }));
-  const priceOf = (itemId: string) => byId.get(itemId)?.price ?? null;
+    .map(([itemId, quantity]) => ({ itemId, quantity, unit: unitOf(itemId) }));
+  const priceOf = (itemId: string) => ownPrice(byId.get(itemId)!, unitOf(itemId));
   const total = lines.reduce((sum, l) => sum + (priceOf(l.itemId) ?? 0) * l.quantity, 0);
   const unpriced = lines.filter((l) => priceOf(l.itemId) === null).length;
   const parts = useParts(shown.length, PART, needle);
@@ -201,17 +216,32 @@ function OrderForm() {
       setQty((x) => ({ ...x, [itemId]: Math.max(0, Math.floor(n) || 0) })),
     [],
   );
+  /** The other unit, for the same goods: 2 boxes of 12 become 24 pieces, 13 pieces 2 boxes. */
+  const switchUnit = useCallback((i: Item, to: OwnUnit) => {
+    setUnits((x) => ({ ...x, [i.id]: to }));
+    setQty((x) => (x[i.id] ? { ...x, [i.id]: switchedOwn(x[i.id]!, to, i.unitsPerBox) } : x));
+  }, []);
+
+  // Saved by the piece, and sold only by the box since: whole boxes of it.
+  useEffect(() => {
+    const gone = items.filter(
+      (i) => i.unit === 'box' && !i.alsoByPiece && units[i.id] === 'piece' && qty[i.id],
+    );
+    for (const i of gone) switchUnit(i, 'box');
+  }, [supplier.data, units]);
 
   // Left with a changed order: it stays on the truck.
   const leave = useRef<() => void>(() => undefined);
   leave.current = () => {
-    if (editing || editId || !supplier.data || savedKey === null || keyOf(qty) === savedKey) return;
+    if (editing || editId || !supplier.data || savedKey === null) return;
+    if (keyOf(qty, units) === savedKey) return;
     void put(`/market/order-drafts/${id}`, {
       lines: lines.map((l) => ({
         productId: l.itemId,
         quantity: l.quantity,
         name: byId.get(l.itemId)!.name,
         unitPrice: priceOf(l.itemId),
+        unit: l.unit,
       })),
       deliveryDate: pickupOn || null,
     })
@@ -222,7 +252,7 @@ function OrderForm() {
 
   /** Takes the saved order off the truck, kept as placed or discarded. */
   function offTruck(reason: 'placed' | 'discarded') {
-    setSavedKey(keyOf({}));
+    setSavedKey(keyOf({}, {}));
     if (!draftId) return;
     setDraftId(null);
     void post(`/market/order-drafts/${draftId}/discard`, { reason })
@@ -273,8 +303,8 @@ function OrderForm() {
         }
       });
 
-  const unitText = (i: Item, n: number) =>
-    i.unit === 'box'
+  const unitText = (i: Item, n: number, unit: OwnUnit) =>
+    unit === 'box'
       ? t('{n} box ({pieces} pcs)', { n, pieces: n * i.unitsPerBox })
       : t('{n} pcs', { n });
 
@@ -322,7 +352,14 @@ function OrderForm() {
             {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
             <div className="catalog-grid">
               {shown.slice(0, parts.n).map((i) => (
-                <ItemCard key={i.id} i={i} n={qty[i.id] ?? 0} setLine={setLine} />
+                <ItemCard
+                  key={i.id}
+                  i={i}
+                  n={qty[i.id] ?? 0}
+                  unit={unitOf(i.id)}
+                  setLine={setLine}
+                  switchUnit={switchUnit}
+                />
               ))}
             </div>
             <ShowMore n={parts.n} total={shown.length} more={parts.more} />
@@ -442,16 +479,17 @@ function OrderForm() {
             <div className="list" style={{ padding: 0 }}>
               {lines.map((l) => {
                 const i = byId.get(l.itemId)!;
+                const price = priceOf(l.itemId);
                 return (
                   <div key={l.itemId} className="list-row" data-testid="review-line">
                     <span className="grow">
                       <b>{i.name}</b>
                       <span className="muted small">
-                        {unitText(i, l.quantity)}
-                        {i.price !== null ? ` · ${l.quantity} × ${won(i.price)}` : ''}
+                        {unitText(i, l.quantity, l.unit)}
+                        {price !== null ? ` · ${l.quantity} × ${won(price)}` : ''}
                       </span>
                     </span>
-                    <b>{i.price !== null ? won(i.price * l.quantity) : '–'}</b>
+                    <b>{price !== null ? won(price * l.quantity) : '–'}</b>
                   </div>
                 );
               })}
@@ -467,12 +505,25 @@ function OrderForm() {
 const ItemCard = memo(function ItemCard({
   i,
   n,
+  unit,
   setLine,
+  switchUnit,
 }: {
   i: Item;
   n: number;
+  /** What `n` counts. */
+  unit: OwnUnit;
   setLine: (itemId: string, n: number) => void;
+  switchUnit: (i: Item, to: OwnUnit) => void;
 }) {
+  // Decided 2026-12-29 (owner, issue 163): a box shows its own price and the price of a piece.
+  const prices =
+    i.unit === 'box' && (i.unitsPerBox > 1 || i.alsoByPiece)
+      ? [
+          { label: t('Price per box:'), price: i.price },
+          { label: t('Price per piece:'), price: i.pricePerPiece },
+        ].filter((x): x is { label: string; price: number } => x.price != null)
+      : undefined;
   return (
     <ProductCard
       p={{
@@ -483,12 +534,35 @@ const ItemCard = memo(function ItemCard({
         caseQuantity: i.unit === 'box' ? i.unitsPerBox : null,
       }}
       price={i.price}
+      prices={prices}
       testId={`item-${i.name}`}
       side={
         <div className="unit-side">
-          <span className="unit-only">
-            {i.unit === 'box' ? t('By the box') : t('By the piece')}
-          </span>
+          {i.alsoByPiece ? (
+            <div
+              className="unit-switch"
+              role="group"
+              aria-label={t('Order {name} by', { name: i.name })}
+            >
+              {(['box', 'piece'] as const).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  className={unit === u ? 'on' : ''}
+                  aria-pressed={unit === u}
+                  onClick={() => {
+                    if (unit !== u) switchUnit(i, u);
+                  }}
+                >
+                  {u === 'box' ? t('Box') : t('Piece')}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span className="unit-only">
+              {i.unit === 'box' ? t('By the box') : t('By the piece')}
+            </span>
+          )}
           {i.barcode ? <span className="muted small">{i.barcode}</span> : null}
         </div>
       }
@@ -507,7 +581,7 @@ const ItemCard = memo(function ItemCard({
           min={0}
           inputMode="numeric"
           aria-label={
-            i.unit === 'box'
+            unit === 'box'
               ? t('Boxes of {name}', { name: i.name })
               : t('Quantity of {name}', { name: i.name })
           }

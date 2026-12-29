@@ -14,6 +14,7 @@ import {
   type SupplierOrderInput,
   type UpdateCustomOrderInput,
 } from './custom-supplier-orders.schemas';
+import { type CustomUnit, soldBy } from './custom-item-units';
 import { itemBarcode } from './custom-suppliers.service';
 import { sellAgain } from './selling';
 import { addStock, resolveLocation } from './stock-ledger';
@@ -270,16 +271,16 @@ export class CustomSupplierOrdersService {
       if (input.lines && !input.cancelled) {
         // The store's new quantities stand; what the supplier said about an item (none in
         // stock, their price) stays with that item.
-        const kept = new Map(
-          before.lines.map((l) => [
-            l.itemId,
-            { outOfStock: l.outOfStock, supplierPrice: l.supplierPrice },
-          ]),
-        );
-        const data = (await this.lineData(tx, org, before.supplierId, input.lines)).map((d) => ({
-          ...d,
-          ...kept.get(d.itemId),
-        }));
+        const kept = new Map(before.lines.map((l) => [l.itemId, l]));
+        const data = (
+          await this.lineData(tx, org, before.supplierId, input.lines, before.lines)
+        ).map((d) => {
+          const was = kept.get(d.itemId);
+          if (!was) return d;
+          // Their price is for a box or for a piece, so it goes when the line changes unit.
+          const supplierPrice = was.unit === d.unit ? was.supplierPrice : null;
+          return { ...d, outOfStock: was.outOfStock, supplierPrice };
+        });
         await tx.customSupplierOrderLine.deleteMany({
           where: { organizationId: org.organizationId, orderId },
         });
@@ -655,12 +656,15 @@ export class CustomSupplierOrdersService {
   /**
    * Lines for the chosen items, with each item's name, unit and price as they are now. The name is
    * the supplier's own when the store saved one (issue 164), so the supplier knows the item.
+   * An item sold both ways goes by the box or the piece (issue 163). A line already on the order
+   * keeps its unit, even when the item is no longer sold that way.
    */
   private async lineData(
     tx: Tx,
     org: OrgContext,
     supplierId: string,
-    lines: { itemId: string; quantity: number }[],
+    lines: { itemId: string; quantity: number; unit?: CustomUnit }[],
+    before: LineRow[] = [],
   ) {
     const items = await tx.customSupplierItem.findMany({
       where: {
@@ -678,17 +682,28 @@ export class CustomSupplierOrdersService {
       throw Errors.validation({
         lines: [`Not on this supplier's list: ${missing.map((m) => m.itemId).join(', ')}`],
       });
+    const onOrder = new Map(before.map((l) => [l.itemId, l]));
     return lines.map((l, idx) => {
       const i = byId.get(l.itemId)!;
+      const was = onOrder.get(l.itemId);
+      const unit = l.unit ?? (was?.unit as CustomUnit | undefined) ?? (i.unit as CustomUnit);
+      const name = i.supplierName ?? i.product.name;
+      const sold = soldBy(i, unit) ?? (was?.unit === unit ? was : null);
+      if (!sold)
+        throw Errors.validation({
+          lines: [
+            unit === 'piece' ? `${name} is sold by the box.` : `${name} is sold by the piece.`,
+          ],
+        });
       return {
         organizationId: org.organizationId,
         itemId: i.id,
         productId: i.productId,
-        name: i.supplierName ?? i.product.name,
-        unit: i.unit,
-        unitsPerBox: i.unitsPerBox,
+        name,
+        unit: sold.unit,
+        unitsPerBox: sold.unitsPerBox,
         quantity: l.quantity,
-        price: i.price,
+        price: sold.price,
         sortOrder: idx,
       };
     });
