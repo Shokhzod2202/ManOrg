@@ -2994,4 +2994,19 @@ export const ko: Record<string, string> = {
   'Hourly pay': '시급',
   'Finished shifts only, by server time. Breaks are left out.':
     '끝난 근무만, 서버 시간 기준입니다. 휴식 시간은 제외됩니다.',
+  'Delete my account': '내 계정 삭제',
+  'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
+    '{names}의 유일한 소유자입니다. 먼저 다른 사람에게 소유권을 넘기거나 조직을 삭제하세요.',
+  'A payment, coupon order or refund is not finished yet. Cancel it or wait for the store.':
+    '아직 끝나지 않은 결제, 쿠폰 주문 또는 환불이 있습니다. 취소하거나 매장 처리를 기다리세요.',
+  'Your name, email, phone number and picture are erased now, and you are signed out everywhere. This cannot be undone.':
+    '이름, 이메일, 전화번호, 사진이 바로 지워지고 모든 기기에서 로그아웃됩니다. 되돌릴 수 없습니다.',
+  'Payment, purchase, order and shift records stay with the store or organization.':
+    '결제, 구매, 주문, 근무 기록은 매장이나 조직에 남습니다.',
+  'You leave {names}.': '{names}에서 나가게 됩니다.',
+  '{amount} won in coupons': '쿠폰 {amount}원',
+  '{amount} points': '{amount}포인트',
+  'I give up this money and these points.': '이 금액과 포인트를 포기합니다.',
+  'Keep my account': '계정 유지',
+  'Delete for good': '영구 삭제',
 };

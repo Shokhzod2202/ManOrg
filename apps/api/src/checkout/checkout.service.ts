@@ -38,6 +38,7 @@ import {
   writeLedger,
   notifyClient,
   pointsEarned,
+  shownPhone,
 } from './core';
 
 const TZ = 'Asia/Seoul';
@@ -511,7 +512,7 @@ export class CheckoutService {
           return {
             userId: r.userId,
             name: users.find((u) => u.id === r.userId)?.name ?? '',
-            phone: profiles.find((p) => p.userId === r.userId)?.phone ?? null,
+            phone: shownPhone(profiles.find((p) => p.userId === r.userId)?.phone),
             joinedAt: r.joinedAt,
             left: r.leftAt !== null,
             lastPurchaseAt: s?._max.paidAt ?? null,
@@ -587,7 +588,7 @@ export class CheckoutService {
         client: {
           userId: clientId,
           name: u?.name ?? '',
-          phone: profile?.phone ?? null,
+          phone: shownPhone(profile?.phone),
           joinedAt: sc.joinedAt,
           left: sc.leftAt !== null,
           couponBalance: balance,

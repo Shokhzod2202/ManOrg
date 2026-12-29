@@ -16,6 +16,7 @@ import {
   releaseHold,
   JOIN_RADIUS_MAX_M,
   settingsFor,
+  shownPhone,
   transferDiscountFor,
   writeLedger,
 } from '../checkout/core';
@@ -1683,7 +1684,7 @@ export class ClientService {
 
   private async profile(tx: Tx, userId: string) {
     const p = await tx.clientProfile.findUnique({ where: { userId } });
-    if (!p) {
+    if (!p || shownPhone(p.phone) === null) {
       throw Errors.forbidden('This is for client accounts. Sign up as a client to shop.');
     }
     return p;

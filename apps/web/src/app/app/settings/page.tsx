@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { DeleteAccount } from '../../../components/delete-account';
 import { PageHead } from '../../../components/ui';
 import {
   Account,
@@ -21,6 +23,7 @@ import { t } from '../../../lib/i18n';
  */
 export default function SettingsPage() {
   const s = useSession();
+  const router = useRouter();
   return (
     <div className="page">
       <PageHead title={t('Settings')} />
@@ -36,6 +39,12 @@ export default function SettingsPage() {
       <ThemePicker />
       <Telegram />
       {s.actor === 'employee' ? <ArrivalReminder /> : null}
+      <DeleteAccount
+        onDeleted={() => {
+          s.signOut();
+          router.replace('/');
+        }}
+      />
     </div>
   );
 }
