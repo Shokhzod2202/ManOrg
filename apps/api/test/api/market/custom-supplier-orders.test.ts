@@ -828,11 +828,18 @@ describe("correcting a Manual supplier's invoice", () => {
         }),
       );
     const now = await store().get(`/market/custom-supplier-orders/${id}`).expect(200);
+    const productId = now.body.lines[0].productId as string;
+    await store().put(`/market/products/${productId}/selling`).send({ selling: false }).expect(200);
     await store()
       .post(`/market/custom-supplier-orders/${id}/receive`)
       .set('If-Match', String(now.body.version))
       .send({})
       .expect(200);
+    // Decided 2026-12-29 (owner): taken into stock, so it is sold again.
+    const stock = await store().get('/market/stock').expect(200);
+    expect(
+      stock.body.items.find((i: { productId: string }) => i.productId === productId),
+    ).toMatchObject({ sellingStopped: false });
     const before = await moves();
     const res = await correct(id, now.body.version + 1, {
       lines: [{ id: oil, quantity: 5 }],
