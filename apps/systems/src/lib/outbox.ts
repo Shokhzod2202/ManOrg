@@ -7,7 +7,7 @@ import { dropPhoto, dropPhotos, photoPart } from './photo-file';
 /**
  * Work done without a signal waits on the phone, also when the app closes, and goes out by itself
  * once each, in the organization it was done in. Only work that is safe later is here: a task's
- * photo. Money, orders and shift times always need the server's answer at once.
+ * photo and stock changes. Money, orders and shift times always need the server's answer at once.
  */
 export interface TaskPhoto {
   kind: 'task-photo';
@@ -15,7 +15,13 @@ export interface TaskPhoto {
   /** The photo in the app's own folder. */
   file: string;
 }
-export type Work = TaskPhoto & {
+/** Stock in, Sold, Write off or Log Count. Its key makes sending it again count once. */
+export interface StockMove {
+  kind: 'stock';
+  move: 'receive' | 'out' | 'count';
+  body: unknown;
+}
+export type Work = (TaskPhoto | StockMove) & {
   org: string;
   /** What a person reads in "Waiting to send". */
   title: string;
@@ -25,7 +31,9 @@ export type WorkJob = Job<Work>;
 const SCOPE = 'work';
 const RETRY_MS = 5000;
 
-async function send({ body }: WorkJob): Promise<unknown> {
+async function send({ id, body }: WorkJob): Promise<unknown> {
+  if (body.kind === 'stock')
+    return api.post(`/market/stock/${body.move}`, body.body, { org: body.org, idempotencyKey: id });
   // The code that allows one photo is asked for when it goes out: it lasts five minutes.
   const { captureToken } = await api.post<{ captureToken: string }>(
     `/tasks/${body.taskId}/capture-token`,
@@ -50,7 +58,7 @@ export const workSent = event<Work>();
 export const workRefused = event<{ work: Work; reason: string }>();
 
 function finished(work: Work) {
-  void dropPhoto(work.file);
+  if (work.kind === 'task-photo') void dropPhoto(work.file);
 }
 
 /** Sends now, or keeps it until there is a signal. */

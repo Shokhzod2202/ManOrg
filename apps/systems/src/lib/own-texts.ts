@@ -3,12 +3,22 @@
  * wording is changed in one place.
  */
 export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
+  '{n}: {q} × {name}. No signal: it waits on this phone and is sent by itself.': {
+    ko: '{n}: {q} × {name}. 신호가 없어 이 휴대폰에 보관했다가 자동으로 전송합니다.',
+    uz: '{n}: {q} × {name}. Aloqa yoʻq: shu telefonda turadi va oʻzi yuboriladi.',
+    ru: '{n}: {q} × {name}. Нет связи: сохранено на телефоне и отправится само.',
+  },
   'All settings': { ko: '모든 설정', uz: 'Barcha sozlamalar', ru: 'Все настройки' },
   'Allow the camera': { ko: '카메라 허용', uz: 'Kameraga ruxsat berish', ru: 'Разрешить камеру' },
   'Allow the camera to finish tasks with a photo.': {
     ko: '사진으로 작업을 완료하려면 카메라를 허용하세요.',
     uz: 'Vazifani surat bilan yakunlash uchun kameraga ruxsat bering.',
     ru: 'Разрешите камеру, чтобы завершать задачи с фото.',
+  },
+  'Changes of this item wait to be sent; they are not in the number above yet.': {
+    ko: '이 상품의 변경 사항이 전송 대기 중이며, 위 수량에는 아직 반영되지 않았습니다.',
+    uz: 'Bu mahsulot boʻyicha oʻzgarishlar yuborilishini kutmoqda, yuqoridagi songa hali qoʻshilmagan.',
+    ru: 'Изменения по этому товару ждут отправки и пока не учтены в числе выше.',
   },
   'Create or join an organization': {
     ko: '조직 만들기 또는 참여하기',

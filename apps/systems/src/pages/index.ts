@@ -3,6 +3,7 @@ import { bare } from '../lib/links';
 import type { Membership } from '../lib/menu';
 import { More } from './more';
 import type { PageProps } from './props';
+import { Scan } from './scan';
 import { Tasks } from './tasks';
 import { Today } from './today';
 
@@ -19,6 +20,8 @@ export function pageFor(path: string, _org: Membership): PageBody | null {
       return Today;
     case '/app/more':
       return More;
+    case '/app/scan':
+      return Scan;
     case '/app/tasks':
       return Tasks;
     default:

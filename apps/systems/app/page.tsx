@@ -9,6 +9,7 @@ import { useSession } from '../src/lib/session';
 import { pageFor } from '../src/pages';
 import { AppBar } from '../src/parts/app-bar';
 import { OfficeView } from '../src/parts/office-view';
+import { WaitingNote } from '../src/parts/waiting-note';
 
 /** Any page that is not a tab, by its website address, with the way back. */
 export default function OnePage() {
@@ -30,6 +31,7 @@ export default function OnePage() {
         title={item && item.path !== '/app' ? t(item.label) : org.organization.name}
         onBack={inside ?? (() => (router.canGoBack() ? router.back() : router.replace('/first')))}
       />
+      <WaitingNote />
       {Body ? (
         <Body path={path} bottom={inset.bottom + 24} />
       ) : (

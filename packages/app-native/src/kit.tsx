@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   type StyleProp,
   StyleSheet,
   Text,
@@ -540,15 +541,18 @@ export function Page({
   children,
   bottom = 24,
   refresh,
+  scrollRef,
   testID,
 }: {
   children: ReactNode;
   bottom?: number;
   refresh?: React.ComponentProps<typeof ScrollView>['refreshControl'];
+  scrollRef?: React.Ref<ScrollViewInstance>;
   testID?: string;
 }) {
   return (
     <ScrollView
+      ref={scrollRef}
       testID={testID}
       style={{ flex: 1, backgroundColor: C.paper }}
       contentContainerStyle={{

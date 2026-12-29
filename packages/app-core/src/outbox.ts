@@ -112,6 +112,8 @@ export function createOutbox<B, R>(o: OutboxOptions<B, R>) {
     /** Sends a job now; without a signal it waits. */
     add(scope: string, body: B): Promise<Outcome<R>> {
       const job: Job<B> = { id: o.newId(), scope, body, createdAt: now() };
+      // Others already wait: this one goes behind them at once, without waiting for their tries.
+      if (list(scope).length) return keep(job);
       return inOrder(scope, async (): Promise<Outcome<R>> => {
         // Behind jobs that still wait, so the order stays as it was made.
         if (list(scope).length) return keep(job);
