@@ -41,3 +41,7 @@ export {
   type StockStatus,
   tileCount,
 } from '../../market-web/src/lib/stock-lists';
+export { ORDER_PROMPT } from '../../market-web/src/lib/ai-prompts';
+export { categoriesOf, keyOf } from '../../market-web/src/lib/order-lines';
+export * from '../../market-web/src/lib/sell-unit';
+export { move, sortSuppliers } from '../../market-web/src/lib/supplier-sort';

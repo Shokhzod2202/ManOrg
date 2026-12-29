@@ -10,6 +10,7 @@ import MARK from '../../assets/mark.png';
 import { look } from '../lib/looks';
 import { KIND } from '../lib/kinds';
 import { useSession } from '../lib/session';
+import { useTruckCount } from '../lib/truck';
 import { useUnread } from '../lib/unread';
 
 /**
@@ -29,6 +30,7 @@ export function AppBar({
   const router = useRouter();
   const { org, orgs } = useSession();
   const unread = useUnread();
+  const truck = useTruckCount(org);
   const [picking, setPicking] = useState(false);
   const coloured = look().bars.colouredTop;
   const ink = coloured ? C.onMain : C.ink;
@@ -88,6 +90,17 @@ export function AppBar({
           </Txt>
         </>
       )}
+      {bell && truck !== null ? (
+        <IconBtn
+          name="truckOpen"
+          label={truck ? t('Truck ({n})', { n: truck }) : t('Truck')}
+          testID="truck"
+          back={chip}
+          color={chipInk}
+          badge={truck}
+          onPress={() => router.push({ pathname: '/page', params: { path: '/app/truck' } })}
+        />
+      ) : null}
       {bell ? (
         <IconBtn
           name="bell"

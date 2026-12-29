@@ -83,10 +83,13 @@ export function Icon({
   name,
   size = 22,
   color = C.ink,
+  filled,
 }: {
   name: IconName;
   size?: number;
   color?: string;
+  /** Drawn full instead of as a line, e.g. a star that is on. */
+  filled?: boolean;
 }) {
   return (
     <Svg
@@ -100,6 +103,7 @@ export function Icon({
       <Path
         d={PATHS[name]}
         stroke={color}
+        fill={filled ? color : 'none'}
         strokeWidth={1.75}
         strokeLinecap="round"
         strokeLinejoin="round"

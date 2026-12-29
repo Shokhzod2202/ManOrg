@@ -1203,7 +1203,7 @@ export const ru: Record<string, string> = {
     'Сообщений пока нет. Спросите {name} о заказах, ценах или доставках.',
   'No suppliers yet. Find one under Find suppliers.':
     'Поставщиков пока нет. Найдите в разделе «Найти поставщиков».',
-  Manual: 'Инструкция',
+  Manual: 'Вручную',
   'Manual suppliers': 'Поставщики вручную',
   'Manual supplier': 'Поставщик вручную',
   'Add supplier': 'Добавить поставщика',
