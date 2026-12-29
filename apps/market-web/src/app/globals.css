@@ -3603,6 +3603,15 @@ button.co-tab.on {
 [aria-expanded='true'] > .co-chevron {
   transform: rotate(90deg);
 }
+.co-client-call {
+  /* Under the name: the avatar's width and the gap. */
+  padding-left: 56px;
+  margin-block: -10px;
+}
+.co-client-call a.call-client {
+  margin-left: 0;
+  min-height: 44px;
+}
 .co-client-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
