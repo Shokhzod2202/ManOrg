@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HAYDAR SYSTEMS",
+    "NSCameraUsageDescription": "HAYDAR SYSTEMS가 상품 바코드를 읽고, 업무를 마치는 사진을 찍습니다.",
+    "NSLocationWhenInUseUsageDescription": "근무를 시작할 때 근무지에 있는지 확인합니다. 위치는 저장하지 않습니다.",
+    "NSFaceIDUsageDescription": "돈을 승인하기 전, 그리고 잠금을 켰을 때 앱을 열기 위해 얼굴을 확인합니다."
+  },
+  "android": {
+    "app_name": "HAYDAR SYSTEMS"
+  }
+}

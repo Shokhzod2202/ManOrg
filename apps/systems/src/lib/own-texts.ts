@@ -1,0 +1,108 @@
+/**
+ * Texts only the phone app has. Everything else comes from the two websites' dictionaries, so one
+ * wording is changed in one place.
+ */
+export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
+  'All settings': { ko: '모든 설정', uz: 'Barcha sozlamalar', ru: 'Все настройки' },
+  'Allow the camera': { ko: '카메라 허용', uz: 'Kameraga ruxsat berish', ru: 'Разрешить камеру' },
+  'Allow the camera to finish tasks with a photo.': {
+    ko: '사진으로 작업을 완료하려면 카메라를 허용하세요.',
+    uz: 'Vazifani surat bilan yakunlash uchun kameraga ruxsat bering.',
+    ru: 'Разрешите камеру, чтобы завершать задачи с фото.',
+  },
+  'Create or join an organization': {
+    ko: '조직 만들기 또는 참여하기',
+    uz: 'Tashkilot yaratish yoki unga qoʻshilish',
+    ru: 'Создать организацию или вступить',
+  },
+  'Enter your email and we will send you a link.': {
+    ko: '이메일을 입력하면 링크를 보내 드립니다.',
+    uz: 'Emailingizni kiriting, sizga havola yuboramiz.',
+    ru: 'Введите email, и мы пришлём ссылку.',
+  },
+  'Finish task': { ko: '작업 완료', uz: 'Vazifani yakunlash', ru: 'Завершить задачу' },
+  'For stores, distributors and producers, and the people who work there.': {
+    ko: '매장, 유통업체, 생산업체와 그곳에서 일하는 분들을 위한 앱입니다.',
+    uz: 'Doʻkonlar, distribyutorlar, ishlab chiqaruvchilar va ularda ishlaydiganlar uchun.',
+    ru: 'Для магазинов, дистрибьюторов, производителей и их сотрудников.',
+  },
+  'Forgot password?': {
+    ko: '비밀번호를 잊으셨나요?',
+    uz: 'Parolni unutdingizmi?',
+    ru: 'Забыли пароль?',
+  },
+  'Get work messages on this phone?': {
+    ko: '이 휴대폰으로 업무 알림을 받을까요?',
+    uz: 'Ish xabarlarini shu telefonga olasizmi?',
+    ru: 'Получать рабочие сообщения на этот телефон?',
+  },
+  'If an account uses this email, a link to choose a new password is on its way. It works for 30 minutes.':
+    {
+      ko: '이 이메일을 쓰는 계정이 있으면 새 비밀번호를 정하는 링크를 보냈습니다. 링크는 30분 동안 유효합니다.',
+      uz: 'Agar bu email bilan hisob boʻlsa, yangi parol tanlash havolasi yuborildi. U 30 daqiqa ishlaydi.',
+      ru: 'Если этот email привязан к аккаунту, ссылка для нового пароля уже в пути. Она действует 30 минут.',
+    },
+  'It was not sent.': {
+    ko: '아직 전송되지 않았습니다.',
+    uz: 'Hali yuborilmagan.',
+    ru: 'Это ещё не отправлено.',
+  },
+  Join: { ko: '참여', uz: 'Qoʻshilish', ru: 'Вступить' },
+  'New orders, tasks and approvals that wait for you. Choose which ones in All settings.': {
+    ko: '새 주문, 작업, 승인할 일을 알려 드립니다. 받을 알림은 모든 설정에서 고르세요.',
+    uz: 'Yangi buyurtmalar, vazifalar va tasdiq kutayotgan ishlar. Qaysilari kelishini Barcha sozlamalarda tanlang.',
+    ru: 'Новые заказы, задачи и то, что ждёт вашего подтверждения. Выберите нужное в разделе «Все настройки».',
+  },
+  'Next you create your organization, or ask to join the one you work for.': {
+    ko: '다음 화면에서 조직을 만들거나, 일하는 곳에 참여를 요청합니다.',
+    uz: 'Keyin tashkilotingizni yaratasiz yoki ishlayotgan joyingizga qoʻshilishni soʻraysiz.',
+    ru: 'Дальше вы создадите организацию или попроситесь в ту, где работаете.',
+  },
+  'Not saved: {title}': {
+    ko: '저장되지 않음: {title}',
+    uz: 'Saqlanmadi: {title}',
+    ru: 'Не сохранено: {title}',
+  },
+  'Privacy policy': {
+    ko: '개인정보 처리방침',
+    uz: 'Maxfiylik siyosati',
+    ru: 'Политика конфиденциальности',
+  },
+  'Reactions, comments and repeating tasks': {
+    ko: '반응, 댓글, 반복 작업',
+    uz: 'Reaksiyalar, izohlar va takrorlanuvchi vazifalar',
+    ru: 'Реакции, комментарии и повторяющиеся задачи',
+  },
+  'Send the link': { ko: '링크 보내기', uz: 'Havolani yuborish', ru: 'Отправить ссылку' },
+  'Shift buttons need a connection.': {
+    ko: '근무 버튼은 인터넷 연결이 필요합니다.',
+    uz: 'Smena tugmalari uchun internet kerak.',
+    ru: 'Для кнопок смены нужен интернет.',
+  },
+  'Take again': { ko: '다시 찍기', uz: 'Qayta olish', ru: 'Переснять' },
+  'Take photo': { ko: '사진 찍기', uz: 'Suratga olish', ru: 'Сделать фото' },
+  'The email or password is incorrect.': {
+    ko: '이메일 또는 비밀번호가 올바르지 않습니다.',
+    uz: 'Email yoki parol notoʻgʻri.',
+    ru: 'Неверный email или пароль.',
+  },
+  'The page could not be opened. Check your connection.': {
+    ko: '페이지를 열 수 없습니다. 인터넷 연결을 확인하세요.',
+    uz: 'Sahifa ochilmadi. Internetni tekshiring.',
+    ru: 'Не удалось открыть страницу. Проверьте интернет.',
+  },
+  'These are sent by themselves, once each, when the signal is back.': {
+    ko: '신호가 돌아오면 하나씩 한 번만 자동으로 전송됩니다.',
+    uz: 'Aloqa tiklangach, har biri bir marta oʻzi yuboriladi.',
+    ru: 'Когда связь появится, всё отправится само, каждое один раз.',
+  },
+  'This phone': { ko: '이 휴대폰', uz: 'Shu telefon', ru: 'Этот телефон' },
+  'Waiting to send': { ko: '전송 대기 중', uz: 'Yuborishni kutmoqda', ru: 'Ждёт отправки' },
+  Work: { ko: '업무', uz: 'Ish', ru: 'Работа' },
+  'Yes, tell me': { ko: '네, 알려 주세요', uz: 'Ha, xabar bering', ru: 'Да, сообщить' },
+  'Your photo waits on this phone and is sent when the signal is back.': {
+    ko: '사진이 휴대폰에 보관되어 있으며 신호가 돌아오면 전송됩니다.',
+    uz: 'Suratingiz telefonda turibdi, aloqa tiklangach yuboriladi.',
+    ru: 'Фото хранится на телефоне и отправится, когда появится связь.',
+  },
+};
