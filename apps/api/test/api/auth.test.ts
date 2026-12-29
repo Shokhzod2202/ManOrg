@@ -274,3 +274,83 @@ describe('sign-in rate limit (spec section 12)', () => {
     }
   });
 });
+
+/**
+ * Decided 2026-12-29 (issue 140): a person who runs a store and a bakery opens one app from the
+ * other without signing in again, with a one-time code.
+ */
+describe('one-time code between the store app and the Bakery app', () => {
+  const make = (token: string) =>
+    api.http.post('/api/v1/me/session-handoff').set('Authorization', `Bearer ${token}`);
+  const redeem = (code: string) => api.http.post('/api/v1/auth/handoff').send({ code });
+
+  it('signs the same person in, with a session of its own, once', async () => {
+    const owner = await api.register('Two Shops');
+    const { code, expiresAt } = (await make(owner.accessToken).expect(201)).body;
+    expect(new Date(expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(60_000);
+    const res = await redeem(code).expect(200);
+    expect(res.body.user).toEqual({ id: owner.userId, name: owner.name, email: owner.email });
+    const me = await api.http
+      .get('/api/v1/me')
+      .set('Authorization', `Bearer ${res.body.tokens.accessToken}`)
+      .expect(200);
+    expect(me.body.id).toBe(owner.userId);
+    await redeem(code).expect(401);
+    // Signing out in one app leaves the other signed in.
+    await api.http
+      .post('/api/v1/auth/logout')
+      .send({ refreshToken: res.body.tokens.refreshToken })
+      .expect(204);
+    await api.http
+      .post('/api/v1/auth/refresh')
+      .send({ refreshToken: owner.refreshToken })
+      .expect(200);
+    const audit = await auditFor(owner.userId, { organizationId: null, userId: owner.userId });
+    expect(audit.filter((a) => a.action === 'auth.handoff_sign_in')).toHaveLength(1);
+    // Neither the code nor its hash is written anywhere a person can read.
+    expect(JSON.stringify(audit)).not.toContain(code);
+  });
+
+  it('of two requests with one code, one wins', async () => {
+    const owner = await api.register('Double Tap');
+    const { code } = (await make(owner.accessToken).expect(201)).body;
+    const both = await Promise.all([redeem(code), redeem(code)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 401]);
+  });
+
+  it('refuses an unknown, replaced or old code, and a bad body', async () => {
+    const owner = await api.register('Old Code');
+    await redeem('x'.repeat(43)).expect(401);
+    await redeem('short').expect(400);
+    const first = (await make(owner.accessToken).expect(201)).body.code;
+    const second = (await make(owner.accessToken).expect(201)).body.code;
+    await redeem(first).expect(401);
+    await asOwner({ organizationId: null, userId: owner.userId }, (tx) =>
+      tx.sessionHandoff.updateMany({
+        where: { userId: owner.userId },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      }),
+    );
+    await redeem(second).expect(401);
+  });
+
+  it('dies when the person signs out everywhere', async () => {
+    const owner = await api.register('Signs Out');
+    const { code } = (await make(owner.accessToken).expect(201)).body;
+    await api.http
+      .post('/api/v1/me/sign-out-everywhere')
+      .set('Authorization', `Bearer ${owner.accessToken}`)
+      .expect(204);
+    await redeem(code).expect(401);
+  });
+
+  it('is made only by a signed-in person, never by an API key', async () => {
+    await api.http.post('/api/v1/me/session-handoff').expect(401);
+    const owner = await api.register('Has A Bot');
+    const storeId = await api.createOrganization(owner, 'Bot Mart', 'contractor');
+    const key = (
+      await api.as(owner, storeId).post('/agent-keys').send({ name: 'Bot', access: 'write' })
+    ).body.key as string;
+    await make(key).expect(403);
+  });
+});
