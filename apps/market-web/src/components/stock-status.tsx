@@ -4,9 +4,9 @@ import { StockLine, StockLineHead } from './stock-line';
 import { inStockLine, won } from '../lib/format';
 import { mark, t } from '../lib/i18n';
 
-export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked';
+export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked' | 'stopped';
 export type StockFilter =
-  'all' | 'to_order' | 'low' | 'out' | 'expiring' | 'not_selling' | 'needs_count';
+  'all' | 'to_order' | 'low' | 'out' | 'expiring' | 'not_selling' | 'needs_count' | 'stopped';
 export interface StatusItem {
   productId: string;
   name: string;
@@ -65,6 +65,23 @@ export function rowMatchesFilter(
   return keeps(filter, status);
 }
 
+/**
+ * Decided 2026-12-29 (owner): what the store stopped selling is out of every list but its own. It
+ * still shows when searched for, and as expiring while some is on the shelf. An item just stopped
+ * or started (`justChanged`) stays where it was tapped, so a slip can be undone in place.
+ */
+export function showsInList(
+  filter: StockFilter,
+  row: { stopped: boolean; needsCount: boolean; justChanged: boolean; searching: boolean },
+  status: StatusItem | undefined,
+): boolean {
+  if (row.justChanged) return true;
+  if (filter === 'stopped') return row.stopped;
+  if (row.stopped && filter === 'all') return row.searching;
+  if (row.stopped && filter !== 'expiring') return false;
+  return rowMatchesFilter(filter, row.needsCount, status);
+}
+
 /** One line under an item's name: how fast it goes and how long it lasts. */
 export function paceLine(s: StatusItem | undefined, salesDays: number): string | null {
   if (!s) return null;
@@ -111,6 +128,7 @@ export function StockOverview({
     expiring: sum.expiring,
     not_selling: sum.notSelling,
     needs_count: 0,
+    stopped: 0,
   };
   return (
     <section className="card stack stock-overview" data-testid="stock-overview">
@@ -208,6 +226,8 @@ export function ToOrder({
   onToggle,
   onOrder,
   ordered,
+  isStopped,
+  onSelling,
   detail,
 }: {
   s: StockStatus;
@@ -220,6 +240,10 @@ export function ToOrder({
   onOrder?: (i: { productId: string; name: string }) => void;
   /** Items put on a truck or into an order while this page was open. */
   ordered: ReadonlySet<string>;
+  /** Stopped selling from this list; it stays in place until the list is opened again. */
+  isStopped: (productId: string) => boolean;
+  /** Decided 2026-12-29 (owner): stop selling an item, or sell it again. Store admins only. */
+  onSelling?: (productId: string, selling: boolean) => void;
   /** The opened item: its picture, lots and recent changes. */
   detail: (productId: string) => ReactNode;
 }) {
@@ -229,7 +253,10 @@ export function ToOrder({
       ? t('{boxes} boxes ({n})', { boxes: i.suggestBoxes, n: i.suggestBoxes * i.caseQuantity! })
       : String(i.suggest);
   const share = async () => {
-    const text = items.map((i) => `${i.name}: ${amount(i)}`).join('\n');
+    const text = items
+      .filter((i) => !isStopped(i.productId))
+      .map((i) => `${i.name}: ${amount(i)}`)
+      .join('\n');
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -261,7 +288,7 @@ export function ToOrder({
       {items.length ? (
         <>
           <div className="stock-lines">
-            <StockLineHead number={t('To order')} truck={!!onOrder} />
+            <StockLineHead number={t('To order')} truck={!!onOrder} selling={!!onSelling} />
             {items.map((i) => (
               <StockLine
                 key={i.productId}
@@ -289,6 +316,8 @@ export function ToOrder({
                 onToggle={() => onToggle(i.productId)}
                 onOrder={onOrder ? () => onOrder(i) : undefined}
                 ordered={ordered.has(i.productId)}
+                stopped={isStopped(i.productId)}
+                onSelling={onSelling ? (on) => onSelling(i.productId, on) : undefined}
               >
                 {detail(i.productId)}
               </StockLine>
