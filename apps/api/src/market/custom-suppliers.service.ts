@@ -8,6 +8,7 @@ import { storeLogo } from '../storage/logo-image';
 import { parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import { assertPieceFields, pricePerPiece } from './custom-item-units';
+import { assertCategory, workingCategories } from './custom-supplier-categories.service';
 import {
   type AddCustomItemInput,
   type CreateCustomSupplierInput,
@@ -30,6 +31,7 @@ type SupplierRow = {
 };
 
 const ITEM_INCLUDE = {
+  category: { select: { name: true, archivedAt: true } },
   product: {
     select: {
       name: true,
@@ -55,6 +57,8 @@ type ItemRow = {
   price: number | null;
   piecePrice: number | null;
   alsoByPiece: boolean;
+  categoryId: string | null;
+  category: { name: string; archivedAt: Date | null } | null;
   sortOrder: number;
   archivedAt: Date | null;
   version: number;
@@ -124,6 +128,8 @@ export class CustomSuppliersService {
       name: i.product.name,
       // Decided 2026-12-29 (issue 164): what the supplier calls it; orders carry this name.
       supplierName: i.supplierName,
+      // Decided 2026-12-29 (issue 166): null is Other; an item of a removed category is there too.
+      categoryId: i.category && !i.category.archivedAt ? i.categoryId : null,
       productCode: i.product.productCode,
       barcode: itemBarcode(i.product.barcodes),
       imageKey: i.imageKey,
@@ -185,7 +191,7 @@ export class CustomSuppliersService {
   }
 
   async get(user: AuthUser, org: OrgContext, id: string) {
-    const { supplier, items } = await this.db.run(dbContext(user, org), async (tx) => {
+    const { supplier, items, categories } = await this.db.run(dbContext(user, org), async (tx) => {
       const s = await this.find(tx, org, id);
       const items = await tx.customSupplierItem.findMany({
         where: { organizationId: org.organizationId, supplierId: id },
@@ -193,11 +199,16 @@ export class CustomSuppliersService {
         include: ITEM_INCLUDE,
       });
       const count = items.filter((i) => !i.archivedAt && !i.product.deletedAt).length;
-      return { supplier: await this.shown(s, count, await this.orgNames(tx, [s])), items };
+      const categories = await workingCategories(tx, org, id);
+      return {
+        supplier: await this.shown(s, count, await this.orgNames(tx, [s])),
+        items,
+        categories,
+      };
     });
     // Picture links ask the file storage, hundreds of times on a long list: not while a
     // transaction is open (issue 165).
-    return { ...supplier, items: await Promise.all(items.map((i) => this.item(i))) };
+    return { ...supplier, categories, items: await Promise.all(items.map((i) => this.item(i))) };
   }
 
   update(
@@ -375,6 +386,7 @@ export class CustomSuppliersService {
         throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
       if (input.imageKey) await this.assertImage(org, input.imageKey);
       assertPieceFields(input.unit, input);
+      if (input.categoryId) await assertCategory(tx, org, supplierId, input.categoryId);
       const last = await tx.customSupplierItem.aggregate({
         where: { organizationId: org.organizationId, supplierId },
         _max: { sortOrder: true },
@@ -387,6 +399,7 @@ export class CustomSuppliersService {
           supplierId,
           productId: product.id,
           supplierName: input.supplierName ?? null,
+          categoryId: input.categoryId ?? null,
           unit: input.unit,
           unitsPerBox,
           price: input.price ?? null,
@@ -426,6 +439,7 @@ export class CustomSuppliersService {
       });
       if (!before) throw Errors.notFound('Item');
       if (input.imageKey) await this.assertImage(org, input.imageKey);
+      if (input.categoryId) await assertCategory(tx, org, supplierId, input.categoryId);
       if (input.archived === false && before.archivedAt) {
         const listed = await tx.customSupplierItem.findFirst({
           where: {
@@ -463,6 +477,7 @@ export class CustomSuppliersService {
           ...(unit === 'piece'
             ? { piecePrice: null, alsoByPiece: false }
             : { piecePrice: input.piecePrice, alsoByPiece: input.alsoByPiece }),
+          ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
           ...(input.imageKey !== undefined ? { imageKey: input.imageKey } : {}),
           ...(input.archived !== undefined
             ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
@@ -496,6 +511,7 @@ export class CustomSuppliersService {
       productId: i.productId,
       name: i.product.name,
       supplierName: i.supplierName,
+      category: i.category?.name ?? null,
       unit: i.unit,
       unitsPerBox: i.unitsPerBox,
       price: i.price,
