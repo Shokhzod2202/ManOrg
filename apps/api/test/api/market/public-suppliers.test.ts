@@ -112,13 +112,60 @@ describe('public Manual suppliers', () => {
         note: null,
         sharedBy: 'Halal Mart',
         itemCount: 2,
+        storeCount: 1,
         addedAs: null,
       },
     ]);
     const own = await owner().get('/market/public-suppliers').query({ q: 'kb' }).expect(200);
     expect(own.body.items).toEqual([]);
-    await search('k').expect(400);
+    await search('k'.repeat(81)).expect(400);
     await api.as(cashier, friendId).get('/market/public-suppliers').query({ q: 'kb' }).expect(403);
+  });
+
+  it('is listed without searching: most items first, then most stores (owner, 2026-12-29)', async () => {
+    const list = (query: object = {}) => friend().get('/market/public-suppliers').query(query);
+    const make = async (name: string, items: number, addedBy: number) => {
+      const id = (await owner().post('/market/custom-suppliers').send({ name }).expect(201)).body
+        .id as string;
+      for (let i = 0; i < items; i += 1) {
+        const product = (
+          await owner()
+            .post('/market/products')
+            .send({ name: `${name} ${i}` })
+            .expect(201)
+        ).body.id;
+        await owner()
+          .post(`/market/custom-suppliers/${id}/items`)
+          .send({ productId: product })
+          .expect(201);
+      }
+      await asOwner({ organizationId: ownerId, userId: ownerAdmin.userId }, (tx) =>
+        tx.customSupplier.update({
+          where: { id },
+          data: { isPublic: true, publicAt: new Date(), addedCount: addedBy },
+        }),
+      );
+      return id;
+    };
+    const ids = [
+      await make('A few', 1, 0),
+      await make('B few, many stores', 1, 5),
+      await make('C most', 3, 0),
+    ];
+    const names = (b: { items: { name: string }[] }) => b.items.map((i) => i.name);
+    const order = ['C most', 'KB Halal', 'B few, many stores', 'A few'];
+    const r = await list().expect(200);
+    expect(names(r.body)).toEqual(order);
+    expect(r.body.items.map((i: { storeCount: number }) => i.storeCount)).toEqual([1, 1, 6, 1]);
+    expect(r.body.nextCursor).toBeNull();
+    // Page by page gives the same list.
+    const first = (await list({ limit: 3 }).expect(200)).body;
+    const rest = (await list({ limit: 3, cursor: first.nextCursor }).expect(200)).body;
+    expect([...names(first), ...names(rest)]).toEqual(order);
+    expect(rest.nextCursor).toBeNull();
+    await asOwner({ organizationId: ownerId, userId: ownerAdmin.userId }, (tx) =>
+      tx.customSupplier.updateMany({ where: { id: { in: ids } }, data: { isPublic: false } }),
+    );
   });
 
   it("never opens or changes the owner's supplier from another store", async () => {
@@ -186,6 +233,11 @@ describe('public Manual suppliers', () => {
 
   it('is added once; search shows it is already added', async () => {
     const again = await friend().post(`/market/public-suppliers/${supplierId}/add`).expect(409);
+    // This store is counted now; the owner's record is otherwise as it was.
+    expect((await search('kb').expect(200)).body.items[0]).toMatchObject({
+      storeCount: 2,
+      addedAs: copyId,
+    });
     expect(again.body.code ?? again.body.error?.code).toBe('ALREADY_ADDED');
     expect((await search('kb').expect(200)).body.items[0].addedAs).toBe(copyId);
   });

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
 import { isSeller, TYPE_LABEL } from '../common/org-types';
-import { pageArgs, toPage } from '../common/pagination';
+import { pageArgs, pageOfSorted, toPage } from '../common/pagination';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
@@ -22,6 +22,7 @@ import {
   type UpdateProfileInput,
   type UpdateTierInput,
 } from './catalog.schemas';
+import { byReach } from './public-suppliers.service';
 import { matchesSearch } from './search-text';
 import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import { deliveryDays, localNow, type OrderTerms } from './order-terms';
@@ -1219,20 +1220,50 @@ export class CatalogService {
     });
   }
 
-  /** Distributors that chose to be listed; any signed-in person can browse them. */
+  /**
+   * Distributors that chose to be listed; any signed-in person can browse them. Decided 2026-12-29
+   * (owner): the ones with the most products first, then the ones most stores buy from.
+   */
   directory(user: AuthUser, input: DirectoryInput) {
     return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
       const rows = await tx.organization.findMany({
         where: {
           type: 'distributor',
           directoryListed: true,
+          deletedAt: null,
           ...(input.q ? { name: { contains: input.q, mode: 'insensitive' as const } } : {}),
         },
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
-        select: { id: true, name: true, type: true, address: true, description: true },
-        ...pageArgs(input),
+        select: {
+          id: true,
+          name: true,
+          type: true,
+          address: true,
+          description: true,
+          logoKey: true,
+        },
       });
-      return toPage(rows, input, (r) => ({ ...r, typeLabel: TYPE_LABEL[r.type] }));
+      const listed = [];
+      // Products and links are the distributor's own rows, so they are counted inside it (RLS), one
+      // at a time. Only the two numbers leave it.
+      for (const { logoKey, ...r } of rows) {
+        await switchOrganization(tx, r.id);
+        const itemCount = await tx.product.count({
+          where: { organizationId: r.id, deletedAt: null, hidden: false },
+        });
+        const storeCount = await tx.contractorLink.count({
+          where: { organizationId: r.id, status: 'approved' },
+        });
+        listed.push({ ...r, logoKey, itemCount, storeCount });
+      }
+      const page = pageOfSorted(listed.sort(byReach), input);
+      const items = [];
+      for (const { logoKey, ...r } of page.items)
+        items.push({
+          ...r,
+          typeLabel: TYPE_LABEL[r.type],
+          logoUrl: logoKey ? await this.storage.signedUrl(logoKey) : null,
+        });
+      return { items, nextCursor: page.nextCursor };
     });
   }
 
