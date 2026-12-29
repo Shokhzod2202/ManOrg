@@ -153,6 +153,39 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /auth/handoff:
+    post:
+      operationId: redeemSessionHandoff
+      summary: Sign in with a one-time code from the other app
+      description: >-
+        Decided 2026-12-29 (issue 140). The store app and the Bakery app keep separate sign-ins. When a
+        person opens one from the other, the page carries a code made by POST /me/session-handoff
+        (after the # of the address, so no server log keeps it) and the app that opens exchanges it
+        here for its own session. A code works once and for 60 seconds; an unknown, used or old one,
+        or one made before the person signed out everywhere or set a new password, is a 401 and the
+        usual sign-in form shows. Rate-limited like sign-in; audited as `auth.handoff_sign_in`.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, minLength: 20, maxLength: 200 }
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
   /auth/password-reset:
     post:
       operationId: requestPasswordReset
@@ -339,6 +372,30 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me/session-handoff:
+    post:
+      operationId: createSessionHandoff
+      summary: Make a one-time code that opens the other app signed in
+      description: >-
+        Decided 2026-12-29 (issue 140). For a person who runs a store and a bakery: the app they are
+        signed in to makes a code, and the other app exchanges it with POST /auth/handoff. It works
+        once and for 60 seconds, and a new one replaces the last. Only a person's own session makes
+        one: an API key or the AI bot is refused (403). Only its hash is stored.
+      tags: [account]
+      responses:
+        '201':
+          description: The code. Shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expiresAt]
+                properties:
+                  code: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
   /me/last-organization:
     put:

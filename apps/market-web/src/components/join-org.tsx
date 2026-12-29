@@ -318,9 +318,8 @@ export function MyOrganizations({ refreshKey = 0 }: { refreshKey?: number }) {
                     {t('Restore')}
                   </button>
                 ) : null}
-                {!d &&
-                org?.organization.id !== m.organization.id &&
-                m.organization.type !== 'provider' ? (
+                {/* Decided 2026-12-29 (issue 140): a bakery too; it opens in the Bakery app, signed in. */}
+                {!d && org?.organization.id !== m.organization.id ? (
                   <button className="ghost small" onClick={() => chooseOrg(m.organization.id)}>
                     {t('Open')}
                   </button>
