@@ -4,7 +4,7 @@
  * organization sections, in the same card layout: account, Telegram, workplace location, what
  * employees may read, and admins who work shifts. Same API, so the server checks everything.
  */
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Qr } from './qr';
 import { telegramStatus, useTelegramConnect } from './telegram-connect';
 import { ErrorNote, Loaded } from './ui';
@@ -484,8 +484,16 @@ export function LocationSection() {
     }
   }
 
+  // Opened from a link to this section (Checkout → Setup): it loads after the page, so go to it.
+  const box = useRef<HTMLElement>(null);
+  const loaded = data !== null && data !== undefined;
+  useEffect(() => {
+    if (loaded && window.location.hash === '#location')
+      box.current?.scrollIntoView({ block: 'center' });
+  }, [loaded]);
+
   return (
-    <section className="card stack" data-testid="location">
+    <section ref={box} id="location" className="card stack" data-testid="location">
       <h2>{t('Workplace location')}</h2>
       <p className="muted small" style={{ margin: 0 }}>
         {t(
