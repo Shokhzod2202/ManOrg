@@ -7,7 +7,8 @@ import { NextResponse } from 'next/server';
  */
 const API = `${process.env.API_ORIGIN ?? 'http://localhost:3001'}/api/v1`;
 const COOKIE = 'manorg_rt';
-const ACTIONS = new Set(['login', 'register', 'refresh', 'logout']);
+// Decided 2026-12-29 (issue 140): `handoff` is a one-time code from the store app (lib/handoff.ts).
+const ACTIONS = new Set(['login', 'register', 'refresh', 'logout', 'handoff']);
 
 interface Tokens {
   accessToken: string;
