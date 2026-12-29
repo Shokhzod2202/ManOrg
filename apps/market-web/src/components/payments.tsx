@@ -75,7 +75,7 @@ export function PaymentRow({
       <span className="grow">
         <b>{who}</b>
         <span className="muted small">
-          {shortDate(p.paymentDate ?? p.createdAt.slice(0, 10))}
+          {shortDate(p.paymentDate ?? p.createdAt)}
           {p.origin === 'provider' && !seller ? ` · ${t('logged by the supplier')}` : ''}
           {p.note ? ` · ${p.note}` : ''}
           {p.proofUrl ? (
