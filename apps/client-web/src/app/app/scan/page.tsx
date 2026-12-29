@@ -24,7 +24,7 @@ import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { type HereState, useHere } from '../../../lib/here';
 import { lastStore, refreshBar, rememberStore, STORE_EVENT } from '../../../lib/store-choice';
-import { knownCode, matchCode, useScanCatalog } from '../../../lib/scan-catalog';
+import { catalogOpen, knownCode, matchCode, useScanCatalog } from '../../../lib/scan-catalog';
 import { scanProblem } from '../../../lib/scan-result';
 import {
   reportUnregistered,
@@ -78,6 +78,11 @@ function MemberScan() {
     setStoreId(list.find((s) => s.id === last)?.id ?? list[0]!.id);
   }, [stores.data, storeId]);
 
+  /** Found inside this store just now, so its barcodes may be read. */
+  const inside = (id: string) =>
+    here.state.kind === 'found' &&
+    here.state.result.usesHayPay === true &&
+    here.state.result.store?.id === id;
   const where = <HereNote state={here.state} onAgain={() => void findStore()} />;
   // Decided 2026-12-10 (owner): no store yet → a welcome, not an empty screen.
   if (stores.data && stores.data.stores.length === 0)
@@ -99,20 +104,20 @@ function MemberScan() {
         <>
           <TelegramPopup />
           {where}
-          {storeId ? <InStore key={storeId} storeId={storeId} /> : null}
+          {storeId ? <InStore key={storeId} storeId={storeId} inside={inside(storeId)} /> : null}
         </>
       )}
     </Loaded>
   );
 }
 
-function InStore({ storeId }: { storeId: string }) {
+function InStore({ storeId, inside }: { storeId: string; inside: boolean }) {
   const page = useLoad(() => get<StorePage>(`/client/stores/${storeId}`), [storeId]);
   const basket = useLoad(
     () => get<{ basket: Basket }>(`/client/stores/${storeId}/basket`),
     [storeId],
   );
-  const catalog = useScanCatalog(storeId);
+  const catalog = useScanCatalog(storeId, false, catalogOpen(inside, page.data));
   const [note, setNote] = useState<{ kind: 'ok' | 'wait' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(0);
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

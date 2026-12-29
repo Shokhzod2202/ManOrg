@@ -44,6 +44,8 @@ export interface StorePage {
     latitude?: number | null;
     longitude?: number | null;
   };
+  /** Issue 146: the store lets this client scan now (from anywhere, or found inside lately). */
+  canScan?: boolean;
   /** Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off). */
   transferDiscount?: number;
   menu: Card[];

@@ -501,13 +501,12 @@ export class ClientService {
    * `here` in the last few hours), unless the store lets clients scan from anywhere.
    */
   private async assertCanScan(tx: Tx, storeId: string, storeClientId: string) {
-    const { scanAnywhere } = await settingsFor(tx, storeId);
-    if (scanAnywhere) return;
+    const settings = await settingsFor(tx, storeId);
     const row = await tx.storeClient.findUnique({
       where: { id: storeClientId },
       select: { hereAt: true },
     });
-    if (row?.hereAt && Date.now() - row.hereAt.getTime() <= HERE_HOURS * 3_600_000) return;
+    if (mayScan(settings, row?.hereAt)) return;
     throw new AppError(
       HttpStatus.FORBIDDEN,
       'SCAN_IN_STORE',
@@ -623,8 +622,16 @@ export class ClientService {
         })
       : [];
     const pointBalance = userId ? await pointsAt(tx, userId, storeId) : 0;
+    const visit = userId
+      ? await tx.storeClient.findUnique({
+          where: { organizationId_userId: { organizationId: storeId, userId } },
+          select: { hereAt: true },
+        })
+      : null;
     return {
       store: org,
+      // Issue 146: the phone asks for the barcodes only when they would be given (guests may look).
+      canScan: !userId || mayScan(settings, visit?.hereAt),
       points: {
         enabled: settings.pointsEnabled,
         rate: settings.pointsRateBp / 100,
@@ -2159,6 +2166,11 @@ export function checkProof(file: Express.Multer.File | undefined) {
 
 /** How long being found inside lets the client scan there (one shopping trip). */
 const HERE_HOURS = 2;
+
+/** Whether the store lets this client scan now: from anywhere, or found inside a moment ago. */
+const mayScan = (settings: { scanAnywhere: boolean }, hereAt: Date | null | undefined) =>
+  settings.scanAnywhere ||
+  Boolean(hereAt && Date.now() - hereAt.getTime() <= HERE_HOURS * 3_600_000);
 /** The map lists at most this many stores. */
 const MAP_MAX_STORES = 2000;
 

@@ -3620,6 +3620,15 @@ button.co-tab.on {
 [aria-expanded='true'] > .co-chevron {
   transform: rotate(90deg);
 }
+/* Issue 146: Setup warns when the store has no saved place. */
+.co-no-place {
+  display: grid;
+  gap: 10px;
+}
+.co-no-place .btn {
+  justify-self: start;
+  min-height: 44px;
+}
 .co-client-call {
   /* Under the name: the avatar's width and the gap. */
   padding-left: 56px;
