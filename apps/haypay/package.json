@@ -19,6 +19,7 @@
     "@manorg/app-core": "workspace:*",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "expo": "~58.1.5",
+    "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",
     "expo-brightness": "~58.0.3",
     "expo-build-properties": "~58.0.12",
