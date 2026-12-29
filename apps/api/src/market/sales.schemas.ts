@@ -53,6 +53,8 @@ export type RedateSalesInput = z.infer<typeof redateSalesSchema>;
 export const stockStatusQuery = z.object({
   cover: z.coerce.number().int().min(1).max(90).default(14),
   /** Only some items (the summary still counts all). */
-  only: z.enum(['to_order', 'out', 'low', 'not_selling', 'in_stock', 'expiring']).optional(),
+  only: z
+    .enum(['to_order', 'out', 'low', 'not_selling', 'stopped', 'in_stock', 'expiring'])
+    .optional(),
 });
 export type StockStatusQuery = z.infer<typeof stockStatusQuery>;

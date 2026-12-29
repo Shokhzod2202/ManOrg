@@ -136,6 +136,8 @@ describe('automatic stock-in of accepted deliveries (decided 2026-12-11)', () =>
   });
 
   it('on: a delivery confirmed at once goes into stock at the item with the same barcode', async () => {
+    // Decided 2026-12-29 (owner): bought again, so it is sold again.
+    await store().put(`/market/products/${shelfId}/selling`).send({ selling: false }).expect(200);
     const d = await deliver(ago(9), [{ productId: w.a.productId, name: 'Alpha Bread', n: 5 }]);
     expect(d.status).toBe('confirmed');
     expect(await onHand(shelfId)).toBe(5);
@@ -153,6 +155,10 @@ describe('automatic stock-in of accepted deliveries (decided 2026-12-11)', () =>
       actorId: w.a.admin.userId,
       after: { lines: [{ productId: shelfId, quantity: 5 }], reason: 'auto_receive_on' },
     });
+    const stock = await store().get('/market/stock').expect(200);
+    expect(
+      stock.body.items.find((i: { productId: string }) => i.productId === shelfId),
+    ).toMatchObject({ onHand: 5, sellingStopped: false });
   });
 
   it('when the store approves deliveries, it goes in when the store accepts it', async () => {

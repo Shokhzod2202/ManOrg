@@ -12,7 +12,7 @@ export const LOW_DAYS = 7;
 /** With less sales history than this, the average still uses at least this many days. */
 const MIN_DAYS = 7;
 
-export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked';
+export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked' | 'stopped';
 
 type Row = {
   state: StockState;
@@ -26,6 +26,7 @@ const ONLY: Record<NonNullable<StockStatusQuery['only']>, (i: Row) => boolean> =
   out: (i) => i.state === 'out',
   low: (i) => i.state === 'low',
   not_selling: (i) => i.state === 'not_selling',
+  stopped: (i) => i.state === 'stopped',
   in_stock: (i) => i.onHand > 0,
   expiring: (i) => i.expiringSoon || i.expired,
 };
@@ -41,6 +42,8 @@ const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
  *   sales brought in for 10 days), it is divided by the days since the first sale, at least 7.
  * - Running out: fewer than 7 days left at that pace. Out: none left of an item that sells or was
  *   stocked before. Not selling: in stock, no sales in 28 days.
+ * - Stopped (decided 2026-12-29, owner): the store no longer sells it. It is in none of the lists
+ *   above and never suggested; what is left on the shelf still counts as stock and as expiring.
  * - To order: enough for `cover` days (default 14) minus what is on hand, in boxes when the item
  *   has a box size.
  * - Worth: on hand × what the store last paid (cost), and × today's shelf price. Money is shown
@@ -74,6 +77,7 @@ export class StockStatusService {
             name: true,
             productCode: true,
             caseQuantity: true,
+            sellingStoppedAt: true,
             stockLots: {
               where: { quantity: { not: 0 } },
               select: { quantity: true, expiresOn: true },
@@ -165,8 +169,9 @@ export class StockStatusService {
         const units = sold.get(p.id) ?? 0;
         const perDay = units / days;
         const daysLeft = perDay > 0 ? Math.max(0, Math.floor(onHand / perDay)) : null;
-        const state: StockState =
-          onHand <= 0
+        const state: StockState = p.sellingStoppedAt
+          ? 'stopped'
+          : onHand <= 0
             ? units > 0 || everStocked.has(p.id)
               ? 'out'
               : 'not_stocked'
@@ -230,6 +235,7 @@ export class StockStatusService {
           low: count('low'),
           notSelling: count('not_selling'),
           notStocked: count('not_stocked'),
+          stopped: count('stopped'),
           toOrder: items.filter((i) => i.suggest > 0).length,
           // Decided 2026-12-22 (owner: the Expiring tile showed 0 while Near expiry showed 4):
           // one number everywhere. Items with stock that expires within the window or has

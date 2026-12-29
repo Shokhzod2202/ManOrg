@@ -8583,6 +8583,46 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /market/products/{id}/selling:
+    put:
+      operationId: setMarketProductSelling
+      summary: A store stops selling a product, or sells it again (decided 2026-12-29)
+      description: >-
+        Decided 2026-12-29 (owner). selling false takes the product out of the store's stock lists (to
+        order, running out, out of stock, not selling, needs count). Its stock, price and history stay,
+        and it can still be scanned and sold. True brings it back, and so does stocking it in (by hand,
+        from a delivery or from a Manual supplier's order) or logging a count above 0. Asking for what
+        it already is changes nothing. Stores only (403 for others). Audited.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [selling]
+              properties:
+                selling: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [productId, selling]
+                properties:
+                  productId: { type: string, format: uuid }
+                  selling: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/products/{id}/offers:
     get:
       operationId: listProductOffers
@@ -12451,7 +12491,8 @@ paths:
           in: query
           required: false
           description: List only these items; the summary still counts all.
-          schema: { type: string, enum: [to_order, out, low, not_selling, in_stock, expiring] }
+          schema:
+            { type: string, enum: [to_order, out, low, not_selling, stopped, in_stock, expiring] }
       responses:
         '200':
           description: The summary and one row per product.
@@ -12477,6 +12518,7 @@ paths:
                         low,
                         notSelling,
                         notStocked,
+                        stopped,
                         toOrder,
                         expiring,
                         expired,
@@ -12514,6 +12556,7 @@ paths:
                       expired:
                         type: integer
                         description: The part of `expiring` already past its date.
+                      stopped: { type: integer, description: Products the store no longer sells. }
                       neverStocked:
                         { type: boolean, description: Nothing was ever stocked in or counted. }
                   items:
@@ -12526,7 +12569,12 @@ paths:
                         name: { type: string }
                         productCode: { type: string, nullable: true }
                         onHand: { type: integer }
-                        state: { type: string, enum: [out, low, ok, not_selling, not_stocked] }
+                        state:
+                          type: string
+                          enum: [out, low, ok, not_selling, not_stocked, stopped]
+                          description: >-
+                            stopped (decided 2026-12-29): the store no longer sells it. It is in no
+                            other list and never suggested.
                         soldLast: { type: integer, description: Units sold over salesDays. }
                         perDay: { type: number }
                         daysLeft: { type: integer, nullable: true }
@@ -20696,6 +20744,7 @@ components:
         - productId
         - name
         - onHand
+        - sellingStopped
         - needsCount
         - nearestExpiry
         - expired
@@ -20725,6 +20774,9 @@ components:
             On hand now. A take never drives a lot below 0 (decided 2026-12-15); the uncovered
             units are short_quantity and needsCount stays true until a count is logged. Lots that
             were already negative stay as they are.
+        sellingStopped:
+          type: boolean
+          description: The store no longer sells it, so its stock lists leave it out (2026-12-29).
         needsCount:
           type: boolean
           description: >-
