@@ -20,6 +20,7 @@ import {
   t,
   Txt,
   useLoad,
+  whereAmI,
 } from '@manorg/app-native';
 import {
   distanceLabel,
@@ -34,7 +35,7 @@ import {
   within,
   withoutHayPayStores,
 } from '../../src/shared';
-import { type HereResult, useHere, useOnce, whereAmI } from '../../src/lib/location';
+import { type HereResult, useHere, useOnce } from '../../src/lib/location';
 import { useHalalPlaces } from '../../src/lib/places';
 import { useSession } from '../../src/lib/session';
 import { barChanged, rememberStore, storePath, useChosenStore } from '../../src/lib/store-choice';

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, copies } from './api';
 import { t } from './i18n';
 import { onAwake } from './awake';
+import { app } from './setup';
 
 export interface LoadState<T> {
   data: T | null;
@@ -13,6 +14,12 @@ export interface LoadState<T> {
   setData: (d: T) => void;
 }
 
+/** A saved copy belongs to the organization it was read in. */
+const keyOf = (path: string): string => {
+  const org = app().organization?.();
+  return org ? `${org} ${path}` : path;
+};
+
 export const messageOf = (e: unknown): string =>
   e instanceof ApiError ? e.message : t('Something went wrong. Try again.');
 
@@ -21,7 +28,7 @@ export const messageOf = (e: unknown): string =>
  * the copy stays, marked with its time. A null path asks for nothing.
  */
 export function useLoad<T>(path: string | null): LoadState<T> {
-  const first = path ? copies.peek<T>(path) : null;
+  const first = path ? copies.peek<T>(keyOf(path)) : null;
   const [data, setState] = useState<T | null>(first?.data ?? null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(path !== null);
@@ -40,14 +47,15 @@ export function useLoad<T>(path: string | null): LoadState<T> {
     setLoading(true);
     try {
       const fresh = await api.get<T>(path);
-      void copies.write(path, fresh);
+      void copies.write(keyOf(path), fresh);
       if (shown.current !== path) return;
       setState(fresh);
       setError(null);
       setSavedAt(null);
     } catch (e) {
       // Only a missing connection falls back to the copy; a refusal is always said.
-      const copy = e instanceof ApiError && e.status === 0 ? await copies.read<T>(path) : null;
+      const copy =
+        e instanceof ApiError && e.status === 0 ? await copies.read<T>(keyOf(path)) : null;
       if (shown.current !== path) return;
       if (copy) {
         setState((d) => d ?? copy.data);
@@ -62,7 +70,7 @@ export function useLoad<T>(path: string | null): LoadState<T> {
   useEffect(() => {
     if (!path) return;
     let live = true;
-    void copies.read<T>(path).then((c) => {
+    void copies.read<T>(keyOf(path)).then((c) => {
       if (live && c) setState((d) => d ?? c.data);
     });
     void reload();
@@ -77,7 +85,7 @@ export function useLoad<T>(path: string | null): LoadState<T> {
     (d: T) => {
       setState(d);
       setSavedAt(null);
-      if (path) void copies.write(path, d);
+      if (path) void copies.write(keyOf(path), d);
     },
     [path],
   );

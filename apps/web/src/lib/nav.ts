@@ -1,4 +1,4 @@
-import type { Actor } from './session';
+export type Actor = 'employee' | 'org_admin' | 'contractor_admin';
 
 export interface NavItem {
   href: string;

@@ -24,6 +24,7 @@ import {
 import { arrive, openOtherApp } from './handoff';
 import { storeAppLink } from './links';
 import { linkPhoneApp, phoneAppOrg, phoneAppSignedOut } from './native';
+import type { Actor } from './nav';
 import { opensInStoreApp, pickOrganization } from './pick-org';
 
 export { opensInStoreApp };
@@ -68,7 +69,7 @@ function rememberLastOrg(id: string): void {
     () => undefined,
   );
 }
-export type Actor = 'employee' | 'org_admin' | 'contractor_admin';
+export type { Actor };
 
 interface SessionValue {
   ready: boolean;
