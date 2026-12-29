@@ -44,6 +44,7 @@ export interface CardProduct {
 export function ProductCard({
   p,
   price,
+  prices,
   was,
   children,
   side,
@@ -60,6 +61,8 @@ export function ProductCard({
   /** Decided 2026-12-08 (owner): the product's place in the list, shown as "1." before its name. */
   number?: number;
   price: number | null | undefined;
+  /** Decided 2026-12-29 (issue 163): prices with their own names, shown in place of `price`. */
+  prices?: { label: string; price: number }[];
   was?: number | null;
   children?: ReactNode;
   /** Decided 2026-12-08 (owner): shown under the picture (the box or item switch). */
@@ -147,7 +150,12 @@ export function ProductCard({
         {p.type ? <span className="product-card-cat">{p.type.name}</span> : null}
         {weight ? <span>{t('Weight: {weight}', { weight })}</span> : null}
         {box ? <span data-testid="case">{t('Box: {box}', { box })}</span> : null}
-        {price != null ? (
+        {prices?.map((x) => (
+          <span className="product-card-price" key={x.label}>
+            {x.label} <b>{won(x.price)}</b>
+          </span>
+        ))}
+        {price != null && !prices ? (
           <span className="product-card-price">
             {t('Price:')}{' '}
             {struck != null ? (
