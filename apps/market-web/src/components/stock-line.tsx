@@ -10,6 +10,8 @@ import { useLoad } from '../lib/use-load';
  * Decided 2026-12-26 (owner): one line for every stock list, made to be checked quickly: the
  * name, one short line under it, the number, and for store admins a small truck button. No
  * picture box; a tap on the name opens the item, with its picture when it has one.
+ * Decided 2026-12-29 (owner): a store admin can stop selling an item on every line. The line then
+ * says so and offers Sell again in place of its number and buttons.
  */
 export function StockLine({
   name,
@@ -19,6 +21,8 @@ export function StockLine({
   onToggle,
   onOrder,
   ordered,
+  stopped,
+  onSelling,
   testId,
   children,
 }: {
@@ -31,6 +35,10 @@ export function StockLine({
   onOrder?: () => void;
   /** It went on a truck or into an order while this page was open. */
   ordered?: boolean;
+  /** The store no longer sells it. */
+  stopped?: boolean;
+  /** Set for a store admin: stops selling it (false) or sells it again (true). */
+  onSelling?: (selling: boolean) => void;
   testId: string;
   /** The opened item. */
   children?: ReactNode;
@@ -46,12 +54,23 @@ export function StockLine({
           onClick={onToggle}
         >
           <span className="stock-line-text">
-            <b>{name}</b>
-            <span className="muted small">{meta}</span>
+            <b className={stopped ? 'muted' : undefined}>{name}</b>
+            <span className="muted small">{stopped ? t('Stopped selling') : meta}</span>
           </span>
-          <span className="stock-line-num">{number}</span>
+          {stopped && onSelling ? null : <span className="stock-line-num">{number}</span>}
         </button>
-        {onOrder ? (
+        {stopped && onSelling ? (
+          <button
+            type="button"
+            className="ghost small"
+            data-testid="sell-again"
+            aria-label={t('Sell {name} again', { name })}
+            onClick={() => onSelling(true)}
+          >
+            {t('Sell again')}
+          </button>
+        ) : null}
+        {onOrder && !stopped ? (
           <button
             type="button"
             className={ordered ? 'stock-line-truck done' : 'stock-line-truck'}
@@ -67,6 +86,18 @@ export function StockLine({
             </span>
           </button>
         ) : null}
+        {onSelling && !stopped ? (
+          <button
+            type="button"
+            className="stock-line-truck stock-line-stop"
+            data-testid="stop-selling"
+            aria-label={t('Stop selling {name}', { name })}
+            title={t('Stop selling')}
+            onClick={() => onSelling(false)}
+          >
+            <Icon name="hide" size={20} />
+          </button>
+        ) : null}
       </div>
       {open ? children : null}
     </div>
@@ -74,12 +105,21 @@ export function StockLine({
 }
 
 /** What the number on the right means, once above the list instead of on every line. */
-export function StockLineHead({ number, truck }: { number: string; truck: boolean }) {
+export function StockLineHead({
+  number,
+  truck,
+  selling,
+}: {
+  number: string;
+  truck: boolean;
+  selling: boolean;
+}) {
   return (
     <div className="stock-line-head muted small" aria-hidden>
       <span>{t('Item')}</span>
       <span className="stock-line-num">{number}</span>
       {truck ? <span className="stock-line-truck-head" /> : null}
+      {selling ? <span className="stock-line-truck-head" /> : null}
     </div>
   );
 }

@@ -4769,6 +4769,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/products/{id}/selling": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * A store stops selling a product, or sells it again (decided 2026-12-29)
+         * @description Decided 2026-12-29 (owner). selling false takes the product out of the store's stock lists (to order, running out, out of stock, not selling, needs count). Its stock, price and history stay, and it can still be scanned and sold. True brings it back, and so does stocking it in (by hand, from a delivery or from a Manual supplier's order) or logging a count above 0. Asking for what it already is changes nothing. Stores only (403 for others). Audited.
+         */
+        put: operations["setMarketProductSelling"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/products/{id}/offers": {
         parameters: {
             query?: never;
@@ -9005,6 +9025,8 @@ export interface components {
             barcodes?: string[];
             /** @description On hand now. A take never drives a lot below 0 (decided 2026-12-15); the uncovered units are short_quantity and needsCount stays true until a count is logged. Lots that were already negative stay as they are. */
             onHand: number;
+            /** @description The store no longer sells it, so its stock lists leave it out (2026-12-29). */
+            sellingStopped: boolean;
             /** @description True when any stock movement since this product's last logged count (a count that was not rejected, or ever if it was never counted) has short_quantity greater than 0. Logging a count clears it. Decided 2026-12-15. */
             needsCount: boolean;
             /** Format: date */
@@ -21628,6 +21650,45 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    setMarketProductSelling: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    selling: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        productId: string;
+                        selling: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listProductOffers: {
         parameters: {
             query?: never;
@@ -25001,7 +25062,7 @@ export interface operations {
                 /** @description Days an order should last. */
                 cover?: number;
                 /** @description List only these items; the summary still counts all. */
-                only?: "to_order" | "out" | "low" | "not_selling" | "in_stock" | "expiring";
+                only?: "to_order" | "out" | "low" | "not_selling" | "stopped" | "in_stock" | "expiring";
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -25046,6 +25107,8 @@ export interface operations {
                             expiring: number;
                             /** @description The part of `expiring` already past its date. */
                             expired: number;
+                            /** @description Products the store no longer sells. */
+                            stopped: number;
                             /** @description Nothing was ever stocked in or counted. */
                             neverStocked: boolean;
                         };
@@ -25055,8 +25118,11 @@ export interface operations {
                             name: string;
                             productCode?: string | null;
                             onHand: number;
-                            /** @enum {string} */
-                            state: "out" | "low" | "ok" | "not_selling" | "not_stocked";
+                            /**
+                             * @description stopped (decided 2026-12-29): the store no longer sells it. It is in no other list and never suggested.
+                             * @enum {string}
+                             */
+                            state: "out" | "low" | "ok" | "not_selling" | "not_stocked" | "stopped";
                             /** @description Units sold over salesDays. */
                             soldLast: number;
                             perDay: number;
