@@ -157,6 +157,7 @@ export class PublicSuppliersService {
             supplierName: true,
             unit: true,
             unitsPerBox: true,
+            alsoByPiece: true,
             imageKey: true,
             product: {
               select: {
@@ -255,6 +256,7 @@ export class PublicSuppliersService {
             supplierName: item.supplierName,
             unit: item.unit,
             unitsPerBox: item.unit === 'piece' ? 1 : item.unitsPerBox,
+            alsoByPiece: item.alsoByPiece,
             sortOrder: i,
           },
         });

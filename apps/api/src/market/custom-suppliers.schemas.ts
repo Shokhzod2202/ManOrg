@@ -35,6 +35,12 @@ const unitsPerBox = z.number().int().min(1).max(10_000);
 const price = z.number().int().min(0).max(100_000_000).nullable();
 const imageKey = z.string().trim().min(1).max(200).nullable();
 
+/**
+ * Decided 2026-12-29 (issue 163), for an item sold by the box: its price per piece (null divides
+ * the box price), and whether it can be ordered by the piece too.
+ */
+const pieces = { piecePrice: price, alsoByPiece: z.boolean() };
+
 /** Decided 2026-12-29 (issue 164): the supplier's own name for the item; null uses the store's. */
 const supplierName = z.string().trim().min(1).max(200).nullable();
 
@@ -44,11 +50,21 @@ export const addCustomItemSchema = z.strictObject({
   unit: unit.default('box'),
   unitsPerBox: unitsPerBox.optional(),
   price: price.optional(),
+  piecePrice: pieces.piecePrice.optional(),
+  alsoByPiece: pieces.alsoByPiece.optional(),
   imageKey: imageKey.optional(),
 });
 
 export const updateCustomItemSchema = z
-  .strictObject({ supplierName, unit, unitsPerBox, price, imageKey, archived: z.boolean() })
+  .strictObject({
+    supplierName,
+    unit,
+    unitsPerBox,
+    price,
+    ...pieces,
+    imageKey,
+    archived: z.boolean(),
+  })
   .partial()
   .refine((v) => Object.keys(v).length > 0, 'Change at least one field.');
 

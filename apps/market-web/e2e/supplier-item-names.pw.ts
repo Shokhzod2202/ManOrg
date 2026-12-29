@@ -35,6 +35,9 @@ for (const [theme, width, height] of [
       unit: 'box',
       unitsPerBox: 12,
       price: 19200,
+      piecePrice: null,
+      pricePerPiece: 1600,
+      alsoByPiece: false,
       archived: false,
       version: 1,
     });
@@ -75,7 +78,9 @@ for (const [theme, width, height] of [
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText(THEIRS, { exact: true })).toBeVisible();
     await expect(page.getByText('Your name: Rye Flour (0.95)')).toBeVisible();
-    expect(saved).toEqual([{ unitsPerBox: 12, price: 19200, supplierName: THEIRS }]);
+    expect(saved).toEqual([
+      { unitsPerBox: 12, piecePrice: null, price: 19200, supplierName: THEIRS },
+    ]);
     await field.blur();
     await field.scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(DIR, `item-${theme}-${width}.png`) });

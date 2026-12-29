@@ -3,6 +3,7 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
+import { type CustomUnit, pricePerPiece } from './custom-item-units';
 import { StorageService } from '../storage/storage.service';
 import { barcodeForms } from './gtin';
 import type { SellUnit } from './sell-unit';
@@ -193,6 +194,8 @@ export class ProductOffersService {
         unit: true,
         unitsPerBox: true,
         price: true,
+        piecePrice: true,
+        alsoByPiece: true,
         supplier: { select: { id: true, name: true, logoKey: true } },
       },
     });
@@ -225,14 +228,20 @@ export class ProductOffersService {
         version: true,
         lines: {
           orderBy: { sortOrder: 'asc' },
-          select: { itemId: true, quantity: true, supplierQuantity: true },
+          select: { itemId: true, quantity: true, supplierQuantity: true, unit: true },
         },
       },
     });
     const offers = [];
     for (const r of rows) {
       const draft = drafts.find((d) => d.supplierOrgId === r.supplier.id);
-      const draftLines = (draft?.lines ?? []) as { productId: string; quantity: number }[];
+      const draftLines = (draft?.lines ?? []) as {
+        productId: string;
+        quantity: number;
+        unit?: CustomUnit;
+      }[];
+      const waiting = draftLines.find((l) => l.productId === r.id);
+      const unit = r.unit as CustomUnit;
       offers.push({
         supplier: {
           id: r.supplier.id,
@@ -240,10 +249,13 @@ export class ProductOffersService {
           logoUrl: r.supplier.logoKey ? await this.storage.signedUrl(r.supplier.logoKey) : null,
         },
         itemId: r.id,
-        unit: r.unit as 'box' | 'piece',
+        unit,
         unitsPerBox: r.unitsPerBox,
         price: r.price,
-        onTruck: draftLines.filter((l) => l.productId === r.id).reduce((n, l) => n + l.quantity, 0),
+        pricePerPiece: pricePerPiece(r),
+        alsoByPiece: r.alsoByPiece,
+        onTruck: waiting?.quantity ?? 0,
+        onTruckUnit: waiting?.unit ?? unit,
         openOrders: orders
           .filter((o) => o.supplierId === r.supplier.id)
           .map((o) => {
@@ -251,13 +263,16 @@ export class ProductOffersService {
             const lines = o.lines.map((l) => ({
               itemId: l.itemId,
               quantity: l.supplierQuantity ?? l.quantity,
+              unit: l.unit as CustomUnit,
             }));
+            const line = lines.find((l) => l.itemId === r.id);
             return {
               id: o.id,
               number: o.number,
               pickupOn: o.pickupOn.toISOString().slice(0, 10),
               version: o.version,
-              quantity: lines.find((l) => l.itemId === r.id)?.quantity ?? 0,
+              quantity: line?.quantity ?? 0,
+              unit: line?.unit ?? unit,
               lines,
             };
           }),

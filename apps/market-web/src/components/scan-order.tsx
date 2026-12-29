@@ -6,6 +6,7 @@ import { sentNote } from './placed-order';
 import { ErrorNote, Loaded } from './ui';
 import { get, patch, post, put } from '../lib/api';
 import { won } from '../lib/format';
+import { addOwn, ownPrice, type OwnSold, type OwnUnit, switchedOwn } from '../lib/own-items';
 import { orderUnit } from '../lib/sell-unit';
 import { dayLabel } from '../lib/suppliers';
 import { loadDrafts, truckChanged } from '../lib/truck';
@@ -30,30 +31,34 @@ export interface Offer {
     id: string;
     deliveryDate: string;
     quantity: number;
-    lines: { productId: string; quantity: number }[];
+    lines: { productId: string; quantity: number; unit?: OwnUnit }[];
     /** A Manual supplier's order only. */
     number?: number;
     version?: number;
+    unit?: OwnUnit;
   }[];
-  /** Set for a Manual supplier: amounts and the price are per box or piece, as its unit says. */
-  manual?: { unit: 'box' | 'piece'; unitsPerBox: number };
+  /**
+   * Set for a Manual supplier: amounts and the price are per box or piece, as its unit says. An
+   * item sold both ways can be added either way (decided 2026-12-29, issue 163).
+   */
+  manual?: OwnSold & { onTruckUnit: OwnUnit };
 }
 
 /** One of the store's Manual suppliers with the item on its list. */
-export interface ManualOffer {
+export interface ManualOffer extends OwnSold {
   supplier: Offer['supplier'];
   itemId: string;
-  unit: 'box' | 'piece';
-  unitsPerBox: number;
-  price: number | null;
   onTruck: number;
+  /** What `onTruck` counts. */
+  onTruckUnit: OwnUnit;
   openOrders: {
     id: string;
     number: number;
     pickupOn: string;
     version: number;
     quantity: number;
-    lines: { itemId: string; quantity: number }[];
+    unit: OwnUnit;
+    lines: { itemId: string; quantity: number; unit: OwnUnit }[];
   }[];
 }
 
@@ -76,11 +81,19 @@ const fromManual = (o: ManualOffer, name: string): Offer => ({
     id: p.id,
     deliveryDate: p.pickupOn,
     quantity: p.quantity,
-    lines: p.lines.map((l) => ({ productId: l.itemId, quantity: l.quantity })),
+    unit: p.unit,
+    lines: p.lines.map((l) => ({ productId: l.itemId, quantity: l.quantity, unit: l.unit })),
     number: p.number,
     version: p.version,
   })),
-  manual: { unit: o.unit, unitsPerBox: o.unitsPerBox },
+  manual: {
+    unit: o.unit,
+    unitsPerBox: o.unitsPerBox,
+    price: o.price,
+    pricePerPiece: o.pricePerPiece,
+    alsoByPiece: o.alsoByPiece,
+    onTruckUnit: o.onTruckUnit,
+  },
 });
 
 /** Compares a box with a piece; no price goes last. */
@@ -239,13 +252,17 @@ function OfferCard({
 }) {
   const step = stepOf(o);
   const box = o.product.caseQuantity;
-  const manualBox = o.manual?.unit === 'box' ? o.manual.unitsPerBox : null;
+  const [by, setBy] = useState<OwnUnit>(o.manual?.unit ?? 'piece');
+  const price = o.manual ? ownPrice(o.manual, by) : o.yourPrice;
+  const soldInBox = o.manual?.unit === 'box' ? o.manual.unitsPerBox : null;
+  const manualBox = by === 'box' ? soldInBox : null;
   const inBoxes = step > 1 || manualBox !== null;
   /** An amount in words; a Manual supplier's is already counted in boxes. */
-  const say = (n: number) => {
-    if (manualBox === null) return shown(n, box);
+  const say = (n: number, unit: OwnUnit = by) => {
+    if (soldInBox !== null && unit === 'piece') return t('{n} pcs', { n });
+    if (soldInBox === null) return shown(n, box);
     const boxes = n === 1 ? t('1 box') : t('{n} boxes', { n });
-    return manualBox > 1 ? `${boxes} · ${n * manualBox}` : boxes;
+    return soldInBox > 1 ? `${boxes} · ${n * soldInBox}` : boxes;
   };
   /**
    * Decided 2026-12-18 (owner): the amount can be typed as well as stepped with − and +. It is
@@ -262,6 +279,11 @@ function OfferCard({
   const qty = valid ? n * step : 0;
   const nudge = (d: number) =>
     setUnits((u) => String(Math.min(maxUnits, Math.max(1, (Number(u) || 0) + d))));
+  const switchTo = (to: OwnUnit) => {
+    if (to === by || !soldInBox) return;
+    setBy(to);
+    setUnits((u) => String(Math.min(maxUnits, switchedOwn(Number(u) || 1, to, soldInBox))));
+  };
   const [done, setDone] = useState<{ text: string; truck: boolean } | null>(null);
   const act = useAction();
   const onSale =
@@ -271,7 +293,26 @@ function OfferCard({
     const ok = await act.run(async () => {
       const drafts = await loadDrafts();
       const lines = drafts.items.find((d) => d.supplier.id === o.supplier.id)?.lines ?? [];
-      const has = lines.some((l) => l.productId === o.product.id);
+      const had = lines.find((l) => l.productId === o.product.id);
+      const m = o.manual;
+      if (m) {
+        // Boxes added to pieces, or pieces to boxes, wait on the truck as pieces.
+        const sum = addOwn(
+          had && { quantity: had.quantity, unit: had.unit ?? m.unit },
+          { quantity: qty, unit: by },
+          m.unitsPerBox,
+        );
+        const line = {
+          productId: o.product.id,
+          name: had?.name ?? o.product.name,
+          unitPrice: ownPrice(m, sum.unit),
+          ...sum,
+        };
+        return put(`/market/order-drafts/${o.supplier.id}`, {
+          lines: had ? lines.map((l) => (l === had ? line : l)) : [...lines, line],
+        });
+      }
+      const has = had !== undefined;
       const next = has
         ? lines.map((l) =>
             l.productId === o.product.id ? { ...l, quantity: l.quantity + qty } : l,
@@ -297,13 +338,22 @@ function OfferCard({
   }
 
   async function toOrder(order: Offer['openOrders'][number]) {
-    const sum = new Map(order.lines.map((l) => [l.productId, l.quantity]));
-    sum.set(o.product.id, (sum.get(o.product.id) ?? 0) + qty);
-    if (o.manual) {
+    const m = o.manual;
+    if (m) {
+      const had = order.lines.find((l) => l.productId === o.product.id);
+      const line = {
+        productId: o.product.id,
+        ...addOwn(
+          had && { quantity: had.quantity, unit: had.unit ?? m.unit },
+          { quantity: qty, unit: by },
+          m.unitsPerBox,
+        ),
+      };
+      const next = had ? order.lines.map((l) => (l === had ? line : l)) : [...order.lines, line];
       const saved = await act.run(() =>
         patch(
           `/market/custom-supplier-orders/${order.id}`,
-          { lines: [...sum].map(([itemId, quantity]) => ({ itemId, quantity })) },
+          { lines: next.map(({ productId, ...l }) => ({ itemId: productId, ...l })) },
           { ifMatch: order.version ?? 0 },
         ),
       );
@@ -319,6 +369,8 @@ function OfferCard({
       });
       return onChanged();
     }
+    const sum = new Map(order.lines.map((l) => [l.productId, l.quantity]));
+    sum.set(o.product.id, (sum.get(o.product.id) ?? 0) + qty);
     const r = await act.run(() =>
       post<SentChange>(`/orders/${order.id}/change-requests`, {
         lines: [...sum].map(([productId, quantity]) => ({ productId, quantity })),
@@ -344,7 +396,7 @@ function OfferCard({
           <div className="muted small">{o.product.name}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <b data-testid="scan-offer-price">{o.yourPrice == null ? '—' : won(o.yourPrice)}</b>
+          <b data-testid="scan-offer-price">{price == null ? '—' : won(price)}</b>
           {onSale ? (
             <div className="muted small">
               <s>{won(o.regularPrice)}</s>
@@ -355,10 +407,10 @@ function OfferCard({
       <span className="muted small">
         {o.manual
           ? `${t('Manual supplier')} · ${
-              manualBox === null ? t('By the piece') : t('Box of {n}', { n: manualBox })
+              soldInBox === null ? t('By the piece') : t('Box of {n}', { n: soldInBox })
             }${
-              manualBox !== null && manualBox > 1 && o.yourPrice != null
-                ? ` · ${t('{price} a piece', { price: won(Math.round(o.yourPrice / manualBox)) })}`
+              manualBox !== null && manualBox > 1 && o.manual.pricePerPiece != null
+                ? ` · ${t('{price} a piece', { price: won(o.manual.pricePerPiece) })}`
                 : ''
             }`
           : step > 1
@@ -368,7 +420,7 @@ function OfferCard({
       </span>
       {o.onTruck ? (
         <span className="small" data-testid="scan-offer-on-truck">
-          {t('On the truck: {q}', { q: say(o.onTruck) })}
+          {t('On the truck: {q}', { q: say(o.onTruck, o.manual?.onTruckUnit) })}
         </span>
       ) : null}
       {o.openOrders
@@ -377,12 +429,31 @@ function OfferCard({
           <span className="small" key={p.id}>
             {t('In the order for {date}: {q}', {
               date: dayLabel(p.deliveryDate),
-              q: say(p.quantity),
+              q: say(p.quantity, p.unit),
             })}
           </span>
         ))}
       {o.product.available ? (
         <>
+          {o.manual?.alsoByPiece ? (
+            <div
+              className="unit-switch"
+              role="group"
+              aria-label={t('Order {name} by', { name: o.product.name })}
+            >
+              {(['box', 'piece'] as const).map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  className={by === u ? 'on' : ''}
+                  aria-pressed={by === u}
+                  onClick={() => switchTo(u)}
+                >
+                  {u === 'box' ? t('Box') : t('Piece')}
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="row" style={{ gap: 8, alignItems: 'center' }}>
             <button
               type="button"
@@ -418,9 +489,9 @@ function OfferCard({
             >
               +
             </button>
-            {o.yourPrice != null ? (
+            {price != null ? (
               <span className="muted small" style={{ marginLeft: 'auto' }}>
-                {won(o.yourPrice * qty)}
+                {won(price * qty)}
               </span>
             ) : null}
           </div>
