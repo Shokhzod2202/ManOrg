@@ -7,7 +7,7 @@ import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { addDays, localDate } from '../../../src/common/time';
 import { fold, matchesSearch } from '../../../src/market/search-text';
-import { Api, createTestApp, type Session } from '../../helpers/app';
+import { Api, auditFor, createTestApp, type Session } from '../../helpers/app';
 import { disconnectDatabases, resetDatabase } from '../../helpers/db';
 
 let app: INestApplication;
@@ -82,9 +82,9 @@ afterAll(async () => {
   await disconnectDatabases();
 });
 
-describe('stock status', () => {
-  const byId = (items: Item[], key: string) => items.find((i) => i.productId === ids[key])!;
+const byId = (items: Item[], key: string) => items.find((i) => i.productId === ids[key])!;
 
+describe('stock status', () => {
   it('says what is running out, what is out and what to order', async () => {
     const r = await store().get('/market/stock/status').expect(200);
     const items = r.body.items as Item[];
@@ -200,5 +200,103 @@ describe('forgiving search', () => {
       "(RS) Go'shtli Non 1 kg",
     ]);
     expect(products.body.total).toBe(1);
+  });
+});
+
+// Decided 2026-12-29 (owner): "make the product hidden from here for those we are no longer
+// selling"; stocking in or counting makes it Selling again.
+describe('a product the store stopped selling', () => {
+  const sell = (key: string, selling: unknown) =>
+    store().put(`/market/products/${ids[key]}/selling`).send({ selling });
+  const status = async () => (await store().get('/market/stock/status').expect(200)).body;
+  const stopped = async (key: string) => {
+    const r = await store().get('/market/stock').expect(200);
+    return r.body.items.find((i: { productId: string }) => i.productId === ids[key])
+      .sellingStopped as boolean;
+  };
+
+  it('leaves the lists and the numbers, and comes back when turned on', async () => {
+    const before = (await status()).summary;
+    const r = await sell('milk', false).expect(200);
+    expect(r.body).toEqual({ productId: ids.milk, selling: false });
+    const now = await status();
+    expect(byId(now.items, 'milk')).toMatchObject({ state: 'stopped', suggest: 0 });
+    expect(now.summary).toMatchObject({
+      stopped: 1,
+      out: before.out - 1,
+      toOrder: before.toOrder - 1,
+      valueAtCost: before.valueAtCost,
+    });
+    expect(await stopped('milk')).toBe(true);
+    const only = await store().get('/market/stock/status?only=stopped').expect(200);
+    expect(only.body.items.map((i: Item) => i.productId)).toEqual([ids.milk]);
+
+    // The same again changes nothing and is not audited twice.
+    await sell('milk', false).expect(200);
+    await sell('milk', true).expect(200);
+    expect((await status()).summary).toEqual(before);
+    const audit = await auditFor(ids.milk!, { organizationId: storeId, userId: admin.userId });
+    expect(audit.map((a) => a.action).filter((a) => a.startsWith('product.selling'))).toEqual([
+      'product.selling.stop',
+      'product.selling.start',
+    ]);
+  });
+
+  it('is for store admins, in their own store, and needs a yes or no', async () => {
+    await sell('milk', 'no').expect(400);
+    await store().put(`/market/products/${ids.milk}/selling`).send({}).expect(400);
+    await api
+      .as(clerk, storeId)
+      .put(`/market/products/${ids.milk}/selling`)
+      .send({ selling: false })
+      .expect(403);
+    await api
+      .as(otherAdmin, otherId)
+      .put(`/market/products/${ids.milk}/selling`)
+      .send({ selling: false })
+      .expect(404);
+    await api.http
+      .put(`/api/v1/market/products/${ids.milk}/selling`)
+      .send({ selling: false })
+      .expect(401);
+    const seller = await api.createOrganization(otherAdmin, 'Wholesale', 'distributor');
+    await api
+      .as(otherAdmin, seller)
+      .put(`/market/products/${ids.milk}/selling`)
+      .send({ selling: false })
+      .expect(403);
+    expect(await stopped('milk')).toBe(false);
+  });
+
+  it('is sold again when stocked in, by anyone who may', async () => {
+    await sell('rice', false).expect(200);
+    await api
+      .as(clerk, storeId)
+      .post('/market/stock/receive')
+      .send({ lines: [{ productId: ids.rice, quantity: 3 }] })
+      .expect(200);
+    expect(await stopped('rice')).toBe(false);
+    const audit = await auditFor(ids.rice!, { organizationId: storeId, userId: admin.userId });
+    expect(audit.at(-1)).toMatchObject({
+      action: 'product.selling.start',
+      actorId: clerk.userId,
+      after: { reason: 'stock_in' },
+    });
+  });
+
+  it('is sold again when some are counted, not when none are', async () => {
+    await sell('non', false).expect(200);
+    const count = (who: typeof admin, counted: number) =>
+      api
+        .as(who, storeId)
+        .post('/market/stock/count')
+        .send({ lines: [{ productId: ids.non, counted }] })
+        .expect(200);
+    await count(admin, 0);
+    expect(await stopped('non')).toBe(true);
+    // An employee's count waits for approval; selling it again does not.
+    const waiting = await count(clerk, 2);
+    expect(waiting.body.status).toBe('pending');
+    expect(await stopped('non')).toBe(false);
   });
 });

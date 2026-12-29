@@ -116,6 +116,11 @@ describe('receiving and taking stock', () => {
   });
 
   it('the store receives the delivery once, with an expiry date, and the match is remembered', async () => {
+    // Decided 2026-12-29 (owner): taken into stock, so it is sold again.
+    await store()
+      .put(`/market/products/${storeRiceId}/selling`)
+      .send({ selling: false })
+      .expect(200);
     await api
       .as(clerk, storeId)
       .post(`/market/stock/receive-delivery/${deliveryId}`)
@@ -125,7 +130,7 @@ describe('receiving and taking stock', () => {
         ],
       })
       .expect(200);
-    expect((await onHand(store(), storeRiceId)).onHand).toBe(7);
+    expect(await onHand(store(), storeRiceId)).toMatchObject({ onHand: 7, sellingStopped: false });
     const again = await store()
       .post(`/market/stock/receive-delivery/${deliveryId}`)
       .send({})
