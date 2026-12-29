@@ -15,6 +15,7 @@ import {
   type UpdateCustomOrderInput,
 } from './custom-supplier-orders.schemas';
 import { itemBarcode } from './custom-suppliers.service';
+import { sellAgain } from './selling';
 import { addStock, resolveLocation } from './stock-ledger';
 import { queueSupplierOrderPost } from '../telegram/supplier-order-posts';
 
@@ -466,6 +467,12 @@ export class CustomSupplierOrdersService {
           unitCost: p.unitCost,
         });
       }
+      await sellAgain(tx, this.audit, {
+        organizationId: org.organizationId,
+        actor: actorFor(user),
+        productIds: plan.map((p) => p.line.productId),
+        reason: 'stock_in',
+      });
       const after = await this.load(tx, org.organizationId, orderId);
       await this.audit.record(tx, {
         organizationId: org.organizationId,
