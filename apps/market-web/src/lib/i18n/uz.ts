@@ -198,6 +198,13 @@ export const uz: Record<string, string> = {
   File: 'Fayl',
   Year: 'Yil',
   'No file': 'Fayl yoʻq',
+  'Only your store sees these.': 'Bularni faqat doʻkoningiz koʻradi.',
+  'No documents yet. Add a halal certificate or business registration.':
+    'Hali hujjat yoʻq. Halol sertifikati yoki biznes guvohnomasini qoʻshing.',
+  'Take {title} off this supplier?': '{title} bu yetkazib beruvchidan olib tashlansinmi?',
+  'The file is kept, but it no longer shows here.':
+    'Fayl saqlanadi, lekin bu yerda endi koʻrinmaydi.',
+  'Save document': 'Hujjatni saqlash',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

@@ -5815,6 +5815,70 @@ export interface paths {
         patch: operations["updateCustomSupplier"];
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Manual supplier's business details and documents (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167): a Manual supplier has the Documents tab a connected one has. Private to the store, also when the supplier is public.
+         */
+        get: operations["getCustomSupplierDocuments"];
+        put?: never;
+        /**
+         * File a document of a Manual supplier (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). A PDF or picture up to 10 MB. Audited.
+         */
+        post: operations["addCustomSupplierDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/documents/{documentId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a document off a Manual supplier (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Nothing is deleted: the row and the file are kept. Audited.
+         */
+        post: operations["removeCustomSupplierDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Fill in a Manual supplier's business details (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). An empty value clears the detail. Audited.
+         */
+        patch: operations["setCustomSupplierDetails"];
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/logo": {
         parameters: {
             query?: never;
@@ -9092,6 +9156,31 @@ export interface components {
              * @enum {string}
              */
             unit?: "box" | "piece";
+        };
+        CustomSupplierDocument: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "business_registration" | "halal_certificate" | "other";
+            title: string;
+            /** Format: date */
+            validUntil: string | null;
+            fileUrl: string;
+            /** @enum {string} */
+            fileType: "pdf" | "image";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CustomSupplierPapers: {
+            details: {
+                businessNumber: string | null;
+                representative: string | null;
+                address: string | null;
+                phone: string | null;
+                invoiceEmail: string | null;
+            };
+            documents: components["schemas"]["CustomSupplierDocument"][];
+            version: number;
         };
         SupplierTaxInvoice: {
             /** Format: uuid */
@@ -24383,6 +24472,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomSupplier"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    getCustomSupplierDocuments: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPapers"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addCustomSupplierDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    kind: "business_registration" | "halal_certificate" | "other";
+                    title: string;
+                    /** Format: date */
+                    validUntil?: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierDocument"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeCustomSupplierDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setCustomSupplierDetails: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    businessNumber?: string | null;
+                    representative?: string | null;
+                    address?: string | null;
+                    phone?: string | null;
+                    /** @description An email address. */
+                    invoiceEmail?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPapers"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

@@ -424,6 +424,7 @@ model Organization {
   customSupplierOrders        CustomSupplierOrder[]
   customSupplierPayments      CustomSupplierPayment[]
   supplierTaxInvoices         SupplierTaxInvoice[]
+  customSupplierDocuments     CustomSupplierDocument[]
   customSupplierOrderLines    CustomSupplierOrderLine[]
   operationManuals            OperationManual[]
   expenses                    Expense[]
@@ -2688,6 +2689,12 @@ model CustomSupplier {
   /// what it owed that morning (negative: the supplier owed the store). Null: not kept.
   moneyFrom       DateTime? @map("money_from") @db.Date
   openingBalance  Int       @default(0) @map("opening_balance")
+  /// Decided 2026-12-29 (owner, issue 167): its business details, as a connected supplier has them.
+  /// The store's own notes: never shown to other stores, also when the supplier is public.
+  businessNumber  String?   @map("business_number")
+  representative  String?
+  address         String?
+  invoiceEmail    String?   @map("invoice_email")
   createdById     String    @map("created_by") @db.Uuid
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
   version         Int       @default(1)
@@ -2699,6 +2706,7 @@ model CustomSupplier {
   orders       CustomSupplierOrder[]
   payments     CustomSupplierPayment[]
   taxInvoices  SupplierTaxInvoice[]
+  documents    CustomSupplierDocument[]
 
   @@unique([id, organizationId])
   @@index([organizationId, archivedAt])
@@ -2741,6 +2749,29 @@ model CustomSupplierItem {
   @@unique([id, organizationId])
   @@index([organizationId, supplierId])
   @@map("custom_supplier_items")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): a document of a Manual supplier (business registration,
+/// halal certificate), kept by the store and shown to nobody else. Taking one off keeps the row.
+model CustomSupplierDocument {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierId     String    @map("supplier_id") @db.Uuid
+  /// business_registration, halal_certificate or other.
+  kind           String
+  title          String
+  fileKey        String    @map("file_key")
+  validUntil     DateTime? @map("valid_until") @db.Date
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, supplierId])
+  @@map("custom_supplier_documents")
 }
 
 /// Decided 2026-12-29 (owner, issue 167): a tax invoice a supplier issued on Hometax, kept to compare

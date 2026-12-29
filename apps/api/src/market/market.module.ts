@@ -20,6 +20,8 @@ import { PublicSuppliersController } from './public-suppliers.controller';
 import { PublicSuppliersService } from './public-suppliers.service';
 import { SupplierLinksController } from './supplier-links.controller';
 import { SupplierLinksService } from './supplier-links.service';
+import { CustomSupplierDocsController } from './custom-supplier-docs.controller';
+import { CustomSupplierDocsService } from './custom-supplier-docs.service';
 import { TaxInvoicesController } from './tax-invoices.controller';
 import { TaxInvoicesService } from './tax-invoices.service';
 import { PromotionsController } from './promotions.controller';
@@ -50,6 +52,7 @@ import { GeocodeService } from '../organizations/geocode';
     CustomSupplierMoneyController,
     CustomSuppliersController,
     TaxInvoicesController,
+    CustomSupplierDocsController,
     SupplierLinksController,
     CustomSupplierOrdersController,
     CustomSupplierOrderLinkController,
@@ -69,6 +72,7 @@ import { GeocodeService } from '../organizations/geocode';
     CustomSuppliersService,
     CustomSupplierMoneyService,
     TaxInvoicesService,
+    CustomSupplierDocsService,
     PublicSuppliersService,
     SupplierLinksService,
     CustomSupplierOrdersService,

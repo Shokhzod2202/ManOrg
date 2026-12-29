@@ -553,6 +553,16 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     const customItem = await tx.customSupplierItem.create({
       data: { ...org, supplierId: customSupplier.id, productId: product.id },
     });
+    await tx.customSupplierDocument.create({
+      data: {
+        ...org,
+        supplierId: customSupplier.id,
+        kind: 'halal_certificate',
+        title: 'Halal certificate',
+        fileKey: `${org.organizationId}.document.11111111-1111-4111-8111-111111111111.pdf`,
+        createdById: admin!.id,
+      },
+    });
     await tx.supplierTaxInvoice.create({
       data: {
         ...org,

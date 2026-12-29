@@ -11162,6 +11162,117 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/documents:
+    get:
+      operationId: getCustomSupplierDocuments
+      summary: A Manual supplier's business details and documents (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167): a Manual supplier has the Documents tab a connected one
+        has. Private to the store, also when the supplier is public.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPapers' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: addCustomSupplierDocument
+      summary: File a document of a Manual supplier (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). A PDF or picture up to 10 MB. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, title, file]
+              properties:
+                kind: { type: string, enum: [business_registration, halal_certificate, other] }
+                title: { type: string, minLength: 1, maxLength: 120 }
+                validUntil: { type: string, format: date }
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierDocument' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/documents/{documentId}/remove:
+    post:
+      operationId: removeCustomSupplierDocument
+      summary: Take a document off a Manual supplier (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Nothing is deleted: the row and the file are kept.
+        Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: documentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/details:
+    patch:
+      operationId: setCustomSupplierDetails
+      summary: Fill in a Manual supplier's business details (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). An empty value clears the detail. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                businessNumber: { type: [string, 'null'], maxLength: 40 }
+                representative: { type: [string, 'null'], maxLength: 120 }
+                address: { type: [string, 'null'], maxLength: 300 }
+                phone: { type: [string, 'null'], maxLength: 40 }
+                invoiceEmail: { type: [string, 'null'], description: An email address. }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPapers' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /market/custom-suppliers/{id}/logo:
     post:
       operationId: setCustomSupplierLogo
@@ -20837,6 +20948,34 @@ components:
           description: >-
             Decided 2026-12-29 (issue 163). What quantity counts. Left out, the unit the item already
             has on this order, else the item's own. piece on an item sold by the box needs alsoByPiece.
+    CustomSupplierDocument:
+      type: object
+      required: [id, kind, title, validUntil, fileUrl, fileType, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [business_registration, halal_certificate, other] }
+        title: { type: string }
+        validUntil: { type: [string, 'null'], format: date }
+        fileUrl: { type: string }
+        fileType: { type: string, enum: [pdf, image] }
+        createdAt: { type: string, format: date-time }
+    CustomSupplierPapers:
+      type: object
+      required: [details, documents, version]
+      properties:
+        details:
+          type: object
+          required: [businessNumber, representative, address, phone, invoiceEmail]
+          properties:
+            businessNumber: { type: [string, 'null'] }
+            representative: { type: [string, 'null'] }
+            address: { type: [string, 'null'] }
+            phone: { type: [string, 'null'] }
+            invoiceEmail: { type: [string, 'null'] }
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/CustomSupplierDocument' }
+        version: { type: integer }
     SupplierTaxInvoice:
       type: object
       required:

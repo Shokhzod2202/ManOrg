@@ -12,6 +12,7 @@ import {
   type SupplierTab,
   SupplierTabs,
 } from '../../../../../../components/supplier-page';
+import { OwnSupplierDocs } from '../../../../../../components/own-supplier-docs';
 import { OwnSupplierMoney } from '../../../../../../components/own-supplier-money';
 import { OwnSupplierOrders } from '../../../../../../components/own-supplier-orders';
 import { ShowMore, useParts } from '../../../../../../components/show-more';
@@ -67,11 +68,12 @@ interface OrderDetail {
   lines: { itemId: string; quantity: number; unit: OwnUnit }[];
 }
 
-type Tab = 'order' | 'invoices' | 'finance';
+type Tab = 'order' | 'invoices' | 'finance' | 'documents';
 const TABS: SupplierTab<Tab>[] = [
   ['order', mark('Order'), 'tag'],
   ['invoices', mark('Invoices'), 'receipt'],
   ['finance', mark('Finance'), 'wallet'],
+  ['documents', mark('Documents'), 'doc'],
 ];
 
 /** Cards drawn at a time on a long list. */
@@ -372,6 +374,7 @@ function OrderForm() {
       )}
       {tab === 'invoices' ? <OwnSupplierOrders supplierId={id} /> : null}
       {tab === 'finance' ? <OwnSupplierMoney supplierId={id} /> : null}
+      {tab === 'documents' ? <OwnSupplierDocs supplierId={id} /> : null}
       {closed ? (
         <div className="notice row between" data-testid="supplier-closed">
           <span>

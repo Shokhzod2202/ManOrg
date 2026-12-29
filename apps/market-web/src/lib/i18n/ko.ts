@@ -196,6 +196,13 @@ export const ko: Record<string, string> = {
   File: '파일',
   Year: '연도',
   'No file': '파일 없음',
+  'Only your store sees these.': '우리 매장에서만 볼 수 있습니다.',
+  'No documents yet. Add a halal certificate or business registration.':
+    '아직 서류가 없습니다. 할랄 인증서나 사업자등록증을 추가하세요.',
+  'Take {title} off this supplier?': '이 공급업체에서 {title}을(를) 뺄까요?',
+  'The file is kept, but it no longer shows here.':
+    '파일은 보관되지만 여기에는 더 이상 표시되지 않습니다.',
+  'Save document': '서류 저장',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

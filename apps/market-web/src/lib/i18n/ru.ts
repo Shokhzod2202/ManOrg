@@ -197,6 +197,13 @@ export const ru: Record<string, string> = {
   File: 'Файл',
   Year: 'Год',
   'No file': 'Файла нет',
+  'Only your store sees these.': 'Это видит только ваш магазин.',
+  'No documents yet. Add a halal certificate or business registration.':
+    'Документов пока нет. Добавьте халяль-сертификат или свидетельство о регистрации бизнеса.',
+  'Take {title} off this supplier?': 'Убрать «{title}» у этого поставщика?',
+  'The file is kept, but it no longer shows here.':
+    'Файл сохранится, но здесь больше не будет показан.',
+  'Save document': 'Сохранить документ',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
