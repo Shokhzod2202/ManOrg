@@ -17,14 +17,19 @@ export function seoulDate(offsetDays = 0): string {
   }).format(new Date(Date.now() + offsetDays * 86_400_000));
 }
 
+/**
+ * A calendar date ("2026-12-26") as it is; a moment as its day in Seoul (issue 147: someone who
+ * joined at 2:25 in the morning showed the day before).
+ */
 export function shortDate(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const d = iso.length === 10 ? new Date(`${iso}T00:00:00Z`) : new Date(iso);
+  const day = iso.length === 10;
+  const d = day ? new Date(`${iso}T00:00:00Z`) : new Date(iso);
   return localDate(d, intl(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-    timeZone: 'UTC',
+    timeZone: day ? 'UTC' : 'Asia/Seoul',
   });
 }
 
