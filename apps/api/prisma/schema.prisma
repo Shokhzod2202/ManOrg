@@ -421,6 +421,7 @@ model Organization {
   supplierAutoStockIns        StoreSupplierAutoStockIn[]
   customSuppliers             CustomSupplier[]
   customSupplierItems         CustomSupplierItem[]
+  customSupplierCategories    CustomSupplierCategory[]
   customSupplierOrders        CustomSupplierOrder[]
   customSupplierPayments      CustomSupplierPayment[]
   supplierTaxInvoices         SupplierTaxInvoice[]
@@ -2705,6 +2706,7 @@ model CustomSupplier {
 
   organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   items        CustomSupplierItem[]
+  categories   CustomSupplierCategory[]
   orders       CustomSupplierOrder[]
   payments     CustomSupplierPayment[]
   taxInvoices  SupplierTaxInvoice[]
@@ -2737,6 +2739,8 @@ model CustomSupplierItem {
   piecePrice     Int?      @map("piece_price")
   /// An item sold by the box that can be ordered by the piece too.
   alsoByPiece    Boolean   @default(false) @map("also_by_piece")
+  /// Decided 2026-12-29 (owner, issue 166): one of this supplier's own categories; empty is Other.
+  categoryId     String?   @map("category_id") @db.Uuid
   sortOrder      Int       @default(0) @map("sort_order")
   archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
   version        Int       @default(1)
@@ -2745,6 +2749,7 @@ model CustomSupplierItem {
 
   organization Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   supplier     CustomSupplier            @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  category     CustomSupplierCategory?   @relation(fields: [categoryId, supplierId, organizationId], references: [id, supplierId, organizationId], onDelete: Restrict, map: "custom_supplier_items_category_fkey")
   product      Product                   @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
   orderLines   CustomSupplierOrderLine[]
 
@@ -2834,6 +2839,29 @@ model CustomSupplierPayment {
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, supplierId, paidOn])
   @@map("custom_supplier_payments")
+}
+
+/// Decided 2026-12-29 (owner, issue 166): a Manual supplier's own categories, as in that supplier's
+/// catalog (Drinks, Grocery), apart from the store's product categories (ProductType). Two working
+/// ones never share a name (a partial unique index in the migration). Removing one archives it.
+model CustomSupplierCategory {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierId     String    @map("supplier_id") @db.Uuid
+  name           String
+  sortOrder      Int       @default(0) @map("sort_order")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier       @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  items        CustomSupplierItem[]
+
+  @@unique([id, supplierId, organizationId])
+  @@index([organizationId, supplierId])
+  @@map("custom_supplier_categories")
 }
 
 /// Decided 2026-12-13 (owner): an order a store places with one of its own suppliers, picked up
