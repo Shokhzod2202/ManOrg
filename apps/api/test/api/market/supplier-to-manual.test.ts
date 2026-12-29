@@ -43,8 +43,13 @@ beforeAll(async () => {
   otherId = await api.createOrganization(otherAdmin, 'Other Mart', 'contractor');
   clerk = await api.hireEmployee(storeId, storeAdmin, 'Clerk');
   // The supplier: rice by the box of 4, oil by the piece, sugar, and tea the store does not sell.
+  const grocery = await dist()
+    .post('/market/product-categories')
+    .send({ name: 'Grocery' })
+    .expect(201);
   riceId = await product(dist, {
     name: 'Rice 5kg',
+    typeId: grocery.body.id,
     anchorPrice: 20000,
     caseQuantity: 4,
     sellUnit: 'both',
@@ -157,6 +162,12 @@ describe('turn a connected supplier into a Manual supplier', () => {
       ['My rice', 'Rice 5kg', 'box', 4, 80000, 20000, true],
       ['My sugar', 'Sugar 1kg', 'piece', 1, 3000, null, false],
     ]);
+    // Decided 2026-12-29 (issue 166): its categories come along; the rest is in Other.
+    expect(manual.body.categories.map((c: { name: string }) => c.name)).toEqual(['Grocery']);
+    const inGrocery = manual.body.items.filter(
+      (i: { categoryId: string | null }) => i.categoryId === manual.body.categories[0].id,
+    );
+    expect(inGrocery.map((i: { name: string }) => i.name)).toEqual(['My rice']);
     // The supplier is disconnected: not orderable, listed under Disconnected.
     const gone = await store().get('/market/suppliers/disconnected').expect(200);
     expect(gone.body.items.map((i: { organization: { id: string } }) => i.organization.id)).toEqual(

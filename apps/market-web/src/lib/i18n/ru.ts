@@ -1459,6 +1459,18 @@ export const ru: Record<string, string> = {
   'Supplier’s name for it (optional)': 'Название у поставщика (необязательно)',
   'Showing {n} of {total}': 'Показано {n} из {total}',
   'e.g. Drinks': 'например, Напитки',
+  Other: 'Другое',
+  'Remove {name}? Its {n} items go to Other. Add the same name again to bring it back.':
+    'Убрать {name}? Позиции ({n}) перейдут в «Другое». Чтобы вернуть, добавьте то же название снова.',
+  'Drinks, Grocery… to find items fast when you order.':
+    'Напитки, бакалея… чтобы быстро находить позиции при заказе.',
+  'Only for this supplier. Your own product categories stay as they are.':
+    'Только для этого поставщика. Ваши категории товаров не меняются.',
+  'Sort the list with your AI assistant': 'Разобрать список с ИИ-помощником',
+  'It puts every item of this supplier in a category, after you agree.':
+    'После вашего согласия он разложит все позиции этого поставщика по категориям.',
+  'Put these {n} items in': 'Поместить эти позиции ({n}) в',
+  'Put these {n} items in {name}?': 'Поместить эти позиции ({n}) в «{name}»?',
   '{n} of {total} products': '{n} из {total} товаров',
   '{n} product': '{n} товар',
   '{n} products': '{n} товаров',

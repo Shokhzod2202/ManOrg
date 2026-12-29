@@ -1457,6 +1457,18 @@ export const ko: Record<string, string> = {
   'Supplier’s name for it (optional)': '공급업체 상품명 (선택)',
   'Showing {n} of {total}': '{total}개 중 {n}개 표시',
   'e.g. Drinks': '예: 음료',
+  Other: '기타',
+  'Remove {name}? Its {n} items go to Other. Add the same name again to bring it back.':
+    '{name}을(를) 삭제할까요? 상품 {n}개는 기타로 이동합니다. 같은 이름을 다시 추가하면 돌아옵니다.',
+  'Drinks, Grocery… to find items fast when you order.':
+    '음료, 식료품… 주문할 때 상품을 빨리 찾을 수 있습니다.',
+  'Only for this supplier. Your own product categories stay as they are.':
+    '이 공급업체에만 적용됩니다. 내 상품 카테고리는 그대로입니다.',
+  'Sort the list with your AI assistant': 'AI 비서로 목록 분류하기',
+  'It puts every item of this supplier in a category, after you agree.':
+    '동의하시면 이 공급업체의 모든 상품을 카테고리에 넣습니다.',
+  'Put these {n} items in': '이 상품 {n}개를 넣을 카테고리',
+  'Put these {n} items in {name}?': '이 상품 {n}개를 {name}에 넣을까요?',
   '{n} of {total} products': '제품 {total}개 중 {n}개',
   '{n} product': '제품 {n}개',
   '{n} products': '제품 {n}개',
