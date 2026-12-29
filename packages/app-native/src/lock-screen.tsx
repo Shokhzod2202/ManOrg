@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
-import MARK from '../../assets/mark.png';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { t } from '../lib/i18n';
-import { LOCK_AFTER_MS, lockOn, unlock } from '../lib/lock';
-import { Btn, Txt } from '../ui/kit';
-import { C } from '../ui/theme';
+import { t } from './i18n';
+import { LOCK_AFTER_MS, lockOn, unlock } from './lock';
+import { Btn, Txt } from './kit';
+import { app } from './setup';
+import { C } from './theme';
 
 /** Covers everything until the phone says it is its owner. Only when turned on in Settings. */
-export function Lock({ children }: { children: ReactNode }) {
+export function Lock({ mark, children }: { mark: number; children: ReactNode }) {
   const [locked, setLocked] = useState(lockOn);
   const away = useRef<number | null>(null);
   const asking = useRef(false);
@@ -41,18 +41,23 @@ export function Lock({ children }: { children: ReactNode }) {
         testID="locked"
         style={{
           flex: 1,
-          backgroundColor: C.green,
+          backgroundColor: C.main,
           alignItems: 'center',
           justifyContent: 'center',
           gap: 18,
           padding: 24,
         }}
       >
-        <Image source={MARK} style={{ width: 96, height: 96 }} />
-        <Txt size={18} w={700} color={C.white} center>
-          {t('HayPay is locked')}
+        <Image source={mark} style={{ width: 96, height: 96 }} />
+        <Txt size={18} w={700} color={C.onMain} center>
+          {t('{app} is locked', { app: app().name })}
         </Txt>
-        <Btn kind="gold" icon="lock" label={t('Open HayPay')} onPress={() => void open()} />
+        <Btn
+          kind="gold"
+          icon="lock"
+          label={t('Open {app}', { app: app().name })}
+          onPress={() => void open()}
+        />
       </View>
     );
   return <>{children}</>;

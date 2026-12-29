@@ -1,27 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import type { Basket, Line as BasketLine, Purchase, StorePage } from '../src/shared';
-import { api } from '../src/lib/api';
-import { scans, useWaitingScans } from '../src/lib/basket';
-import { grouped, pct, won } from '../src/lib/format';
-import { count, t } from '../src/lib/i18n';
-import { payParts, suggestedWay, type Way } from '../src/lib/pay';
-import { reportUnregistered, unregisteredAnswer } from '../src/lib/report';
-import { scanProblem } from '../src/lib/scan-problem';
-import { useSession } from '../src/lib/session';
-import { barChanged, useChosenStore } from '../src/lib/store-choice';
-import { useAction, useLoad } from '../src/lib/use-load';
-import { AppBar } from '../src/parts/app-bar';
-import { GuestLocked } from '../src/parts/guest';
-import { CancelAll, Thumb } from '../src/parts/pieces';
 import {
+  api,
   Btn,
+  C,
   Card,
   Choice,
+  count,
   Empty,
   ErrorNote,
   Field,
+  grouped,
   H2,
   IconBtn,
   Line,
@@ -30,10 +20,25 @@ import {
   Muted,
   Notice,
   Page,
+  pct,
   Row,
+  t,
+  Thumb,
   Txt,
-} from '../src/ui/kit';
-import { C } from '../src/ui/theme';
+  useAction,
+  useLoad,
+  won,
+} from '@manorg/app-native';
+import type { Basket, Line as BasketLine, Purchase, StorePage } from '../src/shared';
+import { scans, useWaitingScans } from '../src/lib/basket';
+import { payParts, suggestedWay, type Way } from '../src/lib/pay';
+import { reportUnregistered, unregisteredAnswer } from '../src/lib/report';
+import { scanProblem } from '../src/lib/scan-problem';
+import { useSession } from '../src/lib/session';
+import { barChanged, useChosenStore } from '../src/lib/store-choice';
+import { AppBar } from '../src/parts/app-bar';
+import { GuestLocked } from '../src/parts/guest';
+import { CancelAll } from '../src/parts/pieces';
 
 export default function BasketScreen() {
   const { store } = useLocalSearchParams<{ store?: string }>();
@@ -286,7 +291,7 @@ function Item({
           <IconBtn
             name="minus"
             size={40}
-            back={C.greenSoft}
+            back={C.mainSoft}
             label={t('One less')}
             disabled={busy}
             onPress={() => onQty(l.quantity - 1)}
@@ -299,7 +304,7 @@ function Item({
             <IconBtn
               name="plus"
               size={40}
-              back={C.greenSoft}
+              back={C.mainSoft}
               label={t('One more')}
               disabled={busy || l.quantity >= 999}
               onPress={() => onQty(l.quantity + 1)}

@@ -1,4 +1,4 @@
-import { localDate } from '../shared';
+import { localDate } from './dates';
 import { intl } from './i18n';
 
 /** Whole won, the way people in Korea read prices. Grouped here, the same on every phone. */

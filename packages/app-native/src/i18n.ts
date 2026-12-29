@@ -1,12 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import { ko } from '../../../client-web/src/lib/i18n/ko';
-import { ru } from '../../../client-web/src/lib/i18n/ru';
-import { uz } from '../../../client-web/src/lib/i18n/uz';
-import { OWN_TEXTS } from './own-texts';
+import { app } from './setup';
+import { NATIVE_TEXTS } from './texts';
 
 /**
- * English, Korean, Uzbek and Russian, with the website's own dictionaries plus the few texts only
- * the phone app has. The English text is the key, so a missing translation shows in English.
+ * English, Korean, Uzbek and Russian. Each app gives its dictionaries: its website's own, plus the
+ * few texts only the phone app has. The English text is the key, so a missing translation shows in English.
  */
 export type Locale = 'en' | 'ko' | 'uz' | 'ru';
 export const LOCALES: { id: Locale; label: string }[] = [
@@ -15,14 +13,17 @@ export const LOCALES: { id: Locale; label: string }[] = [
   { id: 'uz', label: 'Oʻzbekcha' },
   { id: 'ru', label: 'Русский' },
 ];
-const own = (l: 'ko' | 'uz' | 'ru') =>
-  Object.fromEntries(Object.entries(OWN_TEXTS).map(([en, tr]) => [en, tr[l]]));
-export const DICTS: Record<Locale, Record<string, string>> = {
-  en: {},
-  ko: { ...ko, ...own('ko') },
-  uz: { ...uz, ...own('uz') },
-  ru: { ...ru, ...own('ru') },
-};
+type Dictionary = Record<string, string>;
+export interface Dictionaries {
+  ko: Dictionary;
+  uz: Dictionary;
+  ru: Dictionary;
+}
+/** The translation of an English text, or nothing: the app's own words first. */
+function look(text: string): string | undefined {
+  if (current === 'en') return undefined;
+  return app().dictionaries[current][text] ?? NATIVE_TEXTS[text]?.[current];
+}
 const INTL: Record<Locale, string> = {
   en: 'en-GB',
   ko: 'ko-KR',
@@ -57,13 +58,13 @@ export function t(
   vars?: Record<string, string | number | null | undefined>,
 ): string {
   if (text == null) return '';
-  const out = DICTS[current][text] ?? text;
+  const out = look(text) ?? text;
   if (!vars) return out;
   return out.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k] ?? '') : m));
 }
 
 /** A bottom-tab label: a language may have a shorter word under the key "tab: <English>". */
-export const tabLabel = (text: string): string => DICTS[current][`tab: ${text}`] ?? t(text);
+export const tabLabel = (text: string): string => look(`tab: ${text}`) ?? t(text);
 
 /**
  * Russian counts in three forms (1 товар, 2 товара, 5 товаров). Written out, because the phone's

@@ -1,15 +1,25 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ApiError } from '../src/lib/api';
+import {
+  ApiError,
+  Btn,
+  C,
+  ErrorNote,
+  Field,
+  H1,
+  LinkBtn,
+  Muted,
+  Notice,
+  Row,
+  t,
+  Txt,
+  useAction,
+} from '@manorg/app-native';
 import { PRIVACY_URL } from '../src/lib/config';
-import { t } from '../src/lib/i18n';
 import { rememberPhone } from '../src/lib/phone-hint';
 import { useSession } from '../src/lib/session';
-import { useAction } from '../src/lib/use-load';
 import { AuthFrame, safeNext } from '../src/parts/auth-frame';
-import { Btn, ErrorNote, Field, H1, LinkBtn, Muted, Notice, Row, Txt } from '../src/ui/kit';
-import { C } from '../src/ui/theme';
 
 export default function SignUp() {
   const { next } = useLocalSearchParams<{ next?: string }>();

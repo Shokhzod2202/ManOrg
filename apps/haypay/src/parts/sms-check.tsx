@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking } from 'react-native';
+import {
+  api,
+  Btn,
+  C,
+  Card,
+  ErrorNote,
+  LinkBtn,
+  Muted,
+  Notice,
+  Row,
+  t,
+  Txt,
+  useAction,
+} from '@manorg/app-native';
 import type { Purchase } from '../shared';
-import { api } from '../lib/api';
-import { t } from '../lib/i18n';
-import { useAction } from '../lib/use-load';
-import { Btn, Card, ErrorNote, LinkBtn, Muted, Notice, Row, Txt } from '../ui/kit';
-import { C } from '../ui/theme';
 import { addProof, type Proof, ProofPicker, SenderName } from './proof';
 
 /** How long to wait for the bank's message before asking the client. */
@@ -99,7 +108,7 @@ export function SmsCheck({
   if (checking)
     return (
       <Card testID="sms-checking" style={{ alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={C.green} />
+        <ActivityIndicator size="large" color={C.main} />
         <Txt w={700} center>
           {t('Checking your payment…')}
         </Txt>

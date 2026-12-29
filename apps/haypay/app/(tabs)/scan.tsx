@@ -2,6 +2,32 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 import {
+  api,
+  bad,
+  Btn,
+  C,
+  Card,
+  count,
+  ErrorNote,
+  H2,
+  Icon,
+  IconBtn,
+  LinkBtn,
+  Loaded,
+  Muted,
+  Notice,
+  Page,
+  Row,
+  SavedNote,
+  Scanner,
+  t,
+  TAB,
+  Txt,
+  useLoad,
+  won,
+  type ScanMeta,
+} from '@manorg/app-native';
+import {
   type Basket,
   type Card as Product,
   knownCode,
@@ -10,7 +36,6 @@ import {
   type StorePage,
   type StoreRow,
 } from '../../src/shared';
-import { api } from '../../src/lib/api';
 import {
   type AddBody,
   type AddOutcome,
@@ -20,38 +45,16 @@ import {
 } from '../../src/lib/basket';
 import { useWaitingScans } from '../../src/lib/basket';
 import { useScanCatalog } from '../../src/lib/catalog';
-import { bad } from '../../src/lib/feedback';
-import { won } from '../../src/lib/format';
-import { count, t } from '../../src/lib/i18n';
 import { type HereResult, type HereState, useHere, useOnce } from '../../src/lib/location';
-import { reportUnregistered, type ScanMeta, unregisteredAnswer } from '../../src/lib/report';
+import { reportUnregistered, unregisteredAnswer } from '../../src/lib/report';
 import { scanProblem } from '../../src/lib/scan-problem';
 import { useSession } from '../../src/lib/session';
 import { barChanged, rememberStore, storePath, useChosenStore } from '../../src/lib/store-choice';
-import { useLoad } from '../../src/lib/use-load';
 import { AppBar } from '../../src/parts/app-bar';
 import { askToSignIn } from '../../src/parts/guest';
 import { CancelAll, ProductGrid } from '../../src/parts/pieces';
-import { Scanner } from '../../src/parts/scanner';
 import { useTabSpace } from '../../src/parts/tab-bar';
 import { GuestWelcome, Welcome } from '../../src/parts/welcome';
-import {
-  Btn,
-  Card,
-  ErrorNote,
-  H2,
-  IconBtn,
-  LinkBtn,
-  Loaded,
-  Muted,
-  Notice,
-  Page,
-  Row,
-  SavedNote,
-  Txt,
-} from '../../src/ui/kit';
-import { Icon } from '../../src/ui/icon';
-import { C, TAB } from '../../src/ui/theme';
 
 export default function ScanTab() {
   const { guest, me } = useSession();
@@ -313,7 +316,7 @@ function PayBar({
         maxWidth: 520,
         alignSelf: 'center',
         borderRadius: TAB.radius,
-        backgroundColor: C.green,
+        backgroundColor: C.main,
         opacity: pressed ? 0.85 : 1,
         flexDirection: 'row',
         alignItems: 'center',
@@ -537,7 +540,7 @@ function HereNote({ state, onAsk }: { state: HereState; onAsk: () => void }) {
     return (
       <Card testID="here-ask">
         <Row>
-          <Icon name="pin" color={C.green} />
+          <Icon name="pin" color={C.main} />
           <Txt w={700} style={{ flex: 1 }}>
             {t('Let HayPay find the store you are in')}
           </Txt>

@@ -1,6 +1,5 @@
+import { api, db } from '@manorg/app-native';
 import type { Purchase } from '../shared';
-import { api } from './api';
-import { db } from './db';
 
 /**
  * The current pass, kept on the phone in the encrypted database, so it opens at the door without a

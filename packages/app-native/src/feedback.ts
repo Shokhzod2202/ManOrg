@@ -1,4 +1,4 @@
-import BEEP from '../../assets/beep.wav';
+import BEEP from '../assets/beep.wav';
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { db } from './db';

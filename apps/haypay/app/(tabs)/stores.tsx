@@ -2,6 +2,26 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import {
+  Btn,
+  C,
+  count,
+  ErrorNote,
+  face,
+  Icon,
+  IconBtn,
+  LinkBtn,
+  ListRow,
+  Muted,
+  Notice,
+  Page,
+  Pill,
+  Row,
+  Sheet,
+  t,
+  Txt,
+  useLoad,
+} from '@manorg/app-native';
+import {
   distanceLabel,
   firstPhone,
   type HalalPlace,
@@ -14,13 +34,11 @@ import {
   within,
   withoutHayPayStores,
 } from '../../src/shared';
-import { count, t } from '../../src/lib/i18n';
 import { type HereResult, useHere, useOnce, whereAmI } from '../../src/lib/location';
 import { useHalalPlaces } from '../../src/lib/places';
 import { useSession } from '../../src/lib/session';
 import { barChanged, rememberStore, storePath, useChosenStore } from '../../src/lib/store-choice';
 import { useUnread } from '../../src/lib/unread';
-import { useLoad } from '../../src/lib/use-load';
 import { AppBar, StoreLogo } from '../../src/parts/app-bar';
 import { AuthButtons } from '../../src/parts/guest';
 import { type At, located, type MapStore, PLACE_COLOURS } from '../../src/parts/map-types';
@@ -28,23 +46,6 @@ import { Directions } from '../../src/parts/pieces';
 import { StoresMap } from '../../src/parts/stores-map';
 import { useTabSpace } from '../../src/parts/tab-bar';
 import { GuestWelcome } from '../../src/parts/welcome';
-import { Icon } from '../../src/ui/icon';
-import {
-  Btn,
-  ErrorNote,
-  face,
-  IconBtn,
-  LinkBtn,
-  ListRow,
-  Muted,
-  Notice,
-  Page,
-  Pill,
-  Row,
-  Txt,
-} from '../../src/ui/kit';
-import { Sheet } from '../../src/ui/sheet';
-import { C } from '../../src/ui/theme';
 
 type NearKind = 'stores' | 'restaurants' | 'mosques';
 const KINDS: [NearKind, string][] = [
@@ -434,7 +435,7 @@ function Around({
                         width: 12,
                         height: 12,
                         borderRadius: 6,
-                        backgroundColor: i.place ? PLACE_COLOURS[i.place.kind] : C.green,
+                        backgroundColor: i.place ? PLACE_COLOURS[i.place.kind] : C.main,
                       }}
                     />
                     <Txt w={600} style={{ flex: 1 }} numberOfLines={1}>
@@ -470,7 +471,7 @@ function Around({
           name="pin"
           label={t('Find me')}
           size={48}
-          color={C.green}
+          color={C.main}
           back={C.card}
           testID="find-me"
           onPress={() => void find().then((p) => p && setFocus({ ...p }))}
@@ -511,12 +512,12 @@ function Chip({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 6,
-        backgroundColor: on ? C.green : C.greenSoft,
+        backgroundColor: on ? C.main : C.mainSoft,
       }}
     >
-      {icon ? <Icon name="pin" size={18} color={on ? C.white : C.green} /> : null}
+      {icon ? <Icon name="pin" size={18} color={on ? C.white : C.main} /> : null}
       {label ? (
-        <Txt size={14} w={700} color={on ? C.white : C.green}>
+        <Txt size={14} w={700} color={on ? C.white : C.main}>
           {label}
         </Txt>
       ) : null}

@@ -1,12 +1,23 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { api, ApiError } from '../src/lib/api';
-import { t } from '../src/lib/i18n';
+import {
+  api,
+  ApiError,
+  Btn,
+  ErrorNote,
+  Field,
+  H1,
+  H2,
+  LinkBtn,
+  Muted,
+  Row,
+  t,
+  Txt,
+  useAction,
+} from '@manorg/app-native';
 import { rememberedPhone, rememberPhone } from '../src/lib/phone-hint';
 import { useSession } from '../src/lib/session';
-import { useAction } from '../src/lib/use-load';
 import { AuthFrame, safeNext } from '../src/parts/auth-frame';
-import { Btn, ErrorNote, Field, H1, H2, LinkBtn, Muted, Row, Txt } from '../src/ui/kit';
 
 export default function SignIn() {
   const { next, email } = useLocalSearchParams<{ next?: string; email?: string }>();

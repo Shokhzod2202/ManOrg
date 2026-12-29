@@ -1,7 +1,6 @@
 import { View } from 'react-native';
+import { C, Txt } from '@manorg/app-native';
 import { initial } from '../shared';
-import { Txt } from '../ui/kit';
-import { C } from '../ui/theme';
 import { located, PLACE_COLOURS, type StoresMapProps } from './map-types';
 
 /**
@@ -55,7 +54,7 @@ export function StoresMap(p: StoresMapProps) {
       {p.places.map((x) =>
         dot(x.id, x.lat, x.lng, PLACE_COLOURS[x.kind], x.name, () => p.onPlace(x)),
       )}
-      {pins.map((s) => dot(s.id, s.latitude, s.longitude, C.green, s.name, () => p.onStore(s)))}
+      {pins.map((s) => dot(s.id, s.latitude, s.longitude, C.main, s.name, () => p.onStore(s)))}
     </View>
   );
 }

@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { db } from './db';
-import { event } from './event';
+import { db, event } from '@manorg/app-native';
 
 /** The store last shopped in, on this phone; the server has the list of joined ones. */
 const KEY = 'store';

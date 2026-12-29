@@ -1,10 +1,7 @@
 import { type Href, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { event } from '../lib/event';
-import { t } from '../lib/i18n';
+import { Btn, Card, event, H2, Muted, Sheet, t, Txt } from '@manorg/app-native';
 import { savedJoin } from '../lib/store-choice';
-import { Btn, Card, H2, Muted, Txt } from '../ui/kit';
-import { Sheet } from '../ui/sheet';
 
 /** Tapping something that needs an account asks to sign in; nothing pops up on arrival. */
 export const askToSignIn = event();

@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
-import { onAwake } from '../lib/awake';
-import { db } from '../lib/db';
-import { t } from '../lib/i18n';
-import { askForPush, type PushState, pushState } from '../lib/push';
+import {
+  askForPush,
+  Btn,
+  C,
+  Card,
+  db,
+  Icon,
+  Muted,
+  onAwake,
+  pushState,
+  type PushState,
+  Row,
+  t,
+  Txt,
+} from '@manorg/app-native';
 import { useSession } from '../lib/session';
-import { Btn, Card, Muted, Row, Txt } from '../ui/kit';
-import { Icon } from '../ui/icon';
-import { C } from '../ui/theme';
 
 const LATER = 'push.later';
 const SNOOZE_MS = 7 * 86_400_000;

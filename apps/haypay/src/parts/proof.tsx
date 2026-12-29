@@ -5,10 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { t } from '../lib/i18n';
-import { Btn, Field, Muted, Row, Txt } from '../ui/kit';
-import { Icon } from '../ui/icon';
-import { C } from '../ui/theme';
+import { Btn, C, Field, Icon, Muted, Row, t, Txt } from '@manorg/app-native';
 
 /** The screenshot or receipt of a transfer. The phone's own picker: no access to other photos. */
 export interface Proof {

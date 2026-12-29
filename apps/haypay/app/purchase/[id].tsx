@@ -1,39 +1,43 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { type Basket, type Purchase, STATUS } from '../../src/shared';
-import { api } from '../../src/lib/api';
-import { everyWhileInFront } from '../../src/lib/awake';
-import { good } from '../../src/lib/feedback';
-import { grouped, pct, when, won } from '../../src/lib/format';
-import { t } from '../../src/lib/i18n';
-import { forgetPass, newPass, type SavedPass, savedPass } from '../../src/lib/pass-store';
-import { useSession } from '../../src/lib/session';
-import { rememberStore } from '../../src/lib/store-choice';
-import { useAction, useLoad } from '../../src/lib/use-load';
-import { AppBar } from '../../src/parts/app-bar';
-import { GuestLocked } from '../../src/parts/guest';
-import { PassScreen } from '../../src/parts/pass';
-import { CopyRow } from '../../src/parts/pieces';
-import { addProof, type Proof, ProofPicker, SenderName } from '../../src/parts/proof';
-import { PushOffer } from '../../src/parts/push-card';
-import { SeeProof, SmsCheck } from '../../src/parts/sms-check';
 import {
+  api,
   Btn,
+  C,
   Card,
+  CopyRow,
   ErrorNote,
+  everyWhileInFront,
   Field,
+  good,
+  grouped,
   H2,
   Line,
   Loaded,
   Muted,
   Notice,
   Page,
+  pct,
   Pill,
   Row,
+  t,
   Txt,
-} from '../../src/ui/kit';
-import { C } from '../../src/ui/theme';
+  useAction,
+  useLoad,
+  when,
+  won,
+} from '@manorg/app-native';
+import { type Basket, type Purchase, STATUS } from '../../src/shared';
+import { forgetPass, newPass, type SavedPass, savedPass } from '../../src/lib/pass-store';
+import { useSession } from '../../src/lib/session';
+import { rememberStore } from '../../src/lib/store-choice';
+import { AppBar } from '../../src/parts/app-bar';
+import { GuestLocked } from '../../src/parts/guest';
+import { PassScreen } from '../../src/parts/pass';
+import { addProof, type Proof, ProofPicker, SenderName } from '../../src/parts/proof';
+import { PushOffer } from '../../src/parts/push-card';
+import { SeeProof, SmsCheck } from '../../src/parts/sms-check';
 
 export default function PurchaseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -222,7 +226,7 @@ function One({
       ) : null}
       {pending && p.sentAt && !smsConfirms && !p.manualCheckAt ? (
         <Card testID="waiting" style={{ alignItems: 'center' }}>
-          <ActivityIndicator size="large" color={C.green} />
+          <ActivityIndicator size="large" color={C.main} />
           <Txt w={700} center>
             {t('Waiting for the store to see your transfer')}
           </Txt>

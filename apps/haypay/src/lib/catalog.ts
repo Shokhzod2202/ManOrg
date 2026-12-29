@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
+import { api, copies, everyWhileInFront, onAwake, onSignedOut } from '@manorg/app-native';
 import { type CatalogResponse, indexCatalog, type ScanCatalog } from '../shared';
-import { api, copies, onSignedOut } from './api';
-import { everyWhileInFront, onAwake } from './awake';
 import { setReportsAllowed } from './report';
 import { storePath } from './store-choice';
 

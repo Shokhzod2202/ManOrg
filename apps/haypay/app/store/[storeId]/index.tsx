@@ -1,22 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import type { StorePage } from '../../../src/shared';
-import { dayMonth, grouped, won } from '../../../src/lib/format';
-import { t } from '../../../src/lib/i18n';
-import { useSession } from '../../../src/lib/session';
-import { rememberStore, storePath } from '../../../src/lib/store-choice';
-import { useUnread } from '../../../src/lib/unread';
-import { useLoad } from '../../../src/lib/use-load';
-import { AppBar } from '../../../src/parts/app-bar';
-import { askToSignIn } from '../../../src/parts/guest';
-import { Directions, ProductGrid } from '../../../src/parts/pieces';
 import {
   Badge,
   Btn,
+  C,
   Card,
+  dayMonth,
+  grouped,
   H1,
   H2,
+  Icon,
   Line,
   LinkBtn,
   List,
@@ -25,10 +19,18 @@ import {
   Muted,
   Page,
   Row,
+  t,
   Txt,
-} from '../../../src/ui/kit';
-import { Icon } from '../../../src/ui/icon';
-import { C } from '../../../src/ui/theme';
+  useLoad,
+  won,
+} from '@manorg/app-native';
+import type { StorePage } from '../../../src/shared';
+import { useSession } from '../../../src/lib/session';
+import { rememberStore, storePath } from '../../../src/lib/store-choice';
+import { useUnread } from '../../../src/lib/unread';
+import { AppBar } from '../../../src/parts/app-bar';
+import { askToSignIn } from '../../../src/parts/guest';
+import { Directions, ProductGrid } from '../../../src/parts/pieces';
 
 /** One store: its app-only prices, new products, the client's coupons and points there. */
 export default function Store() {
@@ -97,7 +99,7 @@ export default function Store() {
                       router.dismissTo({ pathname: '/coupons', params: { store: storeId } }),
                     )}
                   >
-                    <Icon name="tag" color={C.green} />
+                    <Icon name="tag" color={C.main} />
                     <Txt style={{ flex: 1 }} w={600}>
                       {t('Pay {price}, get {value} to spend', {
                         price: won(p.couponOffers[0].price),

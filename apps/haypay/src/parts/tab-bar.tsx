@@ -1,13 +1,10 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Badge, C, Icon, type IconName, TAB, tabLabel, Txt } from '@manorg/app-native';
 import { mark } from '../shared';
-import { tabLabel } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { useUnread } from '../lib/unread';
-import { Icon, type IconName } from '../ui/icon';
-import { Badge, Txt } from '../ui/kit';
-import { C, TAB } from '../ui/theme';
 import { askToSignIn } from './guest';
 
 const TABS: Record<string, { label: string; icon: IconName; account?: boolean }> = {

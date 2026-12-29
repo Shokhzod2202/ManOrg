@@ -10,9 +10,8 @@ import {
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type NativeSyntheticEvent, View } from 'react-native';
+import { C, Txt } from '@manorg/app-native';
 import { CLOSE_ZOOM, initial } from '../shared';
-import { Txt } from '../ui/kit';
-import { C } from '../ui/theme';
 import { KOREA, located, PLACE_COLOURS, type StoresMapProps } from './map-types';
 
 /** The free OpenFreeMap style, the same as the website's map. No key, no account. */
@@ -157,7 +156,7 @@ export function StoresMap(p: StoresMapProps) {
               borderRadius: 18,
               borderWidth: 2,
               borderColor: C.white,
-              backgroundColor: s.joined === false ? PLACE_COLOURS.shop : C.green,
+              backgroundColor: s.joined === false ? PLACE_COLOURS.shop : C.main,
               alignItems: 'center',
               justifyContent: 'center',
               overflow: 'hidden',

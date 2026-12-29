@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "HayPay for Android and iPhone: a native app (React Native, Expo). Not a wrapper of the website.",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -17,6 +17,7 @@
     "@expo/metro-runtime": "~58.0.19",
     "@expo/ui": "~58.2.1",
     "@manorg/app-core": "workspace:*",
+    "@manorg/app-native": "workspace:*",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "expo": "~58.1.5",
     "expo-audio": "~58.0.12",

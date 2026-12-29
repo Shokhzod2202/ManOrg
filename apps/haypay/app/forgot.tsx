@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { api } from '../src/lib/api';
-import { t } from '../src/lib/i18n';
-import { useAction } from '../src/lib/use-load';
+import { api, Btn, ErrorNote, Field, H1, Muted, Notice, t, useAction } from '@manorg/app-native';
 import { AuthFrame } from '../src/parts/auth-frame';
-import { Btn, ErrorNote, Field, H1, Muted, Notice } from '../src/ui/kit';
 
 export default function Forgot() {
   const [email, setEmail] = useState('');

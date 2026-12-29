@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
-import { api } from '../lib/api';
-import { onAwake } from '../lib/awake';
-import { t } from '../lib/i18n';
-import { useAction, useLoad } from '../lib/use-load';
-import { Btn, Card, ErrorNote, H2, Muted, Pill, Row, Txt } from '../ui/kit';
+import {
+  api,
+  Btn,
+  Card,
+  ErrorNote,
+  H2,
+  Muted,
+  onAwake,
+  Pill,
+  Row,
+  t,
+  Txt,
+  useAction,
+  useLoad,
+} from '@manorg/app-native';
 
 interface Status {
   available: boolean;

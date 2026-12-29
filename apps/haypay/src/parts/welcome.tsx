@@ -1,17 +1,29 @@
 import { type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import {
+  api,
+  Btn,
+  C,
+  Card,
+  ErrorNote,
+  Field,
+  H1,
+  H2,
+  Icon,
+  type IconName,
+  Muted,
+  Notice,
+  Row,
+  t,
+  Txt,
+  useAction,
+} from '@manorg/app-native';
 import { joinTarget } from '../shared';
-import { api } from '../lib/api';
-import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
-import { useAction } from '../lib/use-load';
-import { Icon, type IconName } from '../ui/icon';
-import { Btn, Card, ErrorNote, Field, H1, H2, Muted, Notice, Row, Txt } from '../ui/kit';
-import { C } from '../ui/theme';
 import { AuthButtons } from './guest';
 import { LanguagePicker } from './pieces';
-import { PosterScanner } from './scanner';
+import { PosterScanner } from './poster-scanner';
 
 /** Opens a store by its QR poster or its link. */
 function OpenStore({ title }: { title: string }) {
@@ -64,7 +76,7 @@ function HowItWorks() {
       <H2>{t('How it works')}</H2>
       {steps.map(([icon, text]) => (
         <Row key={icon} gap={12}>
-          <Icon name={icon} color={C.green} />
+          <Icon name={icon} color={C.main} />
           <Txt style={{ flex: 1 }}>{text}</Txt>
         </Row>
       ))}
@@ -129,13 +141,13 @@ export function Welcome() {
         <View
           accessibilityRole="progressbar"
           accessibilityValue={{ min: 0, max: steps.length, now: done }}
-          style={{ height: 8, borderRadius: 4, backgroundColor: C.greenSoft }}
+          style={{ height: 8, borderRadius: 4, backgroundColor: C.mainSoft }}
         >
           <View
             style={{
               height: 8,
               borderRadius: 4,
-              backgroundColor: C.green,
+              backgroundColor: C.main,
               width: `${(done / steps.length) * 100}%`,
             }}
           />
@@ -149,7 +161,7 @@ export function Welcome() {
                 borderRadius: 11,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: d ? C.green : C.card,
+                backgroundColor: d ? C.main : C.card,
                 borderWidth: d ? 0 : 2,
                 borderColor: C.line,
               }}

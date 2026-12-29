@@ -16,14 +16,14 @@ import {
   stale,
   UNSURE_GONE_MS,
   weigh,
-} from '../shared';
-import { scanned, setSoundOn, soundOn } from '../lib/feedback';
-import { t } from '../lib/i18n';
-import { type ScanMeta, TYPED } from '../lib/report';
-import { Icon } from '../ui/icon';
-import { Btn, Field, H2, IconBtn, Muted, Row, Txt } from '../ui/kit';
-import { Sheet } from '../ui/sheet';
-import { C } from '../ui/theme';
+} from './barcode-rules';
+import { scanned, setSoundOn, soundOn } from './feedback';
+import { t } from './i18n';
+import { Icon } from './icon';
+import { Btn, Field, H2, IconBtn, Row, Txt } from './kit';
+import { app } from './setup';
+import { Sheet } from './sheet';
+import { C } from './theme';
 
 /** Every kind a shop scanner reads; weak kinds that misread easily stay off, as on the website. */
 const KINDS: BarcodeType[] = [
@@ -45,6 +45,13 @@ export function kindOf(type: string): string {
     if (k.includes(name)) return name;
   return k;
 }
+
+export interface ScanMeta {
+  source: 'camera' | 'typed' | 'app';
+  /** The kind of barcode the camera said it was. */
+  format: string | null;
+}
+export const TYPED: ScanMeta = { source: 'typed', format: null };
 
 type Now = { text: string; tone: 'read' | 'hold' } | null;
 
@@ -147,7 +154,7 @@ export function Scanner({
     </Sheet>
   );
 
-  if (!permission) return <View style={{ height, borderRadius: 22, backgroundColor: C.ink }} />;
+  if (!permission) return <View style={{ height, borderRadius: 22, backgroundColor: C.black }} />;
   if (!permission.granted)
     return (
       <View
@@ -162,7 +169,7 @@ export function Scanner({
         }}
       >
         <Row>
-          <Icon name="camera" size={26} color={C.green} />
+          <Icon name="camera" size={26} color={C.main} />
           <H2 style={{ flex: 1 }}>
             {qrOnly ? t('Scan the store’s QR poster') : t('Scan with the camera')}
           </H2>
@@ -170,7 +177,8 @@ export function Scanner({
         <Txt>
           {permission.canAskAgain
             ? t(
-                'HayPay reads the barcode of what you pick up. It takes no pictures while scanning.',
+                '{app} reads the barcode of what you pick up. It takes no pictures while scanning.',
+                { app: app().name },
               )
             : t('The camera is blocked for this app.')}
         </Txt>
@@ -195,7 +203,7 @@ export function Scanner({
   const tone = now?.tone === 'read' ? '#35c275' : now ? C.gold : 'rgba(255,255,255,.9)';
   return (
     <View
-      style={{ height, borderRadius: 22, overflow: 'hidden', backgroundColor: C.ink }}
+      style={{ height, borderRadius: 22, overflow: 'hidden', backgroundColor: C.black }}
       testID="scanner"
     >
       {focused && front ? (
@@ -273,28 +281,12 @@ export function Scanner({
         <IconBtn
           name="torch"
           label={torch ? t('Light off') : t('Light')}
-          color={torch ? C.ink : C.white}
+          color={torch ? C.black : C.white}
           back={torch ? C.gold : 'rgba(16,24,40,.6)'}
           onPress={() => setTorch((v) => !v)}
         />
       </Row>
       {typeSheet}
     </View>
-  );
-}
-
-export function PosterScanner({ onCode }: { onCode: (text: string) => void }) {
-  const [open, setOpen] = useState(false);
-  if (!open)
-    return (
-      <Btn icon="scan" label={t('Scan the store’s QR poster')} onPress={() => setOpen(true)} />
-    );
-  return (
-    <>
-      <Scanner qrOnly onCode={(c) => onCode(c)} />
-      <Muted center>
-        {t('Stores that use Haydar have a QR poster at the door, or send you a link.')}
-      </Muted>
-    </>
   );
 }

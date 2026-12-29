@@ -1,12 +1,10 @@
 import { Image } from 'expo-image';
+import { C, Card, IconBtn, Page, Row, t } from '@manorg/app-native';
 import LOCKUP from '../../assets/lockup.png';
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { t } from '../lib/i18n';
-import { Card, IconBtn, Page, Row } from '../ui/kit';
-import { C } from '../ui/theme';
 import { LanguagePicker } from './pieces';
 
 /** The frame of the sign-in screens: the way back, the logo and the language. */

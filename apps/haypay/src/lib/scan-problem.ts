@@ -1,6 +1,5 @@
 import { TooOld } from '@manorg/app-core';
-import { ApiError, transient } from './api';
-import { t } from './i18n';
+import { ApiError, t, transient } from '@manorg/app-native';
 
 /** Why an item was not added, each reason in its own words (the website's). */
 export function scanProblem(e: unknown, known?: { name: string } | null, code?: string): string {

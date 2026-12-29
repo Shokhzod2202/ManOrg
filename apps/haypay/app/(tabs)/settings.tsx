@@ -3,23 +3,11 @@ import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
-import type { StoreRow } from '../../src/shared';
-import { api } from '../../src/lib/api';
-import { PRIVACY_URL } from '../../src/lib/config';
-import { t } from '../../src/lib/i18n';
-import { canLock, lockOn, setLock, unlock } from '../../src/lib/lock';
-import { useSession } from '../../src/lib/session';
-import { barChanged } from '../../src/lib/store-choice';
-import { useAction, useLoad } from '../../src/lib/use-load';
-import { AppBar, StoreLogo } from '../../src/parts/app-bar';
-import { DeleteAccount } from '../../src/parts/delete-account';
-import { AuthButtons } from '../../src/parts/guest';
-import { LanguagePicker } from '../../src/parts/pieces';
-import { PushRow } from '../../src/parts/push-card';
-import { useTabSpace } from '../../src/parts/tab-bar';
-import { TelegramCard } from '../../src/parts/telegram';
 import {
+  api,
   Btn,
+  C,
+  canLock,
   Card,
   ErrorNote,
   Field,
@@ -29,13 +17,29 @@ import {
   List,
   ListRow,
   Loaded,
+  lockOn,
   Muted,
   Notice,
   Page,
   Row,
+  setLock,
+  t,
   Txt,
-} from '../../src/ui/kit';
-import { C } from '../../src/ui/theme';
+  unlock,
+  useAction,
+  useLoad,
+} from '@manorg/app-native';
+import type { StoreRow } from '../../src/shared';
+import { PRIVACY_URL } from '../../src/lib/config';
+import { useSession } from '../../src/lib/session';
+import { barChanged } from '../../src/lib/store-choice';
+import { AppBar, StoreLogo } from '../../src/parts/app-bar';
+import { DeleteAccount } from '../../src/parts/delete-account';
+import { AuthButtons } from '../../src/parts/guest';
+import { LanguagePicker } from '../../src/parts/pieces';
+import { PushRow } from '../../src/parts/push-card';
+import { useTabSpace } from '../../src/parts/tab-bar';
+import { TelegramCard } from '../../src/parts/telegram';
 
 export default function Settings() {
   const { me, signOut } = useSession();
@@ -167,7 +171,7 @@ function LockRow() {
         value={on}
         onValueChange={change}
         accessibilityLabel={t('Lock HayPay')}
-        trackColor={{ true: C.green }}
+        trackColor={{ true: C.main }}
       />
     </Row>
   );

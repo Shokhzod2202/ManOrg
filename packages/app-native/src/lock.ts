@@ -1,10 +1,11 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { db } from './db';
 import { t } from './i18n';
+import { app } from './setup';
 
 /**
- * Face ID, fingerprint or the phone's own code before HayPay opens. Off until the person turns it
- * on in Settings. HayPay never sees the face, the finger or the code: the phone only says yes or no.
+ * Face ID, fingerprint or the phone's own code before the app opens. Off until the person turns it
+ * on in Settings. The app never sees the face, the finger or the code: the phone only says yes or no.
  */
 const KEY = 'lock';
 /** Coming back within this time does not ask again: people switch to their bank app to pay. */
@@ -19,7 +20,7 @@ export const canLock = async (): Promise<boolean> =>
 
 export async function unlock(): Promise<boolean> {
   const r = await LocalAuthentication.authenticateAsync({
-    promptMessage: t('Open HayPay'),
+    promptMessage: t('Open {app}', { app: app().name }),
     cancelLabel: t('Cancel'),
   }).catch(() => null);
   return r?.success === true;

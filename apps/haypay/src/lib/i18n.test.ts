@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { count, DICTS, setLocale, t } from './i18n';
+import { count, setLocale, t } from '../../../../packages/app-native/src/i18n';
+import { type AppSetup, setUpApp } from '../../../../packages/app-native/src/setup';
+import { DICTS } from './dictionaries';
 import { OWN_TEXTS } from './own-texts';
 
 const STRING = String.raw`(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`;
@@ -33,6 +35,8 @@ function sourceKeys(): string[] {
 const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('languages', () => {
+  setUpApp({ dictionaries: DICTS, colors: {} } as unknown as AppSetup);
+
   it('has Korean, Uzbek and Russian for every text on screen', () => {
     const keys = sourceKeys();
     expect(keys.length).toBeGreaterThan(200);

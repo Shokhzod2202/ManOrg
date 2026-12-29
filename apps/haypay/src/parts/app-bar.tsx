@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { C, Icon, IconBtn, ListRow, Muted, Sheet, t, Txt, useLoad } from '@manorg/app-native';
 import LOCKUP from '../../assets/lockup.png';
 import MARK from '../../assets/mark.png';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -6,16 +7,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { StoreRow } from '../shared';
-import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { barChanged, rememberStore, storePath, useChosenStore } from '../lib/store-choice';
 import type { StorePage } from '../shared';
 import { useUnread } from '../lib/unread';
-import { useLoad } from '../lib/use-load';
-import { Icon } from '../ui/icon';
-import { IconBtn, ListRow, Muted, Txt } from '../ui/kit';
-import { Sheet } from '../ui/sheet';
-import { C } from '../ui/theme';
 import { askToSignIn } from './guest';
 
 /**
@@ -77,7 +72,7 @@ export function AppBar({
           name="back"
           label={t('Back')}
           testID="bar-back"
-          back={C.greenSoft}
+          back={C.mainSoft}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/scan'))}
         />
       ) : null}
@@ -123,8 +118,8 @@ export function AppBar({
         label={t('Messages')}
         badge={unread.total}
         testID="bar-chat"
-        back={C.greenSoft}
-        color={guest ? '#8da39a' : C.green}
+        back={C.mainSoft}
+        color={guest ? '#8da39a' : C.main}
         onPress={locked(() =>
           storeId || list.length === 1
             ? router.push(`/store/${storeId ?? store!.id}/chat`)
@@ -136,8 +131,8 @@ export function AppBar({
         label={t('Basket')}
         badge={store?.basketCount ?? 0}
         testID="cart"
-        back={C.greenSoft}
-        color={guest ? '#8da39a' : C.green}
+        back={C.mainSoft}
+        color={guest ? '#8da39a' : C.main}
         onPress={locked(() =>
           router.push({ pathname: '/basket', params: store ? { store: store.id } : {} }),
         )}
@@ -160,7 +155,7 @@ export function AppBar({
               <Txt w={700} style={{ flex: 1 }}>
                 {s.name}
               </Txt>
-              {s.id === store?.id ? <Icon name="check" color={C.green} /> : null}
+              {s.id === store?.id ? <Icon name="check" color={C.main} /> : null}
             </ListRow>
           ))}
         </View>
@@ -188,12 +183,12 @@ export function StoreLogo({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: C.greenSoft,
+        backgroundColor: C.mainSoft,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Icon name="store" size={Math.round(size * 0.55)} color={C.green} />
+      <Icon name="store" size={Math.round(size * 0.55)} color={C.main} />
     </View>
   );
 }

@@ -3,11 +3,6 @@
  * wording is changed in one place.
  */
 export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
-  'Allow the camera': {
-    ko: '카메라 허용',
-    uz: 'Kameraga ruxsat berish',
-    ru: 'Разрешить камеру',
-  },
   'Choose the screenshot': {
     ko: '스크린샷 선택',
     uz: 'Skrinshotni tanlash',
@@ -18,12 +13,6 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '승인되면 알림을 받을까요?',
     uz: 'Tasdiqlanganda xabar olasizmi?',
     ru: 'Сообщить, когда подтвердят?',
-  },
-  'HayPay is locked': { ko: 'HayPay가 잠겨 있어요', uz: 'HayPay qulflangan', ru: 'HayPay закрыт' },
-  'HayPay reads the barcode of what you pick up. It takes no pictures while scanning.': {
-    ko: '집은 상품의 바코드를 HayPay가 읽습니다. 스캔 중에는 사진을 찍지 않습니다.',
-    uz: 'HayPay siz olgan mahsulotning shtrix-kodini oʻqiydi. Skanerlashda rasm olinmaydi.',
-    ru: 'HayPay считывает штрих-код взятого товара. При сканировании снимки не делаются.',
   },
   'It looks once when you open Scan or Map, never in the background, and keeps nothing.': {
     ko: '스캔이나 지도를 열 때 한 번만 확인하고, 백그라운드에서는 확인하지 않으며, 저장하지 않습니다.',
@@ -41,18 +30,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Shu telefonga xabarlar',
     ru: 'Уведомления на этом телефоне',
   },
-  'No connection. This is what it showed on {when}.': {
-    ko: '연결이 없습니다. {when}에 표시된 내용입니다.',
-    uz: 'Internet yoʻq. {when} dagi holati koʻrsatilgan.',
-    ru: 'Нет связи. Показано, как было {when}.',
-  },
   On: { ko: '켜짐', uz: 'Yoqilgan', ru: 'Включено' },
-  'Open HayPay': { ko: 'HayPay 열기', uz: 'HayPayʼni ochish', ru: 'Открыть HayPay' },
-  'Open phone settings': {
-    ko: '휴대폰 설정 열기',
-    uz: 'Telefon sozlamalarini ochish',
-    ru: 'Открыть настройки телефона',
-  },
   'Opens with your face, finger or phone code after 5 minutes away.': {
     ko: '5분 넘게 떠나 있으면 얼굴, 지문 또는 휴대폰 암호로 엽니다.',
     uz: '5 daqiqadan keyin yuz, barmoq izi yoki telefon kodi bilan ochiladi.',
@@ -84,5 +62,10 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '{name}: 연결을 너무 오래 기다렸습니다. 다시 스캔하세요.',
     uz: '{name} internetni juda uzoq kutdi. Uni qayta skanerlang.',
     ru: '{name}: связи не было слишком долго. Отсканируйте ещё раз.',
+  },
+  'Open phone settings': {
+    ko: '휴대폰 설정 열기',
+    uz: 'Telefon sozlamalarini ochish',
+    ru: 'Открыть настройки телефона',
   },
 };

@@ -13,13 +13,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Lock } from '../src/parts/lock-screen';
+import { C, Lock, useLocale } from '@manorg/app-native';
 import { SignInSheet } from '../src/parts/guest';
-import { useLocale } from '../src/lib/i18n';
+import MARK from '../assets/mark.png';
 import { screenForMessage } from '../src/lib/links';
 import { SessionProvider, startLocale, useSession } from '../src/lib/session';
 import { useUnreadWatch } from '../src/lib/unread';
-import { C } from '../src/ui/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 startLocale(getLocales().map((l) => l.languageCode ?? ''));
@@ -49,9 +48,9 @@ function Screens() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
-  if (!ready) return <View style={{ flex: 1, backgroundColor: C.green }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: C.main }} />;
   return (
-    <Lock>
+    <Lock mark={MARK}>
       <StatusBar style="dark" />
       {/* A new language redraws every screen. */}
       <Stack

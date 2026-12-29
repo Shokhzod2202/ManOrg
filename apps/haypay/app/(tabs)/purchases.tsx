@@ -1,17 +1,27 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
+import {
+  C,
+  dayMonth,
+  Empty,
+  H1,
+  Icon,
+  ListRow,
+  Loaded,
+  Muted,
+  Pill,
+  Row,
+  t,
+  Txt,
+  useLoad,
+  won,
+} from '@manorg/app-native';
 import { type Purchase, STATUS } from '../../src/shared';
-import { dayMonth, won } from '../../src/lib/format';
-import { t } from '../../src/lib/i18n';
 import { useSession } from '../../src/lib/session';
-import { useLoad } from '../../src/lib/use-load';
 import { AppBar } from '../../src/parts/app-bar';
 import { GuestLocked } from '../../src/parts/guest';
 import { useTabSpace } from '../../src/parts/tab-bar';
-import { Icon } from '../../src/ui/icon';
-import { Empty, H1, ListRow, Loaded, Muted, Pill, Row, Txt } from '../../src/ui/kit';
-import { C } from '../../src/ui/theme';
 
 /** Every purchase, newest first; one that still needs something is on top. */
 export default function Purchases() {
@@ -42,7 +52,7 @@ export default function Purchases() {
         refreshControl={
           <RefreshControl
             refreshing={pulling}
-            tintColor={C.green}
+            tintColor={C.main}
             onRefresh={() => {
               setPulling(true);
               void reload().finally(() => setPulling(false));
@@ -78,7 +88,7 @@ export default function Purchases() {
               testID="purchase-row"
               onPress={() => router.push(`/purchase/${p.id}`)}
             >
-              <Icon name="receipt" color={C.green} />
+              <Icon name="receipt" color={C.main} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Txt w={700} numberOfLines={1}>
                   {p.store.name}

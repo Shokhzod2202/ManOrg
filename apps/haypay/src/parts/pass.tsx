@@ -5,11 +5,8 @@ import { useEffect, useState } from 'react';
 import { Modal, Platform, ScrollView, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Btn, C, minutes, Muted, Notice, seoulClock, t, Txt, won } from '@manorg/app-native';
 import type { Purchase } from '../shared';
-import { minutes, seoulClock, won } from '../lib/format';
-import { t } from '../lib/i18n';
-import { Btn, Muted, Notice, Txt } from '../ui/kit';
-import { C } from '../ui/theme';
 
 /**
  * The pass at the door: a large QR code, the store, the total and a running clock. The screen
@@ -62,7 +59,7 @@ function Pass({ code, expiresAt, purchase, onClose, waiting }: Parameters<typeof
     return () => clearInterval(id);
   }, []);
   const left = Math.round((Date.parse(expiresAt) - now) / 1000);
-  const back = waiting ? C.gold : C.green;
+  const back = waiting ? C.gold : C.main;
   const ink = waiting ? C.ink : C.white;
   return (
     <ScrollView

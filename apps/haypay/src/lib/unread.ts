@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { api, onSignedOut } from './api';
-import { everyWhileInFront, onAwake } from './awake';
+import { api, everyWhileInFront, onAwake, onSignedOut } from '@manorg/app-native';
 import { useSession } from './session';
 
 /** Unread messages from stores, for the badge on the bar and the Map tab: one shared count. */

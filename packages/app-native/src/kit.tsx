@@ -13,10 +13,10 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { when } from '../lib/format';
-import { getLocale, t } from '../lib/i18n';
+import { when } from './format';
+import { getLocale, t } from './i18n';
 import { Icon, type IconName } from './icon';
-import { C, FONT, R, TOUCH, type Weight } from './theme';
+import { C, FONT, R, themed, TOUCH, type Weight } from './theme';
 
 export const G = 12;
 
@@ -95,7 +95,7 @@ export function Card({
   testID?: string;
 }) {
   return (
-    <View testID={testID} style={[s.card, style]}>
+    <View testID={testID} style={[st().card, style]}>
       {children}
     </View>
   );
@@ -129,14 +129,14 @@ export function Btn({
   const ink = off
     ? kind === 'ghost'
       ? C.muted
-      : C.greenDeep
+      : C.mainDeep
     : kind === 'ghost'
-      ? C.green
+      ? C.main
       : kind === 'gold'
-        ? C.ink
-        : C.white;
+        ? C.black
+        : C.onMain;
   const back = {
-    primary: off ? C.greenDisabled : C.green,
+    primary: off ? C.mainOff : C.main,
     ghost: C.card,
     danger: off ? C.redSoft : C.red,
     gold: off ? C.goldSoft : C.gold,
@@ -150,7 +150,7 @@ export function Btn({
       disabled={off}
       onPress={onPress}
       style={({ pressed }) => [
-        s.btn,
+        st().btn,
         small && { minHeight: 40, paddingHorizontal: 14 },
         { backgroundColor: back },
         kind === 'ghost' && { borderWidth: 1, borderColor: C.line },
@@ -173,7 +173,7 @@ export function LinkBtn({
   onPress,
   disabled,
   testID,
-  color = C.green,
+  color = C.main,
 }: {
   label: string;
   onPress: () => void;
@@ -246,24 +246,25 @@ export function IconBtn({
 
 export function Badge({ n }: { n: number }) {
   return (
-    <View style={s.badge}>
-      <Txt size={11} w={800} color={C.ink} maxFontSizeMultiplier={1}>
+    <View style={st().badge}>
+      <Txt size={11} w={800} color={C.black} maxFontSizeMultiplier={1}>
         {n > 99 ? '99+' : n}
       </Txt>
     </View>
   );
 }
 
-const PILL = {
+const pills = themed(() => ({
   ok: [C.okSoft, C.ok],
   warn: [C.goldSoft, C.goldInk],
   bad: [C.redSoft, C.red],
   grey: [C.greySoft, C.muted],
-} as const;
+}));
 export function Pill({ kind = 'grey', label }: { kind?: string; label: string }) {
-  const [back, ink] = PILL[(kind in PILL ? kind : 'grey') as keyof typeof PILL];
+  const all = pills();
+  const [back, ink] = all[(kind in all ? kind : 'grey') as keyof typeof all] as [string, string];
   return (
-    <View style={[s.pill, { backgroundColor: back }]}>
+    <View style={[st().pill, { backgroundColor: back }]}>
       <Txt size={12} w={700} color={ink}>
         {label}
       </Txt>
@@ -318,11 +319,11 @@ export function Field({
       </Txt>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#7c8f87"
+        placeholderTextColor={C.muted}
         maxFontSizeMultiplier={1.4}
         {...p}
         style={[
-          s.field,
+          st().field,
           face(500),
           p.multiline && { minHeight: 88, textAlignVertical: 'top' },
           p.editable === false && { backgroundColor: C.greySoft, color: C.muted },
@@ -353,7 +354,7 @@ export function Choice<T extends string>({
   label: string;
 }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={s.choice}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={st().choice}>
       {options.map((o) => {
         const on = o.id === value;
         return (
@@ -364,13 +365,13 @@ export function Choice<T extends string>({
             accessibilityState={{ checked: on, disabled: o.disabled }}
             disabled={o.disabled}
             onPress={() => onChange(o.id)}
-            style={[s.choiceItem, on && { backgroundColor: C.green }]}
+            style={[st().choiceItem, on && { backgroundColor: C.main }]}
           >
             <Txt
               w={700}
               size={14}
               center
-              color={on ? C.white : o.disabled ? '#8da39a' : C.ink}
+              color={on ? C.onMain : o.disabled ? C.muted : C.ink}
               numberOfLines={1}
               adjustsFontSizeToFit
             >
@@ -397,7 +398,7 @@ export const Empty = ({ children }: { children: ReactNode }) => (
 
 export const Spinner = () => (
   <View style={{ padding: 28 }}>
-    <ActivityIndicator color={C.green} accessibilityLabel={t('Loading…')} />
+    <ActivityIndicator color={C.main} accessibilityLabel={t('Loading…')} />
   </View>
 );
 
@@ -512,7 +513,7 @@ export function ListRow({
           paddingVertical: 10,
         },
         !first && { borderTopWidth: 1, borderTopColor: C.line },
-        pressed && { backgroundColor: C.greenSoft },
+        pressed && { backgroundColor: C.mainSoft },
       ]}
     >
       {children}
@@ -520,7 +521,7 @@ export function ListRow({
   );
 }
 export const List = ({ children, testID }: { children: ReactNode; testID?: string }) => (
-  <View testID={testID} style={[s.card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
+  <View testID={testID} style={[st().card, { padding: 0, gap: 0, overflow: 'hidden' }]}>
     {children}
   </View>
 );
@@ -558,63 +559,65 @@ export function Page({
   );
 }
 
-const s = StyleSheet.create({
-  card: {
-    backgroundColor: C.card,
-    borderRadius: R.card,
-    borderWidth: 1,
-    borderColor: C.line,
-    padding: 16,
-    gap: 10,
-  },
-  btn: {
-    minHeight: TOUCH,
-    borderRadius: R.pill,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  badge: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 5,
-    backgroundColor: C.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  field: {
-    minHeight: TOUCH,
-    borderRadius: R.field,
-    borderWidth: 1,
-    borderColor: '#c9d8d0',
-    backgroundColor: C.card,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+const st = themed(() =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: C.card,
+      borderRadius: R.card,
+      borderWidth: 1,
+      borderColor: C.line,
+      padding: 16,
+      gap: 10,
+    },
+    btn: {
+      minHeight: TOUCH,
+      borderRadius: R.pill,
+      paddingHorizontal: 20,
+      paddingVertical: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    badge: {
+      position: 'absolute',
+      top: -2,
+      right: -2,
+      minWidth: 20,
+      height: 20,
+      borderRadius: 10,
+      paddingHorizontal: 5,
+      backgroundColor: C.gold,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pill: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+    field: {
+      minHeight: TOUCH,
+      borderRadius: R.field,
+      borderWidth: 1,
+      borderColor: C.fieldLine,
+      backgroundColor: C.field,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
 
-    fontSize: 16,
-    color: C.ink,
-  },
-  choice: {
-    flexDirection: 'row',
-    backgroundColor: C.greenSoft,
-    borderRadius: 16,
-    padding: 4,
-    gap: 4,
-  },
-  choiceItem: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-});
+      fontSize: 16,
+      color: C.ink,
+    },
+    choice: {
+      flexDirection: 'row',
+      backgroundColor: C.mainSoft,
+      borderRadius: 16,
+      padding: 4,
+      gap: 4,
+    },
+    choiceItem: {
+      flex: 1,
+      minHeight: 44,
+      borderRadius: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 6,
+    },
+  }),
+);

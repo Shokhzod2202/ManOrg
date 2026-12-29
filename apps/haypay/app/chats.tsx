@@ -1,13 +1,23 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
-import { t } from '../src/lib/i18n';
+import {
+  Badge,
+  C,
+  Empty,
+  H1,
+  Icon,
+  List,
+  ListRow,
+  Muted,
+  Page,
+  Spinner,
+  t,
+  Txt,
+} from '@manorg/app-native';
 import { useSession } from '../src/lib/session';
 import { useUnread } from '../src/lib/unread';
 import { AppBar } from '../src/parts/app-bar';
 import { GuestLocked } from '../src/parts/guest';
-import { Icon } from '../src/ui/icon';
-import { Badge, Empty, H1, List, ListRow, Muted, Page, Spinner, Txt } from '../src/ui/kit';
-import { C } from '../src/ui/theme';
 
 /** Every store the client can write to, newest message first. */
 export default function Chats() {
@@ -35,7 +45,7 @@ export default function Chats() {
                 onPress={() => router.push(`/store/${r.storeId}/chat`)}
               >
                 <View>
-                  <Icon name="store" color={C.green} size={26} />
+                  <Icon name="store" color={C.main} size={26} />
                   {r.unread ? <Badge n={r.unread} /> : null}
                 </View>
                 <View style={{ flex: 1, marginLeft: 6 }}>

@@ -2,17 +2,26 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api } from '../../../src/lib/api';
-import { everyWhileInFront } from '../../../src/lib/awake';
-import { when } from '../../../src/lib/format';
-import { t } from '../../../src/lib/i18n';
+import {
+  api,
+  C,
+  Empty,
+  ErrorNote,
+  everyWhileInFront,
+  face,
+  IconBtn,
+  LinkBtn,
+  Loaded,
+  t,
+  Txt,
+  useAction,
+  useLoad,
+  when,
+} from '@manorg/app-native';
 import { useSession } from '../../../src/lib/session';
 import { refreshUnread } from '../../../src/lib/unread';
-import { useAction, useLoad } from '../../../src/lib/use-load';
 import { AppBar } from '../../../src/parts/app-bar';
 import { GuestLocked } from '../../../src/parts/guest';
-import { Empty, ErrorNote, face, IconBtn, LinkBtn, Loaded, Txt } from '../../../src/ui/kit';
-import { C } from '../../../src/ui/theme';
 
 interface Message {
   id: string;
@@ -129,7 +138,7 @@ function Chat({ storeId }: { storeId: string }) {
               borderRadius: 18,
               paddingHorizontal: 14,
               paddingVertical: 9,
-              backgroundColor: m.mine ? C.green : C.card,
+              backgroundColor: m.mine ? C.main : C.card,
               borderWidth: m.mine ? 0 : 1,
               borderColor: C.line,
             }}
@@ -189,7 +198,7 @@ function Chat({ storeId }: { storeId: string }) {
           size={46}
           label={t('Send')}
           color={C.white}
-          back={C.green}
+          back={C.main}
           disabled={send.busy || !body.trim()}
           onPress={submit}
           testID="chat-send"

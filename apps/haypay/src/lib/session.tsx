@@ -7,15 +7,25 @@ import {
   useMemo,
   useState,
 } from 'react';
+import {
+  api,
+  ApiError,
+  copies,
+  db,
+  forgetPush,
+  getLocale,
+  isLocale,
+  type Locale,
+  onAwake,
+  onSignedOut,
+  registerPush,
+  setLocale,
+  tokens,
+  WHO,
+} from '@manorg/app-native';
 import { signInRequest } from '../shared';
-import { api, ApiError, copies, onSignedOut, WHO } from './api';
-import { onAwake } from './awake';
 import { scans } from './basket';
-import { db } from './db';
-import { getLocale, isLocale, type Locale, setLocale } from './i18n';
-import { forgetPush, registerPush } from './push';
 import { forgetStore } from './store-choice';
-import { tokens } from './tokens';
 
 export interface ClientMe {
   id: string;

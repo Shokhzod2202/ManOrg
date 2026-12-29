@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api';
+import { api } from '@manorg/app-native';
 
 /**
  * The phone's place is read once, when a screen needs it and only while the app is open. It is

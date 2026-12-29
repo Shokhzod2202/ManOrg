@@ -1,5 +1,4 @@
-import { itemKey } from '../shared';
-import { api, ApiError, transient } from './api';
+import { api, ApiError, itemKey, type ScanMeta, transient } from '@manorg/app-native';
 import { storePath } from './store-choice';
 
 /**
@@ -7,13 +6,6 @@ import { storePath } from './store-choice';
  * by itself, as the website does, if the store keeps those reports on. The app sends the code and
  * what was read, never a picture.
  */
-export interface ScanMeta {
-  source: 'camera' | 'typed' | 'app';
-  /** The kind of barcode the camera said it was. */
-  format: string | null;
-}
-export const TYPED: ScanMeta = { source: 'typed', format: null };
-
 const SAME_CODE_MS = 10 * 60_000;
 const RETRY_MS = [2000, 10_000, 30_000];
 const sentAt = new Map<string, number>();

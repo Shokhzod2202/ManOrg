@@ -1,12 +1,20 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { api } from '../../../src/lib/api';
-import { t } from '../../../src/lib/i18n';
+import {
+  api,
+  Btn,
+  ErrorNote,
+  H1,
+  Loaded,
+  Muted,
+  t,
+  Txt,
+  useAction,
+  useLoad,
+} from '@manorg/app-native';
 import { useSession } from '../../../src/lib/session';
 import { barChanged, forgetJoin, rememberJoin, rememberStore } from '../../../src/lib/store-choice';
-import { useAction, useLoad } from '../../../src/lib/use-load';
 import { AuthFrame } from '../../../src/parts/auth-frame';
-import { Btn, ErrorNote, H1, Loaded, Muted, Txt } from '../../../src/ui/kit';
 
 /**
  * A store's join link or the QR poster at its door. A guest goes straight in, and the link is kept

@@ -2,7 +2,6 @@
  * Rules and wording HayPay's website already has, used as they are, so the app and the website
  * never disagree. Only files with no page or browser code in them.
  */
-export * from '../../client-web/src/lib/barcode-rules';
 export * from '../../client-web/src/lib/scan-index';
 export * from '../../client-web/src/lib/join-target';
 export { localDate } from '../../client-web/src/lib/dates';

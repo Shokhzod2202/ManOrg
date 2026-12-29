@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { t } from '../lib/i18n';
+import { t } from './i18n';
 import { C } from './theme';
 
 /** A sheet from the bottom. The dark area, the phone's Back and the buttons inside all close it. */
@@ -47,7 +47,7 @@ export function Sheet({
               width: 40,
               height: 4,
               borderRadius: 2,
-              backgroundColor: '#c9d8d0',
+              backgroundColor: C.fieldLine,
               alignSelf: 'center',
               marginTop: 10,
             }}

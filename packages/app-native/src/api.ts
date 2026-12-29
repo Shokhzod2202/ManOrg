@@ -1,7 +1,7 @@
 import { createClient, createCopies } from '@manorg/app-core';
-import { API_ORIGIN } from './config';
 import { db } from './db';
 import { t } from './i18n';
+import { app } from './setup';
 import { tokens } from './tokens';
 
 export { ApiError, transient } from '@manorg/app-core';
@@ -14,7 +14,8 @@ export function onSignedOut(f: () => void): () => void {
 }
 
 export const api = createClient({
-  baseUrl: API_ORIGIN,
+  baseUrl: () => app().origin,
+  organization: () => app().organization?.() ?? null,
   tokens,
   say: t,
   onSignedOut: () => {

@@ -1,22 +1,13 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import { type Coupons, mark, type StorePage, type StoreRow } from '../../src/shared';
-import { api } from '../../src/lib/api';
-import { day, won } from '../../src/lib/format';
-import { t } from '../../src/lib/i18n';
-import { useSession } from '../../src/lib/session';
-import { useChosenStore } from '../../src/lib/store-choice';
-import { useAction, useLoad } from '../../src/lib/use-load';
-import { AppBar } from '../../src/parts/app-bar';
-import { GuestLocked } from '../../src/parts/guest';
-import { CopyRow } from '../../src/parts/pieces';
-import { addProof, type Proof, ProofPicker, SenderName } from '../../src/parts/proof';
-import { PushOffer } from '../../src/parts/push-card';
-import { useTabSpace } from '../../src/parts/tab-bar';
 import {
+  api,
   Btn,
+  C,
   Card,
+  CopyRow,
+  day,
   ErrorNote,
   H1,
   H2,
@@ -29,9 +20,20 @@ import {
   Pill,
   Row,
   Spinner,
+  t,
   Txt,
-} from '../../src/ui/kit';
-import { C } from '../../src/ui/theme';
+  useAction,
+  useLoad,
+  won,
+} from '@manorg/app-native';
+import { type Coupons, mark, type StorePage, type StoreRow } from '../../src/shared';
+import { useSession } from '../../src/lib/session';
+import { useChosenStore } from '../../src/lib/store-choice';
+import { AppBar } from '../../src/parts/app-bar';
+import { GuestLocked } from '../../src/parts/guest';
+import { addProof, type Proof, ProofPicker, SenderName } from '../../src/parts/proof';
+import { PushOffer } from '../../src/parts/push-card';
+import { useTabSpace } from '../../src/parts/tab-bar';
 
 const KIND: Record<string, string> = {
   top_up: mark('Bought'),
@@ -87,7 +89,7 @@ function Mine() {
                   <Txt w={700} style={{ flex: 1 }}>
                     {b.groupName ?? b.stores[0]?.name}
                   </Txt>
-                  <Txt size={24} w={800} color={C.green}>
+                  <Txt size={24} w={800} color={C.main}>
                     {won(b.balance)}
                   </Txt>
                 </Row>
@@ -121,8 +123,8 @@ function Mine() {
                     paddingHorizontal: 14,
                     borderRadius: 22,
                     borderWidth: 1,
-                    borderColor: s.id === shop ? C.green : C.line,
-                    backgroundColor: s.id === shop ? C.green : C.card,
+                    borderColor: s.id === shop ? C.main : C.line,
+                    backgroundColor: s.id === shop ? C.main : C.card,
                   }}
                 >
                   <Txt size={14} w={700} color={s.id === shop ? C.white : C.ink}>
@@ -259,7 +261,7 @@ function Pending({
     return (
       <>
         <Card testID="coupon-waiting" style={{ alignItems: 'center' }}>
-          <ActivityIndicator color={C.green} />
+          <ActivityIndicator color={C.main} />
           <Txt w={700} center>
             {t('Waiting for {store} to see your transfer of {amount}', {
               store: o.store.name,

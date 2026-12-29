@@ -4,10 +4,10 @@ import { Platform } from 'react-native';
 import { api } from './api';
 import { db } from './db';
 import { t } from './i18n';
+import { app } from './setup';
 
 /**
- * Messages on the phone: transfer approved, coupon added, refund decided, a store's answer. The
- * phone asks once, after the person said yes to our own question; a "no" is respected.
+ * Messages on the phone. The phone asks once, after the person said yes to our own question; a "no" is respected.
  */
 const TOKEN = 'push.token';
 
@@ -38,12 +38,12 @@ export async function registerPush(): Promise<void> {
   try {
     if (Platform.OS === 'android')
       await Notifications.setNotificationChannelAsync('default', {
-        name: t('Shopping'),
+        name: t(app().channel),
         importance: Notifications.AndroidImportance.HIGH,
       });
     if ((await pushState()) !== 'on') return;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: id });
-    await api.post('/me/devices', { token, platform: Platform.OS, app: 'haypay' });
+    await api.post('/me/devices', { token, platform: Platform.OS, app: app().push });
     db.set(TOKEN, token);
   } catch {
     // Tried again the next time the app opens.
