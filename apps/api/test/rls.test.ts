@@ -31,6 +31,8 @@ const GLOBAL_TABLES = [
   'platform_access_log',
   'platform_admins',
   'refresh_tokens',
+  // Decided 2026-12-29 (issue 140): one-time codes between the two apps, account-level too.
+  'session_handoffs',
   'telegram_link_codes',
   'telegram_links',
   'telegram_store_chat_links',

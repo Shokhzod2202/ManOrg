@@ -32,6 +32,10 @@ export const telegramSignInSchema = z.strictObject({
   userId: z.uuid().optional(),
 });
 
+/** Decided 2026-12-29 (issue 140): the one-time code from the other app. */
+export const handoffSchema = z.strictObject({ code: z.string().min(20).max(200) });
+
+export type HandoffInput = z.infer<typeof handoffSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
