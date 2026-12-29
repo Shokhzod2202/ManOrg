@@ -2748,6 +2748,11 @@ export const ko: Record<string, string> = {
   'Let clients scan outside the store': '가게 밖에서도 손님 스캔 허용',
   'On: clients can scan your products and pay from anywhere, for example at home.':
     '켜짐: 손님이 집 등 어디서나 상품을 스캔하고 결제할 수 있어요.',
+  'Your store’s location is not set. HayPay cannot connect clients when they walk in.':
+    '매장 위치가 설정되지 않았습니다. 고객이 매장에 들어와도 HayPay가 연결할 수 없습니다.',
+  'Your store’s location is not set, so clients cannot scan here. HayPay must find them inside your store first.':
+    '매장 위치가 설정되지 않아 고객이 여기서 스캔할 수 없습니다. HayPay가 먼저 고객이 매장 안에 있는지 확인해야 합니다.',
+  'Set the location': '위치 설정하기',
   'Off: clients scan only inside your store. HayPay checks their location (within {n} m of your store’s pin) when they open Scan.':
     '꺼짐: 손님은 가게 안에서만 스캔할 수 있어요. 스캔을 열면 HayPay가 위치를 확인해요(가게 핀에서 {n}m 이내).',
   'Connect clients within (metres)': '손님 자동 연결 거리(미터)',
