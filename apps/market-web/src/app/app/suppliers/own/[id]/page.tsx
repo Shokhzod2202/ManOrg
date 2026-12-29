@@ -8,6 +8,7 @@ import { SupplierForm } from '../../../../../components/own-supplier-form';
 import { ShareSupplier } from '../../../../../components/public-suppliers';
 import { SupplierLogo } from '../../../../../components/supplier-logo';
 import { SupplierTelegram } from '../../../../../components/supplier-telegram';
+import { ShowMore, useParts } from '../../../../../components/show-more';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
 import { ApiError, get, patch, post } from '../../../../../lib/api';
 import { shortDate, won } from '../../../../../lib/format';
@@ -22,6 +23,8 @@ interface Item {
   barcode: string | null;
   imageKey: string | null;
   imageUrl: string | null;
+  /** The small copy the list shows; null when there is none yet. */
+  thumbnailUrl: string | null;
   unit: 'box' | 'piece';
   unitsPerBox: number;
   price: number | null;
@@ -205,16 +208,7 @@ export default function OwnSupplier() {
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
             <h2>{t('Items you buy here')}</h2>
             {d.items.length ? (
-              <div className="stack">
-                {d.items.map((i) => (
-                  <ItemRow
-                    key={i.id}
-                    supplierId={d.id}
-                    item={i}
-                    onChanged={() => void state.reload()}
-                  />
-                ))}
-              </div>
+              <ItemList supplierId={d.id} items={d.items} onChanged={() => void state.reload()} />
             ) : (
               <div className="empty">
                 {t('No items yet. Scan or search for an item you already sell.')}
@@ -427,6 +421,69 @@ function AddItem({ supplierId, onAdded }: { supplierId: string; onAdded: () => v
   );
 }
 
+/** Rows drawn at a time. A list no longer than this looks as it always did. */
+const PART = 30;
+
+/**
+ * Decided 2026-12-29 (issue 165): a long list is drawn in parts with a search, and its archived
+ * items wait behind a button. All 556 rows with full-size photos froze the page, and Order with it.
+ */
+function ItemList({
+  supplierId,
+  items,
+  onChanged,
+}: {
+  supplierId: string;
+  items: Item[];
+  onChanged: () => void;
+}) {
+  const [q, setQ] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
+  const long = items.length > PART;
+  const needle = long ? q.trim().toLowerCase() : '';
+  const archived = long ? items.filter((i) => i.archived).length : 0;
+  const shown = items.filter(
+    (i) =>
+      (!long || showArchived || !i.archived) &&
+      (!needle ||
+        [i.name, i.barcode, i.productCode].some((x) => (x ?? '').toLowerCase().includes(needle))),
+  );
+  const parts = useParts(shown.length, PART, `${needle}|${showArchived}`);
+  return (
+    <>
+      {long ? (
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={t('Search this list')}
+          aria-label={t('Search this list')}
+          enterKeyHint="search"
+        />
+      ) : null}
+      {archived ? (
+        <div className="row">
+          <button
+            type="button"
+            className="ghost"
+            aria-pressed={showArchived}
+            onClick={() => setShowArchived((x) => !x)}
+          >
+            {showArchived ? t('Hide archived') : t('Show archived ({n})', { n: archived })}
+          </button>
+        </div>
+      ) : null}
+      {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
+      <div className="stack">
+        {shown.slice(0, parts.n).map((i) => (
+          <ItemRow key={i.id} supplierId={supplierId} item={i} onChanged={onChanged} />
+        ))}
+      </div>
+      <ShowMore n={parts.n} total={shown.length} more={parts.more} />
+    </>
+  );
+}
+
 /** One item on the list: its photo, box or piece, pieces in a box and the price. */
 function ItemRow({
   supplierId,
@@ -466,8 +523,10 @@ function ItemRow({
         <label style={{ cursor: item.archived ? 'default' : 'pointer' }}>
           {item.imageUrl ? (
             <img
-              src={item.imageUrl}
+              src={item.thumbnailUrl ?? item.imageUrl}
               alt={item.name}
+              loading="lazy"
+              decoding="async"
               width={64}
               height={64}
               style={{ objectFit: 'cover', borderRadius: 8 }}

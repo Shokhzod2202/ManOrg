@@ -153,6 +153,12 @@ export function verifyFileSignature(key: string, expires: number, signature: str
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
 
+/**
+ * Issue 165: a list of hundreds of pictures without a small copy does not ask the storage about
+ * each one again on every visit. Copies made by the backfill job show after this long.
+ */
+const NO_THUMB_MS = 10 * 60 * 1000;
+
 /** Private file storage for product pictures and, later, task photos (spec section 12). */
 @Injectable()
 export class StorageService {
@@ -206,6 +212,7 @@ export class StorageService {
     if (!small) return;
     await this.put(smallKey, small, CONTENT_TYPES.webp);
     this.thumbs.add(smallKey);
+    this.noThumb.delete(smallKey);
   }
 
   /**
@@ -215,11 +222,16 @@ export class StorageService {
   async productThumbUrl(key: string): Promise<string | null> {
     const small = productThumbKey(key);
     if (!small) return null;
-    if (this.thumbs.has(small) || (await this.exists(small))) {
+    if (!this.thumbs.has(small)) {
+      if ((this.noThumb.get(small) ?? 0) > Date.now()) return null;
+      if (!(await this.exists(small))) {
+        this.noThumb.set(small, Date.now() + NO_THUMB_MS);
+        return null;
+      }
       this.thumbs.add(small);
-      return this.signedUrl(small);
+      this.noThumb.delete(small);
     }
-    return null;
+    return this.signedUrl(small);
   }
 
   /**
@@ -237,6 +249,9 @@ export class StorageService {
 
   /** Profile pictures whose small copy is known to exist (it never goes away once written). */
   private readonly thumbs = new Set<string>();
+
+  /** Small copies that were not there, and until when that answer is kept. */
+  private readonly noThumb = new Map<string, number>();
 
   /**
    * Issue #13: a link to a profile picture, to its small copy when there is one, else to the

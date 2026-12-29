@@ -6,6 +6,7 @@
 import { type INestApplication } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Api, auditFor, createTestApp, PNG, type Session } from '../../helpers/app';
+import { loadProductImageKeys } from '../../../src/storage/product-thumb-backfill';
 import { disconnectDatabases, resetDatabase } from '../../helpers/db';
 
 let app: INestApplication;
@@ -115,9 +116,15 @@ describe('custom suppliers', () => {
   });
 
   it('takes the store’s own photo of the supplier’s product', async () => {
+    const sharp = (await import('sharp')).default;
+    const photo = await sharp({
+      create: { width: 640, height: 800, channels: 3, background: '#3f7f6b' },
+    })
+      .png()
+      .toBuffer();
     const img = await store()
       .post('/market/product-images')
-      .attach('file', PNG, 'rice.png')
+      .attach('file', photo, 'rice.png')
       .expect(201);
     const detail = await store().get(`/market/custom-suppliers/${supplierId}`).expect(200);
     const rice = detail.body.items.find((i: { productId: string }) => i.productId === riceId);
@@ -128,6 +135,10 @@ describe('custom suppliers', () => {
       .expect(200);
     expect(res.body).toMatchObject({ imageKey: img.body.imageKey, unitsPerBox: 6 });
     expect(res.body.imageUrl).toEqual(expect.any(String));
+    // Issue 165: lists show the small copy, written beside the original when it was stored.
+    const small = img.body.imageKey.replace('.product.', '.thumb.').replace(/\.png$/, '.webp');
+    expect(res.body.thumbnailUrl).toContain(small);
+    expect(await loadProductImageKeys()).toContain(img.body.imageKey);
     // A key that is not this store's upload is refused.
     await store()
       .patch(`/market/custom-suppliers/${supplierId}/items/${rice.id}`)

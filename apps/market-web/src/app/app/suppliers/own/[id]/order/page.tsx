@@ -1,12 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { memo, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../../../../components/icons';
 import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
+import { ShowMore, useParts } from '../../../../../../components/show-more';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
 import { get, patch, post, put } from '../../../../../../lib/api';
 import { seoulDate, won } from '../../../../../../lib/format';
@@ -19,6 +20,8 @@ interface Item {
   name: string;
   barcode: string | null;
   imageUrl: string | null;
+  /** The small copy the list shows; null when there is none yet. */
+  thumbnailUrl: string | null;
   unit: 'box' | 'piece';
   unitsPerBox: number;
   price: number | null;
@@ -44,6 +47,9 @@ interface OrderDetail {
   version: number;
   lines: { itemId: string; quantity: number }[];
 }
+
+/** Cards drawn at a time on a long list. */
+const PART = 40;
 
 /** The lines as one string, to tell whether they changed since the truck last saved them. */
 const keyOf = (qty: Record<string, number>) =>
@@ -173,8 +179,12 @@ function OrderForm() {
   const priceOf = (itemId: string) => byId.get(itemId)?.price ?? null;
   const total = lines.reduce((sum, l) => sum + (priceOf(l.itemId) ?? 0) * l.quantity, 0);
   const unpriced = lines.filter((l) => priceOf(l.itemId) === null).length;
-  const setLine = (itemId: string, n: number) =>
-    setQty((x) => ({ ...x, [itemId]: Math.max(0, Math.floor(n) || 0) }));
+  const parts = useParts(shown.length, PART, needle);
+  const setLine = useCallback(
+    (itemId: string, n: number) =>
+      setQty((x) => ({ ...x, [itemId]: Math.max(0, Math.floor(n) || 0) })),
+    [],
+  );
 
   // Left with a changed order: it stays on the truck.
   const leave = useRef<() => void>(() => undefined);
@@ -262,6 +272,22 @@ function OrderForm() {
         }
       />
       <ErrorNote error={reviewing ? null : act.error} />
+      {/* Decided 2026-12-29 (issue 165): the search is here at once, while a long list loads. */}
+      {!supplier.error && (items.length || !supplier.data) ? (
+        <div className="order-search">
+          <span className="order-search-box">
+            <Icon name="search" size={18} />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={t('Search your items by name or barcode')}
+              aria-label={t('Search your items by name or barcode')}
+              enterKeyHint="search"
+            />
+          </span>
+          <Scanner compact onCode={(c) => setQ(c)} />
+        </div>
+      ) : null}
       <Loaded
         state={supplier}
         isEmpty={() => !items.length}
@@ -269,19 +295,6 @@ function OrderForm() {
       >
         {() => (
           <>
-            <div className="order-search">
-              <span className="order-search-box">
-                <Icon name="search" size={18} />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder={t('Search your items by name or barcode')}
-                  aria-label={t('Search your items by name or barcode')}
-                  enterKeyHint="search"
-                />
-              </span>
-              <Scanner compact onCode={(c) => setQ(c)} />
-            </div>
             {!editing ? (
               <div className="row">
                 <button className="ghost" disabled={act.busy} onClick={repeat}>
@@ -292,60 +305,11 @@ function OrderForm() {
             ) : null}
             {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
             <div className="catalog-grid">
-              {shown.map((i) => {
-                const n = qty[i.id] ?? 0;
-                return (
-                  <ProductCard
-                    key={i.id}
-                    p={{
-                      name: i.name,
-                      imageUrl: i.imageUrl,
-                      caseQuantity: i.unit === 'box' ? i.unitsPerBox : null,
-                    }}
-                    price={i.price}
-                    testId={`item-${i.name}`}
-                    side={
-                      <div className="unit-side">
-                        <span className="unit-only">
-                          {i.unit === 'box' ? t('By the box') : t('By the piece')}
-                        </span>
-                        {i.barcode ? <span className="muted small">{i.barcode}</span> : null}
-                      </div>
-                    }
-                  >
-                    <span className="stepper">
-                      <button
-                        type="button"
-                        className="ghost"
-                        aria-label={t('Fewer {name}', { name: i.name })}
-                        onClick={() => setLine(i.id, n - 1)}
-                      >
-                        −
-                      </button>
-                      <input
-                        type="number"
-                        min={0}
-                        inputMode="numeric"
-                        aria-label={
-                          i.unit === 'box'
-                            ? t('Boxes of {name}', { name: i.name })
-                            : t('Quantity of {name}', { name: i.name })
-                        }
-                        value={n || ''}
-                        onChange={(e) => setLine(i.id, Number(e.target.value))}
-                      />
-                      <button
-                        type="button"
-                        aria-label={t('More {name}', { name: i.name })}
-                        onClick={() => setLine(i.id, n + 1)}
-                      >
-                        +
-                      </button>
-                    </span>
-                  </ProductCard>
-                );
-              })}
+              {shown.slice(0, parts.n).map((i) => (
+                <ItemCard key={i.id} i={i} n={qty[i.id] ?? 0} setLine={setLine} />
+              ))}
             </div>
+            <ShowMore n={parts.n} total={shown.length} more={parts.more} />
           </>
         )}
       </Loaded>
@@ -482,3 +446,65 @@ function OrderForm() {
     </div>
   );
 }
+
+/** One item with its stepper. Kept as it is while other items change, so a tap stays quick. */
+const ItemCard = memo(function ItemCard({
+  i,
+  n,
+  setLine,
+}: {
+  i: Item;
+  n: number;
+  setLine: (itemId: string, n: number) => void;
+}) {
+  return (
+    <ProductCard
+      p={{
+        name: i.name,
+        imageUrl: i.imageUrl,
+        thumbnailUrl: i.thumbnailUrl,
+        caseQuantity: i.unit === 'box' ? i.unitsPerBox : null,
+      }}
+      price={i.price}
+      testId={`item-${i.name}`}
+      side={
+        <div className="unit-side">
+          <span className="unit-only">
+            {i.unit === 'box' ? t('By the box') : t('By the piece')}
+          </span>
+          {i.barcode ? <span className="muted small">{i.barcode}</span> : null}
+        </div>
+      }
+    >
+      <span className="stepper">
+        <button
+          type="button"
+          className="ghost"
+          aria-label={t('Fewer {name}', { name: i.name })}
+          onClick={() => setLine(i.id, n - 1)}
+        >
+          −
+        </button>
+        <input
+          type="number"
+          min={0}
+          inputMode="numeric"
+          aria-label={
+            i.unit === 'box'
+              ? t('Boxes of {name}', { name: i.name })
+              : t('Quantity of {name}', { name: i.name })
+          }
+          value={n || ''}
+          onChange={(e) => setLine(i.id, Number(e.target.value))}
+        />
+        <button
+          type="button"
+          aria-label={t('More {name}', { name: i.name })}
+          onClick={() => setLine(i.id, n + 1)}
+        >
+          +
+        </button>
+      </span>
+    </ProductCard>
+  );
+});

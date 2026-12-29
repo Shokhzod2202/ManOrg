@@ -8797,6 +8797,8 @@ export interface components {
             barcode: string | null;
             imageKey: string | null;
             imageUrl: string | null;
+            /** @description Decided 2026-12-29 (issue 165). The picture's small copy, for lists; null when there is no copy yet, then show imageUrl. */
+            thumbnailUrl: string | null;
             /** @enum {string} */
             unit: "box" | "piece";
             unitsPerBox: number;
