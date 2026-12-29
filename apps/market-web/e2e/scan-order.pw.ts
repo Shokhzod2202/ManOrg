@@ -286,16 +286,27 @@ test('no supplier sells it: the sheet says so', async ({ page }) => {
 test.describe('Manual suppliers', () => {
   const MANUAL_DOCS = join(process.cwd(), '..', '..', 'docs', 'scan-order-manual');
   mkdirSync(MANUAL_DOCS, { recursive: true });
-  const line = { itemId: 'kb-rice', quantity: 3 };
+  const line = { itemId: 'kb-rice', quantity: 3, unit: 'piece' };
   const KB = {
     supplier: { id: 'own-1', name: 'KB Halal', logoUrl: null },
     itemId: 'kb-olives',
     unit: 'piece',
     unitsPerBox: 1,
     price: null,
+    pricePerPiece: null,
+    alsoByPiece: false,
     onTruck: 0,
+    onTruckUnit: 'piece',
     openOrders: [
-      { id: 'mo-7', number: 7, pickupOn: '2026-12-29', version: 2, quantity: 0, lines: [line] },
+      {
+        id: 'mo-7',
+        number: 7,
+        pickupOn: '2026-12-29',
+        version: 2,
+        quantity: 0,
+        unit: 'piece',
+        lines: [line],
+      },
     ],
   };
   const BOXED = {
@@ -304,7 +315,10 @@ test.describe('Manual suppliers', () => {
     unit: 'box',
     unitsPerBox: 10,
     price: 25000,
+    pricePerPiece: 2500,
+    alsoByPiece: false,
     onTruck: 0,
+    onTruckUnit: 'box',
     openOrders: [],
   };
   const ITEMS = [
@@ -316,6 +330,8 @@ test.describe('Manual suppliers', () => {
     imageUrl: null,
     unit: 'piece',
     unitsPerBox: 1,
+    pricePerPiece: i.price,
+    alsoByPiece: false,
     archived: false,
   }));
 
@@ -402,7 +418,13 @@ test.describe('Manual suppliers', () => {
           ifMatch: undefined,
           body: {
             lines: [
-              { productId: 'kb-olives', quantity: 5, name: 'LindSay Olives', unitPrice: null },
+              {
+                productId: 'kb-olives',
+                quantity: 5,
+                name: 'LindSay Olives',
+                unitPrice: null,
+                unit: 'piece',
+              },
             ],
           },
         },
@@ -422,9 +444,58 @@ test.describe('Manual suppliers', () => {
         method: 'PATCH',
         path: '/market/custom-supplier-orders/mo-7',
         ifMatch: '"2"',
-        body: { lines: [line, { itemId: 'kb-olives', quantity: 4 }] },
+        body: { lines: [line, { itemId: 'kb-olives', quantity: 4, unit: 'piece' }] },
       },
     ]);
+  });
+
+  test('an item sold both ways is added by the box or the piece (issue 163)', async ({ page }) => {
+    const both = {
+      ...KB,
+      unit: 'box',
+      unitsPerBox: 12,
+      price: 19200,
+      pricePerPiece: 1700,
+      alsoByPiece: true,
+      onTruckUnit: 'box',
+      openOrders: [
+        {
+          ...KB.openOrders[0]!,
+          quantity: 2,
+          unit: 'box',
+          lines: [line, { itemId: 'kb-olives', quantity: 2, unit: 'box' }],
+        },
+      ],
+    };
+    const sent = await openWith(page, 'modern', { items: [], manual: [both] });
+    const card = page.getByTestId('scan-offer');
+    await expect(card.getByTestId('scan-offer-price')).toHaveText('₩19,200');
+    await expect(card).toContainText('2 boxes · 24');
+    await card.getByRole('button', { name: 'Piece', exact: true }).click();
+    // One box became its 12 pieces, at the price of a piece.
+    await expect(card.getByTestId('scan-offer-qty-input')).toHaveValue('12');
+    await expect(card.getByTestId('scan-offer-price')).toHaveText('₩1,700');
+    await card.getByTestId('scan-offer-qty-input').fill('5');
+    await page.screenshot({ path: join(MANUAL_DOCS, 'modern-by-piece.png'), scale: 'css' });
+    await card.getByTestId('scan-offer-truck').click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]!.body).toEqual({
+      lines: [
+        {
+          productId: 'kb-olives',
+          quantity: 5,
+          name: 'LindSay Olives',
+          unitPrice: 1700,
+          unit: 'piece',
+        },
+      ],
+    });
+    // Two boxes on the order and five pieces more are 29 pieces; the other line stays as it was.
+    await card.getByTestId('scan-offer-order').click();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1]!.body).toEqual({
+      lines: [line, { itemId: 'kb-olives', quantity: 29, unit: 'piece' }],
+    });
   });
 
   test('from the truck to a placed order', async ({ page }) => {

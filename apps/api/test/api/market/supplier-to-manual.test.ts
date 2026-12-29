@@ -47,6 +47,7 @@ beforeAll(async () => {
     name: 'Rice 5kg',
     anchorPrice: 20000,
     caseQuantity: 4,
+    sellUnit: 'both',
     barcodes: [{ barcode: '8801234500017' }],
   });
   await product(dist, {
@@ -137,14 +138,24 @@ describe('turn a connected supplier into a Manual supplier', () => {
         unit: string;
         unitsPerBox: number;
         price: number | null;
+        piecePrice: number | null;
+        alsoByPiece: boolean;
       }[]
     )
-      .map((i) => [i.name, i.supplierName, i.unit, i.unitsPerBox, i.price])
+      .map((i) => [
+        i.name,
+        i.supplierName,
+        i.unit,
+        i.unitsPerBox,
+        i.price,
+        i.piecePrice,
+        i.alsoByPiece,
+      ])
       .sort();
     expect(lines).toEqual([
-      ['My oil', 'Oil 1L', 'piece', 1, 5000],
-      ['My rice', 'Rice 5kg', 'box', 4, 80000],
-      ['My sugar', 'Sugar 1kg', 'piece', 1, 3000],
+      ['My oil', 'Oil 1L', 'piece', 1, 5000, null, false],
+      ['My rice', 'Rice 5kg', 'box', 4, 80000, 20000, true],
+      ['My sugar', 'Sugar 1kg', 'piece', 1, 3000, null, false],
     ]);
     // The supplier is disconnected: not orderable, listed under Disconnected.
     const gone = await store().get('/market/suppliers/disconnected').expect(200);

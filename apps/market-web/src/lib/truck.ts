@@ -12,6 +12,8 @@ export interface DraftLine {
   quantity: number;
   name: string;
   unitPrice: number | null;
+  /** Decided 2026-12-29 (issue 163): what a Manual supplier's line counts. */
+  unit?: 'box' | 'piece';
 }
 
 export interface Draft {
