@@ -5823,6 +5823,12 @@ button.stock-line-truck {
   border-radius: 999px;
   background: var(--green-soft);
 }
+/* Decided 2026-12-29 (owner): Stop selling, quieter than the truck beside it. */
+button.stock-line-truck.stock-line-stop {
+  place-items: center end;
+  margin-left: -4px;
+  color: var(--muted);
+}
 .stock-line-truck.done .stock-line-truck-face {
   background: var(--ok-soft);
   color: var(--ok);
