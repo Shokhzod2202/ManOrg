@@ -149,6 +149,8 @@ const MATRIX = {
   // Decided 2026-12-29 (owner, issue 167): what a store owes a Manual supplier and what it paid.
   // Admins only, like payments to a connected one, so not the store's Manager.
   'market.customSuppliers.money': { employee: false, org_admin: false, contractor_admin: 'any' },
+  // Tax invoices suppliers issued, compared with what the store paid: admins only for that reason.
+  'market.taxInvoices.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
   'market.profile.manage': { employee: false, org_admin: 'any', contractor_admin: 'any' },
   // M3 inventory: staff receive, count and write off stock; corrections are admin-only.
   'market.stock.read': { employee: 'any', org_admin: 'any', contractor_admin: 'any' },

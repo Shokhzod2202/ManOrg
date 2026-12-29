@@ -553,6 +553,16 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     const customItem = await tx.customSupplierItem.create({
       data: { ...org, supplierId: customSupplier.id, productId: product.id },
     });
+    await tx.supplierTaxInvoice.create({
+      data: {
+        ...org,
+        customSupplierId: customSupplier.id,
+        issuedOn: new Date('2026-11-14'),
+        supplyAmount: 1000,
+        vat: 100,
+        createdById: admin!.id,
+      },
+    });
     await tx.customSupplierPayment.create({
       data: {
         ...org,

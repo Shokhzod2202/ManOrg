@@ -5527,6 +5527,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/tax-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tax invoices from suppliers next to what was paid (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167): "I will add my every payment and at the end log their Hometax invoices and see the difference at the end of the tax period." Per supplier, Manual or connected, for the chosen days: what the store paid (a connected supplier's approved payments, a Manual one's logged payments), the invoices filed (with VAT) and the difference. It only keeps track; nothing is issued and no supplier sees it.
+         */
+        get: operations["compareTaxInvoices"];
+        put?: never;
+        /**
+         * File a tax invoice a supplier issued (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The supplier is one of the store's Manual suppliers or one it is or was connected with. VAT is 0 for VAT-free goods; amounts are negative on a reducing correction. The same Hometax number is kept once (409 ALREADY_FILED). Audited.
+         */
+        post: operations["addTaxInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct a filed tax invoice (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Audited with the old and new values.
+         */
+        patch: operations["updateTaxInvoice"];
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or replace a tax invoice's file (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The old file is kept in storage. Audited.
+         */
+        post: operations["setTaxInvoiceFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take out a tax invoice filed by mistake (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Nothing is deleted: it stays in the list, marked, and no longer counts. Audited.
+         */
+        post: operations["removeTaxInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a removed tax invoice back (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Audited.
+         */
+        post: operations["restoreTaxInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/balances": {
         parameters: {
             query?: never;
@@ -8988,6 +9092,48 @@ export interface components {
              * @enum {string}
              */
             unit?: "box" | "piece";
+        };
+        SupplierTaxInvoice: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            supplierKind: "manual" | "connected";
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: date */
+            issuedOn: string;
+            supplyAmount: number;
+            vat: number;
+            total: number;
+            approvalNumber: string | null;
+            note: string | null;
+            removed: boolean;
+            fileUrl: string | null;
+            version: number;
+        };
+        TaxInvoiceTotals: {
+            paid: number;
+            /** @description With VAT. */
+            invoiced: number;
+            supplyAmount: number;
+            vat: number;
+            /** @description Paid minus invoiced; more than 0 is paid but not invoiced yet. */
+            difference: number;
+        };
+        TaxInvoiceComparison: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["TaxInvoiceTotals"];
+            items: (components["schemas"]["TaxInvoiceTotals"] & {
+                /** @enum {string} */
+                kind: "manual" | "connected";
+                /** Format: uuid */
+                supplierId: string;
+                name: string;
+                invoices: components["schemas"]["SupplierTaxInvoice"][];
+            })[];
         };
         CustomSupplierBalance: {
             /** Format: uuid */
@@ -12528,7 +12674,7 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other. */
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
                     value: string;
                 };
             };
@@ -23633,6 +23779,235 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    compareTaxInvoices: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceComparison"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    supplierKind: "manual" | "connected";
+                    /** Format: uuid */
+                    supplierId: string;
+                    /** Format: date */
+                    issuedOn: string;
+                    /** @description Without VAT. */
+                    supplyAmount: number;
+                    /** @default 0 */
+                    vat?: number;
+                    /** @description Hometax number, 24 letters and digits; dashes are dropped. */
+                    approvalNumber?: string;
+                    note?: string;
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG, WebP or PDF up to 10 MB.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    issuedOn?: string;
+                    supplyAmount?: number;
+                    vat?: number;
+                    approvalNumber?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    setTaxInvoiceFile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG, WebP or PDF up to 10 MB.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    restoreTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     listCustomSupplierBalances: {

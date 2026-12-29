@@ -17,6 +17,13 @@ import {
 
 export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
+/** What an attached picture or PDF is, from its bytes; anything else is refused. */
+export function receiptType(file: Express.Multer.File, field = 'proof') {
+  const ext = sniffProof(file.buffer);
+  if (!ext) throw Errors.validation({ [field]: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
+  return ext;
+}
+
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -204,7 +211,7 @@ export class CustomSupplierMoneyService {
   ) {
     if (idempotencyKey !== undefined && !/^[\w.:-]{8,100}$/.test(idempotencyKey))
       throw Errors.validation({ 'Idempotency-Key': ['Use 8 to 100 letters, digits or - _ . :'] });
-    const ext = file ? this.receiptType(file) : null;
+    const ext = file ? receiptType(file) : null;
     const row = await this.db.run(dbContext(user, org), async (tx) => {
       const s = await this.supplier(tx, org, id);
       if (idempotencyKey) {
@@ -286,7 +293,7 @@ export class CustomSupplierMoneyService {
     file: Express.Multer.File | undefined,
   ) {
     if (!file) throw Errors.validation({ proof: ['Attach the receipt.'] });
-    const ext = this.receiptType(file);
+    const ext = receiptType(file);
     const row = await this.db.run(dbContext(user, org), async (tx) => {
       const before = await this.payment(tx, org, id, paymentId);
       const proofKey = newKey(org.organizationId, 'payment', ext);
@@ -376,12 +383,6 @@ export class CustomSupplierMoneyService {
     });
     if (result.count === 0) throw Errors.versionConflict();
     return tx.customSupplierPayment.findUniqueOrThrow({ where: { id } });
-  }
-
-  private receiptType(file: Express.Multer.File) {
-    const ext = sniffProof(file.buffer);
-    if (!ext) throw Errors.validation({ proof: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
-    return ext;
   }
 
   private async assertPaidOn(

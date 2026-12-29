@@ -5390,6 +5390,11 @@ a.today-clients svg {
 .menu-list button {
   justify-content: flex-start;
 }
+/* One filed tax invoice inside its supplier's card. */
+.tax-line {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
 .danger-text {
   color: var(--red, #b42318) !important;
 }

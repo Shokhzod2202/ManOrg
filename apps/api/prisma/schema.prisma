@@ -423,6 +423,7 @@ model Organization {
   customSupplierItems         CustomSupplierItem[]
   customSupplierOrders        CustomSupplierOrder[]
   customSupplierPayments      CustomSupplierPayment[]
+  supplierTaxInvoices         SupplierTaxInvoice[]
   customSupplierOrderLines    CustomSupplierOrderLine[]
   operationManuals            OperationManual[]
   expenses                    Expense[]
@@ -2697,6 +2698,7 @@ model CustomSupplier {
   items        CustomSupplierItem[]
   orders       CustomSupplierOrder[]
   payments     CustomSupplierPayment[]
+  taxInvoices  SupplierTaxInvoice[]
 
   @@unique([id, organizationId])
   @@index([organizationId, archivedAt])
@@ -2739,6 +2741,37 @@ model CustomSupplierItem {
   @@unique([id, organizationId])
   @@index([organizationId, supplierId])
   @@map("custom_supplier_items")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): a tax invoice a supplier issued on Hometax, kept to compare
+/// with what the store paid. From a Manual supplier or a connected one (a database check holds
+/// exactly one). Removing keeps the row.
+model SupplierTaxInvoice {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  customSupplierId String?   @map("custom_supplier_id") @db.Uuid
+  supplierOrgId    String?   @map("supplier_org_id") @db.Uuid
+  issuedOn         DateTime  @map("issued_on") @db.Date
+  /// Without VAT; negative on a corrected (reduced) invoice.
+  supplyAmount     Int       @map("supply_amount")
+  /// 0 for VAT-free goods.
+  vat              Int       @default(0)
+  /// Hometax's own number for it (24 letters and digits). Unique among kept ones (partial index).
+  approvalNumber   String?   @map("approval_number")
+  note             String?
+  fileKey          String?   @map("file_key")
+  createdById      String    @map("created_by") @db.Uuid
+  removedAt        DateTime? @map("removed_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customSupplier CustomSupplier? @relation(fields: [customSupplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, issuedOn])
+  @@map("supplier_tax_invoices")
 }
 
 /// Decided 2026-12-29 (owner, issue 167): a payment the store made to a Manual supplier. The store's

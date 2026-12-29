@@ -475,7 +475,7 @@ paths:
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -10633,6 +10633,196 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /market/tax-invoices:
+    get:
+      operationId: compareTaxInvoices
+      summary: Tax invoices from suppliers next to what was paid (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167): "I will add my every payment and at the end log their
+        Hometax invoices and see the difference at the end of the tax period." Per supplier, Manual or
+        connected, for the chosen days: what the store paid (a connected supplier's approved payments,
+        a Manual one's logged payments), the invoices filed (with VAT) and the difference. It only
+        keeps track; nothing is issued and no supplier sees it.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxInvoiceComparison' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: addTaxInvoice
+      summary: File a tax invoice a supplier issued (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The supplier is one of the store's Manual suppliers or
+        one it is or was connected with. VAT is 0 for VAT-free goods; amounts are negative on a
+        reducing correction. The same Hometax number is kept once (409 ALREADY_FILED). Audited.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [supplierKind, supplierId, issuedOn, supplyAmount]
+              properties:
+                supplierKind: { type: string, enum: [manual, connected] }
+                supplierId: { type: string, format: uuid }
+                issuedOn: { type: string, format: date }
+                supplyAmount: { type: integer, description: Without VAT. }
+                vat: { type: integer, default: 0 }
+                approvalNumber:
+                  {
+                    type: string,
+                    description: 'Hometax number, 24 letters and digits; dashes are dropped.',
+                  }
+                note: { type: string, maxLength: 500 }
+                file:
+                  {
+                    type: string,
+                    format: binary,
+                    description: 'JPEG, PNG, WebP or PDF up to 10 MB.',
+                  }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/tax-invoices/{id}:
+    patch:
+      operationId: updateTaxInvoice
+      summary: Correct a filed tax invoice (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Audited with the old and new values.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                issuedOn: { type: string, format: date }
+                supplyAmount: { type: integer }
+                vat: { type: integer }
+                approvalNumber: { type: [string, 'null'] }
+                note: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/tax-invoices/{id}/file:
+    post:
+      operationId: setTaxInvoiceFile
+      summary: Add or replace a tax invoice's file (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The old file is kept in storage. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  {
+                    type: string,
+                    format: binary,
+                    description: 'JPEG, PNG, WebP or PDF up to 10 MB.',
+                  }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/tax-invoices/{id}/remove:
+    post:
+      operationId: removeTaxInvoice
+      summary: Take out a tax invoice filed by mistake (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Nothing is deleted: it stays in the list, marked, and
+        no longer counts. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/tax-invoices/{id}/restore:
+    post:
+      operationId: restoreTaxInvoice
+      summary: Put a removed tax invoice back (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /market/custom-suppliers/balances:
     get:
       operationId: listCustomSupplierBalances
@@ -20647,6 +20837,68 @@ components:
           description: >-
             Decided 2026-12-29 (issue 163). What quantity counts. Left out, the unit the item already
             has on this order, else the item's own. piece on an item sold by the box needs alsoByPiece.
+    SupplierTaxInvoice:
+      type: object
+      required:
+        [
+          id,
+          supplierKind,
+          supplierId,
+          issuedOn,
+          supplyAmount,
+          vat,
+          total,
+          approvalNumber,
+          note,
+          removed,
+          fileUrl,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        supplierKind: { type: string, enum: [manual, connected] }
+        supplierId: { type: string, format: uuid }
+        issuedOn: { type: string, format: date }
+        supplyAmount: { type: integer }
+        vat: { type: integer }
+        total: { type: integer }
+        approvalNumber: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        removed: { type: boolean }
+        fileUrl: { type: [string, 'null'] }
+        version: { type: integer }
+    TaxInvoiceTotals:
+      type: object
+      required: [paid, invoiced, supplyAmount, vat, difference]
+      properties:
+        paid: { type: integer }
+        invoiced: { type: integer, description: With VAT. }
+        supplyAmount: { type: integer }
+        vat: { type: integer }
+        difference:
+          type: integer
+          description: Paid minus invoiced; more than 0 is paid but not invoiced yet.
+    TaxInvoiceComparison:
+      type: object
+      required: [from, to, totals, items]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        totals: { $ref: '#/components/schemas/TaxInvoiceTotals' }
+        items:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/TaxInvoiceTotals'
+              - type: object
+                required: [kind, supplierId, name, invoices]
+                properties:
+                  kind: { type: string, enum: [manual, connected] }
+                  supplierId: { type: string, format: uuid }
+                  name: { type: string }
+                  invoices:
+                    type: array
+                    items: { $ref: '#/components/schemas/SupplierTaxInvoice' }
     CustomSupplierBalance:
       type: object
       required: [supplierId, name, archived, startedOn, owed, unpricedLines]
