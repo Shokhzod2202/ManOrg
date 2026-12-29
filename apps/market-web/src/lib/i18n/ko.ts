@@ -1447,6 +1447,13 @@ export const ko: Record<string, string> = {
   'Price per piece (optional)': '개당 가격 (선택)',
   'Box or piece': '박스 또는 낱개',
   'Sold by': '판매 단위',
+  'Stopped selling': '판매 중단',
+  'Stop selling': '판매 중단',
+  'Stop selling {name}': '{name} 판매 중단',
+  'Sell again': '다시 판매',
+  'Sell {name} again': '{name} 다시 판매',
+  'These are out of your stock lists. Stock one in or count it, and it is sold again.':
+    '재고 목록에서 빠진 상품입니다. 입고하거나 수량을 세면 다시 판매 상품이 됩니다.',
   'Supplier’s name for it (optional)': '공급업체 상품명 (선택)',
   'Showing {n} of {total}': '{total}개 중 {n}개 표시',
   'e.g. Drinks': '예: 음료',

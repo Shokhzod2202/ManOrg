@@ -660,6 +660,8 @@ model Product {
   halalCertUntil DateTime?   @map("halal_cert_until") @db.Date
   /// Hidden products never show in the catalog; unavailable ones show but cannot be ordered.
   hidden         Boolean     @default(false)
+  /// Decided 2026-12-29 (owner): set while a store no longer sells it; it leaves the stock lists.
+  sellingStoppedAt DateTime? @map("selling_stopped_at") @db.Timestamptz(3)
   /// Unused by the store app's form since 2026-12-08 (expiryDate replaced it); kept for rollback.
   shelfLifeDays  Int?        @map("shelf_life_days")
   /// Decided 2026-12-08 (owner): the expiry date the seller shows in its catalog.

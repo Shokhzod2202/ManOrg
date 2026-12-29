@@ -1449,6 +1449,13 @@ export const ru: Record<string, string> = {
   'Price per piece (optional)': 'Цена за штуку (необязательно)',
   'Box or piece': 'Коробка или штука',
   'Sold by': 'Продаётся',
+  'Stopped selling': 'Больше не продаём',
+  'Stop selling': 'Больше не продавать',
+  'Stop selling {name}': 'Больше не продавать {name}',
+  'Sell again': 'Продавать снова',
+  'Sell {name} again': 'Продавать {name} снова',
+  'These are out of your stock lists. Stock one in or count it, and it is sold again.':
+    'Этих товаров нет в списках склада. Оприходуйте или посчитайте товар, и он снова в продаже.',
   'Supplier’s name for it (optional)': 'Название у поставщика (необязательно)',
   'Showing {n} of {total}': 'Показано {n} из {total}',
   'e.g. Drinks': 'например, Напитки',

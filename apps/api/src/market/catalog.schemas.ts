@@ -151,6 +151,8 @@ export const saleSchema = z.strictObject({
   salePrice: money,
   until: isoDate.nullable().default(null),
 });
+/** Decided 2026-12-29 (owner): false takes a store's product out of its stock lists. */
+export const sellingSchema = z.strictObject({ selling: z.boolean() });
 export const tierPriceSchema = z.strictObject({ unitPrice: money.nullable() });
 
 export const createTierSchema = z.strictObject({

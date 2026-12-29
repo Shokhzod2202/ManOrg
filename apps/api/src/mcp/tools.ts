@@ -199,7 +199,7 @@ export const TOOLS: Tool[] = [
     name: 'stock_status',
     title: 'Stock worth, running out and what to order',
     description:
-      'How the stock stands now: what it is worth (at what the store last paid, and at today’s shelf price; money only for owners and admins), how many items are in stock, out, running out (fewer than 7 days left at the pace of the last 28 days of sales) or not selling, and what to order: enough for `cover` days (default 14) minus what is on hand, in boxes where the item has a box size. Each item has state (out, low, ok, not_selling, not_stocked), on_hand, perDay, daysLeft and suggest. Use `only` to list just some items, e.g. to_order. When summary.neverStocked is true nothing was ever stocked in or counted, so stock starts at 0: suggest counting the shelves first.',
+      'How the stock stands now: what it is worth (at what the store last paid, and at today’s shelf price; money only for owners and admins), how many items are in stock, out, running out (fewer than 7 days left at the pace of the last 28 days of sales) or not selling, and what to order: enough for `cover` days (default 14) minus what is on hand, in boxes where the item has a box size. Each item has state (out, low, ok, not_selling, not_stocked, or stopped when the store no longer sells it: never suggest ordering those), on_hand, perDay, daysLeft and suggest. Use `only` to list just some items, e.g. to_order. When summary.neverStocked is true nothing was ever stocked in or counted, so stock starts at 0: suggest counting the shelves first.',
     input: z.object({
       cover: z
         .number()
@@ -209,7 +209,7 @@ export const TOOLS: Tool[] = [
         .optional()
         .describe('Days an order should last. Default 14.'),
       only: z
-        .enum(['to_order', 'out', 'low', 'not_selling', 'in_stock', 'expiring'])
+        .enum(['to_order', 'out', 'low', 'not_selling', 'stopped', 'in_stock', 'expiring'])
         .optional()
         .describe('List only these items; the summary still counts everything.'),
     }),
@@ -734,6 +734,21 @@ export const TOOLS: Tool[] = [
     write: true,
     scope: 'catalog',
     call: (a) => ({ method: 'POST', path: `/market/products/${a.product_id}/sale/end` }),
+  }),
+  tool({
+    name: 'set_product_selling',
+    title: 'Stop selling a product, or sell it again',
+    description:
+      'For stores. selling false takes a product the store no longer sells out of its stock lists (to order, running out, out of stock, needs count); true brings it back. Its stock, price and history stay, and it can still be scanned. Stocking it in, or counting some on the shelf, brings it back by itself. See the stopped ones with stock_status and only: stopped.',
+    input: z.object({ product_id: id('product'), selling: z.boolean() }),
+    write: true,
+    scope: 'catalog',
+    types: ['contractor'],
+    call: (a) => ({
+      method: 'PUT',
+      path: `/market/products/${a.product_id}/selling`,
+      body: { selling: a.selling },
+    }),
   }),
   tool({
     name: 'get_catalog_link',
