@@ -1,58 +1,10 @@
 import { useEffect, useState } from 'react';
 import { get, SIGNED_OUT } from './api';
-import { itemKey } from './barcode';
 import { storePath } from './guest';
+import { type CatalogResponse, indexCatalog, type ScanCatalog } from './scan-index';
 import { setReportsAllowed } from './unregistered-report';
 
-/**
- * Decided 2026-12-12 (owner: a product in the system was sometimes "not sold in the app"): the
- * phone keeps the store's barcodes and client prices, loaded when the store opens and refreshed
- * in the background, so a scan is matched at once and only an unknown code is asked about. The
- * server still adds and prices every line, and checks prices again at Pay.
- */
-export interface CatalogItem {
-  productId: string;
-  name: string;
-  pack: string | null;
-  price: number | null;
-  unitsPerScan: number;
-}
-
-export interface CatalogResponse {
-  items: {
-    productId: string;
-    name: string;
-    pack: string | null;
-    price: number | null;
-    barcodes: { code: string; unitsPerScan: number }[];
-  }[];
-  /** Whether the store's admins want reports of codes it does not have (decided 2026-12-12). */
-  reportUnknown?: boolean;
-}
-
-export type ScanCatalog = Map<string, CatalogItem>;
-
-/** Every barcode under its item key, so 711844120013 and 0711844120013 find the same item. */
-export function indexCatalog(res: CatalogResponse): ScanCatalog {
-  const out: ScanCatalog = new Map();
-  for (const i of res.items) {
-    for (const b of i.barcodes) {
-      out.set(itemKey(b.code), {
-        productId: i.productId,
-        name: i.name,
-        pack: i.pack,
-        price: i.price,
-        unitsPerScan: b.unitsPerScan,
-      });
-    }
-  }
-  return out;
-}
-
-/** What the phone knows of a scanned code; null when it does not know it (ask the server). */
-export function matchCode(catalog: ScanCatalog | null, code: string): CatalogItem | null {
-  return catalog?.get(itemKey(code.trim())) ?? null;
-}
+export * from './scan-index';
 
 /** How often the catalog is read again while the Scan tab is open. */
 export const CATALOG_REFRESH_MS = 5 * 60_000;
@@ -98,17 +50,4 @@ export function useScanCatalog(storeId: string, guest = false): ScanCatalog | nu
     };
   }, [storeId, guest]);
   return catalog;
-}
-
-/**
- * Decided 2026-12-19: whether the store has a scanned code, for the camera to hold an unknown one
- * a moment (a misread). Undefined when the phone cannot tell: no catalog yet, a weighed item's
- * price label (in-store codes start with 2) or anything that is not a shop barcode (a QR code).
- */
-export function knownCode(catalog: ScanCatalog | null, code: string): boolean | undefined {
-  if (!catalog || !catalog.size) return undefined;
-  if (matchCode(catalog, code)) return true;
-  const c = code.trim();
-  if (!/^\d{8,14}$/.test(c) || /^0*2\d{11,12}$/.test(c)) return undefined;
-  return false;
 }
