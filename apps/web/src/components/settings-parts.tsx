@@ -1,6 +1,7 @@
 'use client';
 
 import { confirmAction } from './confirm';
+import { StoreAppLink } from './store-app-link';
 import { MoreMenu } from './menu';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useRef, useState } from 'react';
@@ -17,7 +18,7 @@ import {
   put,
   type Schemas,
 } from '../lib/api';
-import { opensInStoreApp, orgTypeLabel, storeAppLink, useSession } from '../lib/session';
+import { opensInStoreApp, orgTypeLabel, useSession } from '../lib/session';
 import { refreshApi, useApi } from '../lib/use-api';
 import { LanguagePicker, t } from '../lib/i18n';
 import { Flash } from './toaster';
@@ -125,9 +126,9 @@ export function Organizations() {
             )}
           </span>
           <span className="row wrap">
-            <a className="btn" href={storeAppLink(created.id)}>
+            <StoreAppLink className="btn" orgId={created.id}>
               {t('Open in the store app')}
-            </a>
+            </StoreAppLink>
           </span>
         </div>
       ) : null}
@@ -142,9 +143,9 @@ export function Organizations() {
               </span>
             </span>
             {opensInStoreApp(m.organization.type, s.me?.memberships) ? (
-              <a className="btn ghost" href={storeAppLink(m.organization.id)}>
+              <StoreAppLink className="btn ghost" orgId={m.organization.id}>
                 {t('Open in the store app')}
-              </a>
+              </StoreAppLink>
             ) : here ? (
               <span className="pill ok">{t('Open now')}</span>
             ) : (

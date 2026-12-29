@@ -73,6 +73,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a one-time code from the other app
+         * @description Decided 2026-12-29 (issue 140). The store app and the Bakery app keep separate sign-ins. When a person opens one from the other, the page carries a code made by POST /me/session-handoff (after the # of the address, so no server log keeps it) and the app that opens exchanges it here for its own session. A code works once and for 60 seconds; an unknown, used or old one, or one made before the person signed out everywhere or set a new password, is a 401 and the usual sign-in form shows. Rate-limited like sign-in; audited as `auth.handoff_sign_in`.
+         */
+        post: operations["redeemSessionHandoff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password-reset": {
         parameters: {
             query?: never;
@@ -210,6 +230,26 @@ export interface paths {
         post: operations["setAvatar"];
         /** Remove your profile picture */
         delete: operations["removeAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/session-handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a one-time code that opens the other app signed in
+         * @description Decided 2026-12-29 (issue 140). For a person who runs a store and a bakery: the app they are signed in to makes a code, and the other app exchanges it with POST /auth/handoff. It works once and for 60 seconds, and a new one replaces the last. Only a person's own session makes one: an API key or the AI bot is refused (403). Only its hash is stored.
+         */
+        post: operations["createSessionHandoff"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12970,6 +13010,35 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    redeemSessionHandoff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResult"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
     requestPasswordReset: {
         parameters: {
             query?: never;
@@ -13213,6 +13282,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    createSessionHandoff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The code. Shown once. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        /** Format: date-time */
+                        expiresAt: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     setLastOrganization: {
