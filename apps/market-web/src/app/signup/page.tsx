@@ -4,8 +4,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { FieldError, ErrorNote } from '../../components/ui';
 import { post, sessionCall } from '../../lib/api';
-import { BAKERY_APP_URL } from '../../lib/links';
-import { useSession } from '../../lib/session';
+import { openOtherApp } from '../../lib/handoff';
+import { bakeryAppLink, useSession } from '../../lib/session';
 import { isJoinPath, nextQuery, safeNext } from '../../lib/next-page';
 import { useAction } from '../../lib/use-load';
 import { SiteBrand } from '../../components/top-bar';
@@ -90,7 +90,7 @@ function SignUp() {
       );
       if (kind === 'provider') {
         // Bakeries run in the Bakery app until the two apps merge.
-        window.location.href = `${BAKERY_APP_URL}/app?org=${created.organization.id}`;
+        await openOtherApp(bakeryAppLink(created.organization.id));
         return;
       }
       chooseOrg(created.organization.id);

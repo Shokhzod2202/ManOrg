@@ -3,6 +3,8 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { Public } from '../common/request-context';
 import { ZodBody } from '../common/zod';
 import {
+  type HandoffInput,
+  handoffSchema,
   type LoginInput,
   loginSchema,
   type PasswordResetConfirmInput,
@@ -17,6 +19,7 @@ import {
   telegramSignInSchema,
 } from './auth.schemas';
 import { AuthService } from './auth.service';
+import { HandoffService } from './handoff.service';
 import { PasswordResetService } from './password-reset.service';
 import { TelegramSignInService } from './telegram-signin.service';
 
@@ -34,6 +37,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly resets: PasswordResetService,
     private readonly telegram: TelegramSignInService,
+    private readonly handoffs: HandoffService,
   ) {}
 
   /**
@@ -77,6 +81,16 @@ export class AuthController {
   @HttpCode(200)
   telegramSignIn(@ZodBody(telegramSignInSchema) body: TelegramSignInInput) {
     return this.telegram.signIn(body);
+  }
+
+  /**
+   * Decided 2026-12-29 (issue 140): sign-in with the one-time code the other app made
+   * (POST /me/session-handoff). Rate-limited like sign-in.
+   */
+  @Post('handoff')
+  @HttpCode(200)
+  handoff(@ZodBody(handoffSchema) body: HandoffInput) {
+    return this.handoffs.redeem(body.code);
   }
 
   /** Sign-out: revokes the refresh token's session. Always 204, so it reveals nothing. */
