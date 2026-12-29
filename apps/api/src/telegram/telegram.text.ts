@@ -190,6 +190,39 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
   ],
   'ingredient.due': (p) => ['Order today: <b>{name}</b>', { name: p.name }],
   'order.placed': () => ['A store placed an order.'],
+  'supplier.access_offered': (p) => [
+    '<b>{name}</b> asks you to look after its list of your products. Open it to accept.',
+    { name: p.storeName },
+  ],
+  'supplier.access_decided': (p) => [
+    p.accepted
+      ? '<b>{name}</b> now looks after its list in your Suppliers.'
+      : '<b>{name}</b> did not take over its list. You manage it as before.',
+    { name: p.supplierName },
+  ],
+  'supplier.access_ended': (p) => [
+    p.storeName
+      ? '<b>{name}</b> took back its list. You no longer see it.'
+      : '<b>{name}</b> no longer looks after its list. You manage it again; nothing was removed.',
+    { name: p.storeName || p.supplierName },
+  ],
+  'supplier.price_changed': (p) => [
+    '<b>{name}</b> changed a price: {item}, {from} → <b>{to}</b> won.',
+    {
+      name: p.supplierName,
+      item: p.item,
+      from: p.from === null ? '-' : won(p.from),
+      to: p.to === null ? '-' : won(p.to),
+    },
+  ],
+  'order.shared': (p) => [
+    p.what === 'cancelled'
+      ? '<b>{store}</b> cancelled order #{number}.'
+      : p.what === 'changed'
+        ? '<b>{store}</b> changed order #{number}, pickup {date}.'
+        : '<b>{store}</b> placed order #{number}, pickup {date}.',
+    { store: p.storeName, number: p.number, date: p.pickupOn },
+  ],
   'supplier.disconnected': (p) => [
     'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.',
     { name: p.storeName },

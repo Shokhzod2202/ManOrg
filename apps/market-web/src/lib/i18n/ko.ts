@@ -224,6 +224,77 @@ export const ko: Record<string, string> = {
   'Our reminder to order from a supplier': '공급업체 주문 알림',
   'Our reminder to pay a supplier': '공급업체 결제 알림',
   'A supplier’s tax invoice is missing': '공급업체 세금계산서가 없음',
+  'Let the supplier look after this page': '공급업체가 이 페이지를 관리하게 하기',
+  'Take the access back from {name}? The page stays as it is.':
+    '{name}의 접근 권한을 회수할까요? 페이지는 그대로 남습니다.',
+  'Now looked after by {name}. Everything you had is still here.':
+    '이제 {name}이(가) 관리합니다. 있던 내용은 모두 그대로입니다.',
+  'Waiting for {name} to accept. You keep ordering as before.':
+    '{name}의 수락을 기다리는 중입니다. 주문은 지금처럼 하면 됩니다.',
+  'Take the access back': '접근 권한 회수',
+  'You moved to {name} before. Bring this page back with everything it had, and let them look after it.':
+    '전에 {name}(으)로 옮겼습니다. 이 페이지를 모든 내용과 함께 되돌리고 그 업체가 관리하게 하세요.',
+  'Bring it back and give {name} access': '되돌리고 {name}에 접근 권한 주기',
+  'If this supplier uses Haydar, they can keep the items and prices right for you. Nothing is moved or removed.':
+    '이 공급업체가 Haydar를 쓰면 상품과 가격을 직접 맞춰 줄 수 있습니다. 옮기거나 지우는 것은 없습니다.',
+  'Give the supplier access': '공급업체에 접근 권한 주기',
+  'What {name} gets': '{name}이(가) 받는 권한',
+  'They see and change the items, their names and prices.':
+    '상품과 이름, 가격을 보고 바꿀 수 있습니다.',
+  'They see your past orders, and get new ones in their Haydar app.':
+    '지난 주문을 보고, 새 주문은 Haydar 앱으로 받습니다.',
+  'A new price counts at once. You are told the old and the new one.':
+    '새 가격은 바로 적용되고, 이전 가격과 새 가격을 알려 드립니다.',
+  'They never see your note, files, payments or tax invoices.':
+    '메모, 파일, 결제, 세금계산서는 볼 수 없습니다.',
+  'You can take the access back at any time.': '접근 권한은 언제든지 회수할 수 있습니다.',
+  'Give {name} access': '{name}에 접근 권한 주기',
+  'Pick another account': '다른 계정 고르기',
+  'Find the Haydar account of {name}': '{name}의 Haydar 계정 찾기',
+  'No account found. Ask them to list themselves in Find suppliers, or connect first.':
+    '계정을 찾지 못했습니다. 공급업체 찾기에 공개해 달라고 하거나 먼저 연결하세요.',
+  'Looked after by {name}': '{name}이(가) 관리',
+  'Lists you look after': '관리하는 목록',
+  Answer: '답하기',
+  'Stop looking after this list? The store keeps it as it is.':
+    '이 목록 관리를 그만할까요? 매장에는 그대로 남습니다.',
+  'Its list of your products': '귀사 상품의 매장 목록',
+  '{name} asks you to look after this list': '{name}이(가) 이 목록 관리를 요청합니다',
+  'You keep the names and prices of your products right.': '상품 이름과 가격을 직접 맞춰 둡니다.',
+  'New orders come to your Haydar app.': '새 주문이 Haydar 앱으로 옵니다.',
+  'The store is told when you change a price.': '가격을 바꾸면 매장에 알려 줍니다.',
+  'You can stop at any time. The store keeps the list.':
+    '언제든 그만둘 수 있고, 목록은 매장에 남습니다.',
+  'Start looking after it': '관리 시작',
+  'Stop looking after this list': '이 목록 관리 그만하기',
+  'No items on this list yet.': '이 목록에 아직 상품이 없습니다.',
+  'Not sold': '판매 안 함',
+  'Price per box': '상자당 가격',
+  'Price per piece': '개당 가격',
+  'Your name for it': '귀사에서 쓰는 이름',
+  'Sell it again': '다시 판매',
+  'I no longer sell this': '더 이상 판매하지 않음',
+  '{storeName} asks you to look after its list of your products.':
+    '{storeName}이(가) 귀사 상품 목록의 관리를 요청합니다.',
+  '{supplierName} now looks after its list in your Suppliers.':
+    '이제 {supplierName}이(가) 공급업체의 자기 목록을 관리합니다.',
+  '{supplierName} did not take over its list. You manage it as before.':
+    '{supplierName}이(가) 목록 관리를 맡지 않았습니다. 지금처럼 직접 관리합니다.',
+  '{storeName} took back its list. You no longer see it.':
+    '{storeName}이(가) 목록을 회수했습니다. 더 이상 보이지 않습니다.',
+  '{supplierName} no longer looks after its list. You manage it again.':
+    '{supplierName}이(가) 목록 관리를 그만두었습니다. 다시 직접 관리합니다.',
+  '{supplierName} changed a price: {item}, {from} → {to}.':
+    '{supplierName}이(가) 가격을 바꿨습니다: {item}, {from} → {to}.',
+  '{storeName} placed order #{number}.': '{storeName}이(가) 주문 #{number}을(를) 넣었습니다.',
+  '{storeName} changed order #{number}.': '{storeName}이(가) 주문 #{number}을(를) 바꿨습니다.',
+  '{storeName} cancelled order #{number}.': '{storeName}이(가) 주문 #{number}을(를) 취소했습니다.',
+  'A store asks you to look after its list': '매장이 목록 관리를 요청함',
+  'A supplier accepted or declined our list': '공급업체가 목록 관리를 수락하거나 거절함',
+  'A shared list ended': '공유 목록이 끝남',
+  'A supplier changed a price on our list': '공급업체가 목록의 가격을 바꿈',
+  'An order on a list you look after': '관리하는 목록의 주문',
+  'No orders yet.': '아직 주문이 없습니다.',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
@@ -1397,13 +1468,9 @@ export const ko: Record<string, string> = {
   'Your changes go on this invoice now. {name} is not asked.':
     '변경 내용이 이 인보이스에 바로 반영됩니다. {name}에 요청하지 않습니다.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
-  'Connect with them under suppliers first.': '먼저 공급업체 메뉴에서 연결하세요.',
-  'Joined Haydar Store?': 'Haydar Store에 가입했나요?',
-  'Move over': '옮기기',
   'Now on Haydar Store as {name}.': '이제 Haydar Store에서 {name}(으)로 거래합니다.',
   'On Haydar Store': 'Haydar Store 가입',
   'Order from them': '주문하기',
-  'Their Haydar Store account': 'Haydar Store 계정 선택',
   'Undo move': '옮기기 취소',
   'Note to them (optional)': '상대방에게 메모 (선택)',
   'Nothing added yet': '아직 담은 상품 없음',

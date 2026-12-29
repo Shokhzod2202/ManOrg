@@ -243,6 +243,46 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: MARKET,
   },
   // People
+  // Decided 2026-12-29 (owner, issue 167): a store offers access to its list.
+  {
+    type: 'supplier.access_offered',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor'],
+  },
+  // Decided 2026-12-29 (owner, issue 167): the supplier accepted or declined.
+  {
+    type: 'supplier.access_decided',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  // Decided 2026-12-29 (owner, issue 167): either side ended it.
+  {
+    type: 'supplier.access_ended',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor', 'contractor'],
+  },
+  // Decided 2026-12-29 (owner, issue 167): the supplier changed a price.
+  {
+    type: 'supplier.price_changed',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  // Decided 2026-12-29 (owner, issue 167): an order on a shared list.
+  {
+    type: 'order.shared',
+    group: 'orders',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor'],
+  },
   // Decided 2026-12-22 (owner): a store disconnected this supplier.
   {
     type: 'supplier.disconnected',

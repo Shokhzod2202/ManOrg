@@ -28,6 +28,11 @@ export const TEXT: Record<string, string> = {
   'application.rejected': mark('Your application was not approved.'),
   'organization.deleted': mark('An organization you belong to was deleted by its owner.'),
   'order.placed': mark('A store placed an order.'),
+  'supplier.access_offered': mark('{storeName} asks you to look after its list of your products.'),
+  'supplier.access_decided': mark('{supplierName} now looks after its list in your Suppliers.'),
+  'supplier.access_ended': mark('{storeName} took back its list. You no longer see it.'),
+  'supplier.price_changed': mark('{supplierName} changed a price: {item}, {from} → {to}.'),
+  'order.shared': mark('{storeName} placed order #{number}.'),
   'supplier.disconnected': mark('A store disconnected from you: {storeName}.'),
   'order.edited': mark('An order was changed.'),
   'order.change_requested': mark('A store asked to change an order.'),
@@ -120,6 +125,22 @@ export function textOf(n: Notice, member: boolean): string {
       paid: typeof n.payload.paid === 'number' ? won(n.payload.paid) : '',
     });
   }
+  // Decided 2026-12-29 (owner, issue 167): a list shared with the real supplier.
+  if (n.type === 'supplier.access_decided' && !n.payload.accepted)
+    return t('{supplierName} did not take over its list. You manage it as before.', {
+      supplierName: String(n.payload.supplierName ?? ''),
+    });
+  if (n.type === 'supplier.access_ended' && n.payload.supplierName)
+    return t('{supplierName} no longer looks after its list. You manage it again.', {
+      supplierName: String(n.payload.supplierName),
+    });
+  if (n.type === 'order.shared' && n.payload.what !== 'placed')
+    return t(
+      n.payload.what === 'cancelled'
+        ? mark('{storeName} cancelled order #{number}.')
+        : mark('{storeName} changed order #{number}.'),
+      { storeName: String(n.payload.storeName ?? ''), number: Number(n.payload.number) },
+    );
   return t(TEXT[n.type] ?? n.type, {
     partnerName: String(n.payload.partnerName ?? ''),
     clientName: String(n.payload.clientName ?? ''),
@@ -128,6 +149,9 @@ export function textOf(n: Notice, member: boolean): string {
     item: String(n.payload.item ?? ''),
     supplier: String(n.payload.supplier ?? ''),
     supplierName: String(n.payload.supplierName ?? ''),
+    number: typeof n.payload.number === 'number' ? n.payload.number : '',
+    from: typeof n.payload.from === 'number' ? won(n.payload.from) : '-',
+    to: typeof n.payload.to === 'number' ? won(n.payload.to) : '-',
     due: typeof n.payload.due === 'number' ? won(n.payload.due) : '',
     month: String(n.payload.month ?? ''),
     near: typeof n.payload.near === 'number' ? n.payload.near : '',
@@ -196,6 +220,16 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
       ? `/app/suppliers/own/${id}/order?tab=finance`
       : `/app/distributors/${id}?tab=finance`;
   }
+  // Decided 2026-12-29 (owner, issue 167): each side opens its own view of the shared list.
+  if (n.type.startsWith('supplier.access_') || n.type === 'order.shared') {
+    if (typeof n.payload.customSupplierId === 'string')
+      return `/app/suppliers/own/${n.payload.customSupplierId}`;
+    return n.type === 'supplier.access_ended'
+      ? '/app/customers'
+      : `/app/customers/shared/${String(n.payload.accessId ?? '')}`;
+  }
+  if (n.type === 'supplier.price_changed')
+    return `/app/suppliers/own/${String(n.payload.customSupplierId ?? '')}/order`;
   // Decided 2026-12-10 (owner): a seller's order notice opens that order's processing page.
   if (seller && area === 'order' && typeof n.payload.orderId === 'string') {
     return `/app/orders/${n.payload.orderId}`;

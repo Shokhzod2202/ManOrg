@@ -226,6 +226,7 @@ describe('store manager (decided 2026-12-26)', () => {
     'market.customSuppliers.money',
     'market.taxInvoices.manage',
     'market.supplierReminders.manage',
+    'market.supplierAccess.give',
     'settlement.view',
     'prices.manage',
     'checkout.manage',

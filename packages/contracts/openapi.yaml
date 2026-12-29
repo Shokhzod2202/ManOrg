@@ -10863,6 +10863,260 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/access:
+    get:
+      operationId: getSupplierAccess
+      summary: Who looks after this Manual supplier's page
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). `access` is null when nobody has access.
+        Managers read it too.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierAccessState' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: offerSupplierAccess
+      summary: Give the real supplier access (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Offers a distributor access to the page of
+        this Manual supplier: one the store is connected with, one listed in the directory,
+        or the account it was moved to before. Anything else is 404. Nothing moves, nothing
+        is archived; a supplier moved over the old way comes back with everything it had.
+        One account at a time (409 ACCESS_OPEN). Audited; the distributor is told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organizationId]
+              properties:
+                organizationId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Offered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierAccessState' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/custom-suppliers/{id}/access/end:
+    post:
+      operationId: endSupplierAccess
+      summary: Take the access back (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Any time, offered or active. The page stays
+        with the store as it is that day. Audited; the distributor is told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierAccessState' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists:
+    get:
+      operationId: listSharedLists
+      summary: Lists stores shared with this distributor
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The Manual supplier pages this distributor
+        was offered or looks after; offers come first. Read from the access rows of this
+        distributor only.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: distributor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/SharedList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/shared-lists/{id}:
+    get:
+      operationId: getSharedList
+      summary: One shared list with its items and orders
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Items with prices and the latest 100 orders.
+        The store's private note, files, business details, payments, what it owes, tax
+        invoices and reminders are never sent. 404 for any other distributor and after the
+        access ended.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: distributor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SharedListDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/shared-lists/{id}/decide:
+    post:
+      operationId: decideSharedList
+      summary: Accept or decline a list a store offered
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Answered once (409 ALREADY_DECIDED).
+        Accepting changes nothing on the page itself. Audited in the store; its admins and
+        Managers are told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [accept]
+              properties:
+                accept: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [active, declined] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/end:
+    post:
+      operationId: endSharedList
+      summary: Stop looking after a list
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The store keeps the page as it is that day
+        and manages it again. 409 NOT_ACTIVE before the offer was accepted. Audited in the
+        store; it is told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [ended] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/items/{itemId}:
+    patch:
+      operationId: updateSharedListItem
+      summary: Change an item of a list this distributor looks after
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Name, box or piece, prices, and whether it is
+        still sold (`archived`). The category, photo and star stay the store's. A new price
+        counts at once and the store is told the old and the new one; placed orders keep
+        their price. Audited in the store with the supplier's name.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                supplierName: { type: string, minLength: 1, maxLength: 200, nullable: true }
+                unit: { type: string, enum: [box, piece] }
+                unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
+                price: { type: integer, minimum: 0, maximum: 100000000, nullable: true }
+                piecePrice: { type: integer, minimum: 0, maximum: 100000000, nullable: true }
+                alsoByPiece: { type: boolean }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, price, version]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  price: { type: integer, nullable: true }
+                  version: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /market/supplier-reminders/{kind}/{supplierId}:
     get:
       operationId: getSupplierReminders
@@ -11540,7 +11794,8 @@ paths:
         (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and
         points at the real account; its open orders stay, so the store can still take them into
         stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived
-        false) undoes the merge. Audited.
+        false) undoes the merge. Audited. Since 2026-12-29 no screen uses it: the store gives the
+        real account access instead (POST .../access), and nothing is archived.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -21222,6 +21477,100 @@ components:
       properties:
         on: { type: boolean }
         day: { type: integer, minimum: 1, maximum: 31 }
+    SupplierAccessState:
+      type: object
+      required: [access]
+      properties:
+        access:
+          type: object
+          nullable: true
+          required: [id, status, organization, offeredAt, acceptedAt]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [offered, active] }
+            organization:
+              type: object
+              required: [id, name]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+            offeredAt: { type: string, format: date-time }
+            acceptedAt: { type: string, format: date-time, nullable: true }
+
+    SharedList:
+      type: object
+      required: [id, status, store, supplierName, archived, itemCount, openOrders, offeredAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [offered, active] }
+        store:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        supplierName: { type: string, description: What the store calls this supplier. }
+        archived: { type: boolean }
+        itemCount: { type: integer }
+        openOrders: { type: integer }
+        offeredAt: { type: string, format: date-time }
+
+    SharedListDetail:
+      allOf:
+        - $ref: '#/components/schemas/SharedList'
+        - type: object
+          required: [items, orders]
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                required:
+                  - id
+                  - name
+                  - barcode
+                  - imageUrl
+                  - thumbnailUrl
+                  - unit
+                  - unitsPerBox
+                  - price
+                  - piecePrice
+                  - pricePerPiece
+                  - alsoByPiece
+                  - archived
+                  - version
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  barcode: { type: string, nullable: true }
+                  imageUrl: { type: string, nullable: true }
+                  thumbnailUrl: { type: string, nullable: true }
+                  unit: { type: string, enum: [box, piece] }
+                  unitsPerBox: { type: integer }
+                  price: { type: integer, nullable: true }
+                  piecePrice: { type: integer, nullable: true }
+                  pricePerPiece: { type: integer, nullable: true }
+                  alsoByPiece: { type: boolean }
+                  archived: { type: boolean }
+                  version: { type: integer }
+            orders:
+              type: array
+              items:
+                type: object
+                required: [id, number, pickupOn, placedAt, status, lineCount, total, sharePath]
+                properties:
+                  id: { type: string, format: uuid }
+                  number: { type: integer }
+                  pickupOn: { type: string, format: date }
+                  placedAt: { type: string, format: date-time }
+                  status: { type: string, enum: [placed, cancelled, received] }
+                  lineCount: { type: integer }
+                  total: { type: integer }
+                  sharePath:
+                    type: string
+                    nullable: true
+                    description: The order's own page, where the supplier answers it.
+
     SupplierReminders:
       type: object
       required: [supplierKind, supplierId, version, time, order, pay, taxInvoice, usualWeekday]

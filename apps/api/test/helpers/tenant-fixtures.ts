@@ -571,6 +571,14 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         createdById: admin!.id,
       },
     });
+    await tx.customSupplierAccess.create({
+      data: {
+        ...org,
+        customSupplierId: customSupplier.id,
+        supplierOrgId: org.organizationId,
+        offeredById: admin!.id,
+      },
+    });
     await tx.supplierReminder.create({
       data: { ...org, customSupplierId: customSupplier.id, payOn: true },
     });

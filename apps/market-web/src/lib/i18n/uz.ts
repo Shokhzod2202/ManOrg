@@ -226,6 +226,79 @@ export const uz: Record<string, string> = {
   'Our reminder to order from a supplier': 'Yetkazib beruvchidan buyurtma berish eslatmamiz',
   'Our reminder to pay a supplier': 'Yetkazib beruvchiga to‘lash eslatmamiz',
   'A supplier’s tax invoice is missing': 'Yetkazib beruvchining soliq hisob-fakturasi yo‘q',
+  'Let the supplier look after this page': 'Bu sahifani yetkazib beruvchi yuritsin',
+  'Take the access back from {name}? The page stays as it is.':
+    '{name}dan ruxsatni qaytarib olasizmi? Sahifa shu holicha qoladi.',
+  'Now looked after by {name}. Everything you had is still here.':
+    'Endi {name} yuritadi. Bor narsalaringizning hammasi joyida.',
+  'Waiting for {name} to accept. You keep ordering as before.':
+    '{name} qabul qilishini kutyapmiz. Buyurtmani avvalgidek berasiz.',
+  'Take the access back': 'Ruxsatni qaytarib olish',
+  'You moved to {name} before. Bring this page back with everything it had, and let them look after it.':
+    'Avval {name}ga o‘tgansiz. Bu sahifani hamma narsasi bilan qaytaring, uni ular yuritsin.',
+  'Bring it back and give {name} access': 'Qaytarish va {name}ga ruxsat berish',
+  'If this supplier uses Haydar, they can keep the items and prices right for you. Nothing is moved or removed.':
+    'Bu yetkazib beruvchi Haydar ishlatsa, mahsulot va narxlarni o‘zi to‘g‘rilab turadi. Hech narsa ko‘chirilmaydi va o‘chirilmaydi.',
+  'Give the supplier access': 'Yetkazib beruvchiga ruxsat berish',
+  'What {name} gets': '{name} nimalarni oladi',
+  'They see and change the items, their names and prices.':
+    'Mahsulotlarni, nomlari va narxlarini ko‘radi va o‘zgartiradi.',
+  'They see your past orders, and get new ones in their Haydar app.':
+    'Oldingi buyurtmalaringizni ko‘radi, yangilarini Haydar ilovasida oladi.',
+  'A new price counts at once. You are told the old and the new one.':
+    'Yangi narx darrov kuchga kiradi. Sizga eski va yangi narx aytiladi.',
+  'They never see your note, files, payments or tax invoices.':
+    'Eslatmangiz, fayllar, to‘lovlar va soliq hisob-fakturalarini ko‘rmaydi.',
+  'You can take the access back at any time.': 'Ruxsatni istalgan payt qaytarib olasiz.',
+  'Give {name} access': '{name}ga ruxsat berish',
+  'Pick another account': 'Boshqa hisobni tanlash',
+  'Find the Haydar account of {name}': '{name}ning Haydar hisobini toping',
+  'No account found. Ask them to list themselves in Find suppliers, or connect first.':
+    'Hisob topilmadi. Ulardan o‘zini ro‘yxatga qo‘yishni so‘rang yoki avval ulaning.',
+  'Looked after by {name}': '{name} yuritadi',
+  'Lists you look after': 'Siz yuritadigan ro‘yxatlar',
+  Answer: 'Javob berish',
+  'Stop looking after this list? The store keeps it as it is.':
+    'Bu ro‘yxatni yuritishni to‘xtatasizmi? U do‘konda shu holicha qoladi.',
+  'Its list of your products': 'Mahsulotlaringizning do‘kondagi ro‘yxati',
+  '{name} asks you to look after this list': '{name} bu ro‘yxatni yuritishingizni so‘rayapti',
+  'You keep the names and prices of your products right.':
+    'Mahsulotlaringiz nomi va narxini o‘zingiz to‘g‘rilab turasiz.',
+  'New orders come to your Haydar app.': 'Yangi buyurtmalar Haydar ilovangizga keladi.',
+  'The store is told when you change a price.': 'Narxni o‘zgartirsangiz, do‘konga xabar beriladi.',
+  'You can stop at any time. The store keeps the list.':
+    'Istalgan payt to‘xtatasiz. Ro‘yxat do‘konda qoladi.',
+  'Start looking after it': 'Yuritishni boshlash',
+  'Stop looking after this list': 'Bu ro‘yxatni yuritishni to‘xtatish',
+  'No items on this list yet.': 'Bu ro‘yxatda hali mahsulot yo‘q.',
+  'Not sold': 'Sotilmaydi',
+  'Price per box': 'Quti narxi',
+  'Price per piece': 'Dona narxi',
+  'Your name for it': 'Sizdagi nomi',
+  'Sell it again': 'Yana sotish',
+  'I no longer sell this': 'Buni endi sotmayman',
+  '{storeName} asks you to look after its list of your products.':
+    '{storeName} mahsulotlaringiz ro‘yxatini yuritishingizni so‘rayapti.',
+  '{supplierName} now looks after its list in your Suppliers.':
+    '{supplierName} endi o‘z ro‘yxatini yuritadi.',
+  '{supplierName} did not take over its list. You manage it as before.':
+    '{supplierName} ro‘yxatini olmadi. Uni avvalgidek o‘zingiz yuritasiz.',
+  '{storeName} took back its list. You no longer see it.':
+    '{storeName} ro‘yxatini qaytarib oldi. U sizga endi ko‘rinmaydi.',
+  '{supplierName} no longer looks after its list. You manage it again.':
+    '{supplierName} endi ro‘yxatini yuritmaydi. Uni yana o‘zingiz yuritasiz.',
+  '{supplierName} changed a price: {item}, {from} → {to}.':
+    '{supplierName} narxni o‘zgartirdi: {item}, {from} → {to}.',
+  '{storeName} placed order #{number}.': '{storeName} #{number} buyurtmani berdi.',
+  '{storeName} changed order #{number}.': '{storeName} #{number} buyurtmani o‘zgartirdi.',
+  '{storeName} cancelled order #{number}.': '{storeName} #{number} buyurtmani bekor qildi.',
+  'A store asks you to look after its list': 'Do‘kon ro‘yxatini yuritishni so‘radi',
+  'A supplier accepted or declined our list':
+    'Yetkazib beruvchi ro‘yxatni qabul qildi yoki rad etdi',
+  'A shared list ended': 'Umumiy ro‘yxat tugadi',
+  'A supplier changed a price on our list': 'Yetkazib beruvchi ro‘yxatimizda narxni o‘zgartirdi',
+  'An order on a list you look after': 'Siz yuritadigan ro‘yxatdagi buyurtma',
+  'No orders yet.': 'Hali buyurtma yo‘q.',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
@@ -1419,14 +1492,9 @@ export const uz: Record<string, string> = {
   'Your changes go on this invoice now. {name} is not asked.':
     'O‘zgarishlar hisob-fakturaga darhol yoziladi. {name}dan so‘ralmaydi.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
-  'Connect with them under suppliers first.':
-    'Avval yetkazib beruvchilar bo‘limida ular bilan bog‘laning.',
-  'Joined Haydar Store?': 'Haydar Store’ga qo‘shildimi?',
-  'Move over': 'O‘tkazish',
   'Now on Haydar Store as {name}.': 'Endi Haydar Store’da {name} sifatida.',
   'On Haydar Store': 'Haydar Store’da',
   'Order from them': 'Ulardan buyurtma berish',
-  'Their Haydar Store account': 'Ularning Haydar Store hisobi',
   'Undo move': 'O‘tkazishni bekor qilish',
   'Note to them (optional)': 'Ularga izoh (ixtiyoriy)',
   'Nothing added yet': 'Hali hech narsa qo‘shilmagan',

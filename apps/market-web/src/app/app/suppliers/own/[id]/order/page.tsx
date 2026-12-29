@@ -12,6 +12,7 @@ import {
   type SupplierTab,
   SupplierTabs,
 } from '../../../../../../components/supplier-page';
+import { type SupplierAccessState } from '../../../../../../components/supplier-access';
 import { OwnSupplierDocs } from '../../../../../../components/own-supplier-docs';
 import { OwnSupplierMoney } from '../../../../../../components/own-supplier-money';
 import { OwnSupplierOrders } from '../../../../../../components/own-supplier-orders';
@@ -146,6 +147,12 @@ function OrderForm() {
       })),
     [id],
   );
+  // Decided 2026-12-29 (owner, issue 167): the real supplier, when it looks after this list.
+  const access = useLoad(
+    () => get<SupplierAccessState>(`/market/custom-suppliers/${id}/access`),
+    [id],
+  ).data?.access;
+  const keeper = access?.status === 'active' ? access.organization.name : null;
   const act = useAction();
   const [qty, setQty] = useState<Record<string, number>>({});
   /** Decided 2026-12-29 (issue 163): box or piece, for each item sold both ways, once chosen. */
@@ -439,7 +446,13 @@ function OrderForm() {
             name={supplier.data?.name ?? t('Manual supplier')}
             sub={
               supplier.data
-                ? `${t('Manual')} · ${t('{n} items', { n: items.length })}`
+                ? [
+                    t('Manual'),
+                    t('{n} items', { n: items.length }),
+                    keeper ? t('Looked after by {name}', { name: keeper }) : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
                 : t('Manual')
             }
             settingsHref={`/app/suppliers/own/${id}`}

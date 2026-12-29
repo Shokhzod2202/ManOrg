@@ -24,6 +24,8 @@ import { SupplierLinksController } from './supplier-links.controller';
 import { SupplierLinksService } from './supplier-links.service';
 import { CustomSupplierDocsController } from './custom-supplier-docs.controller';
 import { CustomSupplierDocsService } from './custom-supplier-docs.service';
+import { SharedListsController, SupplierAccessController } from './supplier-access.controller';
+import { SupplierAccessService } from './supplier-access.service';
 import { SupplierRemindersController } from './supplier-reminders.controller';
 import { SupplierRemindersService } from './supplier-reminders.service';
 import { TaxInvoicesController } from './tax-invoices.controller';
@@ -58,6 +60,8 @@ import { GeocodeService } from '../organizations/geocode';
     CustomSuppliersController,
     TaxInvoicesController,
     SupplierRemindersController,
+    SupplierAccessController,
+    SharedListsController,
     CustomSupplierDocsController,
     SupplierLinksController,
     CustomSupplierOrdersController,
@@ -80,6 +84,7 @@ import { GeocodeService } from '../organizations/geocode';
     CustomSupplierMoneyService,
     TaxInvoicesService,
     SupplierRemindersService,
+    SupplierAccessService,
     CustomSupplierDocsService,
     PublicSuppliersService,
     SupplierLinksService,

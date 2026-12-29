@@ -49,6 +49,24 @@ const KO: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '내 작업 <b>{title}</b>에 {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b>에 댓글: {text}',
   'A store placed an order.': '매장이 주문했습니다.',
+  '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
+    '<b>{name}</b>이(가) 귀사 상품 목록의 관리를 요청합니다. 열어서 수락하세요.',
+  '<b>{name}</b> now looks after its list in your Suppliers.':
+    '이제 <b>{name}</b>이(가) 공급업체의 자기 목록을 관리합니다.',
+  '<b>{name}</b> did not take over its list. You manage it as before.':
+    '<b>{name}</b>이(가) 목록 관리를 맡지 않았습니다. 지금처럼 직접 관리합니다.',
+  '<b>{name}</b> took back its list. You no longer see it.':
+    '<b>{name}</b>이(가) 목록을 회수했습니다. 더 이상 보이지 않습니다.',
+  '<b>{name}</b> no longer looks after its list. You manage it again; nothing was removed.':
+    '<b>{name}</b>이(가) 목록 관리를 그만두었습니다. 다시 직접 관리하며, 지워진 것은 없습니다.',
+  '<b>{name}</b> changed a price: {item}, {from} → <b>{to}</b> won.':
+    '<b>{name}</b>이(가) 가격을 바꿨습니다: {item}, {from} → <b>{to}</b>원.',
+  '<b>{store}</b> placed order #{number}, pickup {date}.':
+    '<b>{store}</b>이(가) 주문 #{number}을(를) 넣었습니다. 픽업 {date}.',
+  '<b>{store}</b> changed order #{number}, pickup {date}.':
+    '<b>{store}</b>이(가) 주문 #{number}을(를) 바꿨습니다. 픽업 {date}.',
+  '<b>{store}</b> cancelled order #{number}.':
+    '<b>{store}</b>이(가) 주문 #{number}을(를) 취소했습니다.',
   'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
     '매장이 연결을 해제했습니다: <b>{name}</b>. 이전 주문과 결제는 그대로 남습니다.',
   'Your order was changed by the bakery.': '빵집이 주문을 변경했습니다.',
@@ -322,6 +340,23 @@ const UZ: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': 'Vazifangiz <b>{title}</b> uchun {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b> boʻyicha izoh: {text}',
   'A store placed an order.': 'Doʻkon buyurtma berdi.',
+  '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
+    '<b>{name}</b> mahsulotlaringiz ro‘yxatini yuritishingizni so‘rayapti. Qabul qilish uchun oching.',
+  '<b>{name}</b> now looks after its list in your Suppliers.':
+    '<b>{name}</b> endi o‘z ro‘yxatini yuritadi.',
+  '<b>{name}</b> did not take over its list. You manage it as before.':
+    '<b>{name}</b> ro‘yxatini olmadi. Uni avvalgidek o‘zingiz yuritasiz.',
+  '<b>{name}</b> took back its list. You no longer see it.':
+    '<b>{name}</b> ro‘yxatini qaytarib oldi. U sizga endi ko‘rinmaydi.',
+  '<b>{name}</b> no longer looks after its list. You manage it again; nothing was removed.':
+    '<b>{name}</b> endi ro‘yxatini yuritmaydi. Uni yana o‘zingiz yuritasiz, hech narsa o‘chirilmadi.',
+  '<b>{name}</b> changed a price: {item}, {from} → <b>{to}</b> won.':
+    '<b>{name}</b> narxni o‘zgartirdi: {item}, {from} → <b>{to}</b> von.',
+  '<b>{store}</b> placed order #{number}, pickup {date}.':
+    '<b>{store}</b> #{number} buyurtmani berdi, olib ketish {date}.',
+  '<b>{store}</b> changed order #{number}, pickup {date}.':
+    '<b>{store}</b> #{number} buyurtmani o‘zgartirdi, olib ketish {date}.',
+  '<b>{store}</b> cancelled order #{number}.': '<b>{store}</b> #{number} buyurtmani bekor qildi.',
   'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
     'Doʻkon siz bilan aloqani uzdi: <b>{name}</b>. Eski buyurtmalar va toʻlovlar saqlanadi.',
   'Your order was changed by the bakery.': 'Novvoyxona buyurtmangizni oʻzgartirdi.',
@@ -603,6 +638,23 @@ const RU: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '{emoji} к вашей задаче <b>{title}</b>',
   'Comment on <b>{title}</b>: {text}': 'Комментарий к <b>{title}</b>: {text}',
   'A store placed an order.': 'Магазин сделал заказ.',
+  '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
+    '<b>{name}</b> просит вас вести список ваших товаров. Откройте, чтобы принять.',
+  '<b>{name}</b> now looks after its list in your Suppliers.':
+    '<b>{name}</b> теперь ведёт свой список у вас.',
+  '<b>{name}</b> did not take over its list. You manage it as before.':
+    '<b>{name}</b> не взял список. Вы ведёте его как раньше.',
+  '<b>{name}</b> took back its list. You no longer see it.':
+    '<b>{name}</b> забрал свой список. Вы его больше не видите.',
+  '<b>{name}</b> no longer looks after its list. You manage it again; nothing was removed.':
+    '<b>{name}</b> больше не ведёт свой список. Вы снова ведёте его сами, ничего не удалено.',
+  '<b>{name}</b> changed a price: {item}, {from} → <b>{to}</b> won.':
+    '<b>{name}</b> изменил цену: {item}, {from} → <b>{to}</b> вон.',
+  '<b>{store}</b> placed order #{number}, pickup {date}.':
+    '<b>{store}</b> сделал заказ №{number}, самовывоз {date}.',
+  '<b>{store}</b> changed order #{number}, pickup {date}.':
+    '<b>{store}</b> изменил заказ №{number}, самовывоз {date}.',
+  '<b>{store}</b> cancelled order #{number}.': '<b>{store}</b> отменил заказ №{number}.',
   'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
     'Магазин отключился от вас: <b>{name}</b>. Старые заказы и платежи сохраняются.',
   'Your order was changed by the bakery.': 'Пекарня изменила ваш заказ.',
