@@ -237,7 +237,7 @@ function PastSuppliers({ onAsked }: { onAsked: () => void }) {
                 <b>{p.organization.name}</b>
                 <span className="muted small">
                   {t('Disconnected on {date}', {
-                    date: shortDate(p.disconnectedAt.slice(0, 10)),
+                    date: shortDate(p.disconnectedAt),
                   })}
                 </span>
               </span>
