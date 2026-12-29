@@ -21,37 +21,21 @@ import {
   session,
   sessionCall,
 } from './api';
+import { arrive, openOtherApp } from './handoff';
+import { storeAppLink } from './links';
 import { linkPhoneApp, phoneAppOrg, phoneAppSignedOut } from './native';
+import { opensInStoreApp, pickOrganization } from './pick-org';
+
+export { opensInStoreApp };
 
 type Me = Schemas['Me'];
 
-/**
- * Decided 2026-12-06: a wholesale distributor can be created from Settings here, but it works in
- * the store app (store.haydar.store, apps/market-web), which holds its products, price tiers and
- * stores. The Bakery app lists it and opens it there.
- */
-export const STORE_APP_URL = process.env.NEXT_PUBLIC_STORE_APP_URL ?? 'https://store.haydar.store';
-/**
- * Decided 2026-12-06 (owner): an account that runs a bakery and a store gets the store in the store
- * app, never in this app's old store view. Store-only accounts keep the old view until the store
- * app can confirm bakery deliveries, report a wrong one and add to an order.
- */
-export function opensInStoreApp(
-  type: string,
-  memberships: readonly { status: string; organization: { type: string } }[] | undefined,
-): boolean {
-  if (type === 'distributor') return true;
-  if (type !== 'contractor') return false;
-  return (memberships ?? []).some(
-    (m) => m.status === 'active' && m.organization.type === 'provider',
-  );
-}
 /** The English label of an organization type; pass it through t(). */
 export const orgTypeLabel = (type: string) =>
   type === 'contractor' ? 'Store' : type === 'distributor' ? 'Distributor' : 'Organization';
-/** The store app, opened in the given organization. */
-export const storeAppLink = (orgId: string) =>
-  `${STORE_APP_URL}/app?org=${encodeURIComponent(orgId)}`;
+/** Opens an organization in the store app, signed in as the same person (issue 140). */
+export const openStoreApp = (orgId: string, opts?: { replace?: boolean }) =>
+  openOtherApp(storeAppLink(orgId), opts);
 type Membership = Me['memberships'][number];
 
 const ASKED = 'manorg.askedOrg';
@@ -127,6 +111,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch {
       // Storage blocked: nothing to clean up.
     }
+    // Opened from the store app: signed in as the same person (issue 140).
+    await arrive();
     if (!session.access() && !(await refresh())) {
       setMe(null);
       setReady(true);
@@ -143,29 +129,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         );
       } else if (isLocale(data.locale)) setLocale(data.locale);
       setMe(data);
-      // Decided 2026-12-06 (owner): a link's ?org= first, then the organization opened last in
-      // either app, then the one last used in this browser, then the first bakery.
       // Decided 2026-12-11 (owner): a deleted organization does not open.
       const active = data.memberships.filter(
         (m) => m.status === 'active' && !m.organization.deletedAt,
       );
-      const find = (id: string | null | undefined) =>
-        id ? active.find((m) => m.organization.id === id) : undefined;
       const lastOrg = data.preferences?.lastOrganizationId ?? null;
-      const chosen =
-        find(askedOrg()) ??
-        find(pickedOrg.current) ??
-        find(lastOrg) ??
-        find(session.org()) ??
-        active.find((m) => !opensInStoreApp(m.organization.type, active)) ??
-        active[0];
+      const chosen = pickOrganization(active, {
+        asked: askedOrg(),
+        picked: pickedOrg.current,
+        last: lastOrg,
+        browser: session.org(),
+      });
       clearAskedOrg();
       // Later reloads on this page (after a change, another tab's sign-in) keep this choice.
       pickedOrg.current = chosen?.organization.id ?? null;
       if (chosen && chosen.organization.id !== lastOrg) rememberLastOrg(chosen.organization.id);
       // Distributors (and stores of a bakery's owner) open in the store app.
       if (chosen && opensInStoreApp(chosen.organization.type, active)) {
-        window.location.replace(storeAppLink(chosen.organization.id));
+        // Not ready until that app is open, so no page of this one shows in between.
+        setReady(false);
+        void openStoreApp(chosen.organization.id, { replace: true });
         return;
       }
       setOrgId(chosen?.organization.id ?? null);

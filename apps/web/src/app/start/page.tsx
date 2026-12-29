@@ -5,9 +5,10 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { AuthFrame } from '../../components/auth-frame';
 import { ErrorBox, Field, Loading } from '../../components/ui';
 import { type ApiError, get, post, type Schemas } from '../../lib/api';
-import { opensInStoreApp, storeAppLink, useSession } from '../../lib/session';
+import { opensInStoreApp, useSession } from '../../lib/session';
 import { t } from '../../lib/i18n';
 import { Select } from '../../components/select';
+import { StoreAppLink } from '../../components/store-app-link';
 
 type Org = Schemas['OrganizationSummary'];
 
@@ -87,9 +88,9 @@ export default function StartPage() {
             {active.map((m) =>
               // Decided 2026-12-06: distributors open in the store app.
               opensInStoreApp(m.organization.type, s.me?.memberships) ? (
-                <a key={m.id} className="btn ghost" href={storeAppLink(m.organization.id)}>
+                <StoreAppLink key={m.id} className="btn ghost" orgId={m.organization.id}>
                   {m.organization.name} · {t('Open in the store app')}
-                </a>
+                </StoreAppLink>
               ) : (
                 <button
                   key={m.id}
