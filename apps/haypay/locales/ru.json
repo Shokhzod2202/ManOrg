@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HayPay",
+    "NSCameraUsageDescription": "HayPay считывает камерой штрих-коды товаров и QR-плакаты магазинов. Снимки не делаются.",
+    "NSLocationWhenInUseUsageDescription": "HayPay один раз проверяет, в каком вы магазине, и показывает магазины рядом. Место не сохраняется.",
+    "NSFaceIDUsageDescription": "Открывает HayPay по лицу, если вы включили блокировку."
+  },
+  "android": {
+    "app_name": "HayPay"
+  }
+}
