@@ -15303,6 +15303,9 @@ paths:
         location the store saved, for its pin on the Stores tab map.
         Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a
         client pays by bank transfer (0 = off), so HayPay can show it before Pay.
+        Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now
+        (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so
+        HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE.
       tags:
         - client
       x-tenant-scoped: false
@@ -15321,6 +15324,8 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+                properties:
+                  canScan: { type: boolean }
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -16869,6 +16874,10 @@ paths:
     get:
       operationId: getCheckoutSettings
       summary: Bank account for transfers and approval settings (HC-2)
+      description: >-
+        Decided 2026-12-29 (issue 146): `located` says whether the store has a saved place
+        (Organization management, Workplace location). Without one HayPay can never find a client
+        inside, so Setup warns the admin before the join link is shared.
       tags:
         - checkout
       x-tenant-scoped: true
@@ -16888,6 +16897,8 @@ paths:
                   settings:
                     type: object
                     additionalProperties: true
+                    properties:
+                      located: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
