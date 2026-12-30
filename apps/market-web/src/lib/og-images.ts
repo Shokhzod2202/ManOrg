@@ -4,8 +4,12 @@
  * returned, each with a short timeout.
  */
 
+import type SharpFn from 'sharp';
+
 const TIMEOUT_MS = 1200;
 const MAX_BYTES = 2_000_000;
+/** Twice the largest tile on the card. */
+const CARD_PX = 440;
 
 export type OgMime = 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
 
@@ -38,6 +42,33 @@ function httpUrl(url: string): boolean {
   }
 }
 
+let sharpPromise: Promise<typeof SharpFn | null> | null = null;
+
+/** Loaded on first use: if its native part is missing on a server, WebP pictures are left out. */
+function loadSharp(): Promise<typeof SharpFn | null> {
+  sharpPromise ??= import('sharp').then((m) => m.default).catch(() => null);
+  return sharpPromise;
+}
+
+/**
+ * Issue 69: the card's drawing engine cannot draw WebP and leaves a blank shape instead of failing,
+ * and every logo is stored as WebP. A PNG copy is made for the card only; null if impossible, so
+ * the logo's place shows the initials and a photo is left out.
+ */
+async function webpToPng(bytes: Uint8Array): Promise<Buffer | null> {
+  const sharp = await loadSharp();
+  if (!sharp) return null;
+  try {
+    return await sharp(bytes, { limitInputPixels: 80_000_000 })
+      .rotate()
+      .resize(CARD_PX, CARD_PX, { fit: 'inside', withoutEnlargement: true })
+      .png()
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+
 /** One picture as a data URL, or null. Never throws. */
 export async function fetchOgImage(url: string, timeoutMs = TIMEOUT_MS): Promise<string | null> {
   if (!httpUrl(url)) return null;
@@ -48,6 +79,10 @@ export async function fetchOgImage(url: string, timeoutMs = TIMEOUT_MS): Promise
     if (buf.byteLength < 24 || buf.byteLength > MAX_BYTES) return null;
     const mime = sniffImage(buf);
     if (!mime) return null;
+    if (mime === 'image/webp') {
+      const png = await webpToPng(buf);
+      return png && `data:image/png;base64,${png.toString('base64')}`;
+    }
     const bytes = Buffer.from(buf);
     return `data:${mime};base64,${bytes.toString('base64')}`;
   } catch {
