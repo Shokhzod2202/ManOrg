@@ -4,4 +4,4 @@
 
 **Why.** Issue 167: the owner approved giving Manual suppliers the features of connected ones.
 
-**Where.** `apps/api/src/market/custom-supplier-docs.*`, migration `20270225230000_manual_supplier_documents`, `apps/market-web/src/components/own-supplier-docs.tsx`, `apps/market-web/src/components/shared-docs.tsx`.
+**Where.** `apps/api/src/market/custom-supplier-docs.*`, migration `20270225330000_manual_supplier_documents`, `apps/market-web/src/components/own-supplier-docs.tsx`, `apps/market-web/src/components/shared-docs.tsx`.
