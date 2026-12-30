@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { mockStore, type Theme } from './mock-api';
 
 /**
- * Decided 2026-12-22 (owner): a store admin disconnects a supplier from the end of its page; it
+ * Decided 2026-12-22 (owner): a store admin disconnects a supplier from its settings (2026-12-29); it
  * then shows under Find suppliers → Disconnected, and opens read-only for old records.
  */
 const SHOTS = resolve(process.cwd(), '../../docs/supplier-disconnect');
@@ -75,7 +75,7 @@ for (const theme of ['modern', 'classic', 'warm', 'night'] as const satisfies re
     await mockStore(page, { theme });
     await mock(page, true, posts);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/app/distributors/sup-1');
+    await page.goto('/app/distributors/sup-1/settings');
     await expect(page.getByRole('heading', { name: 'Assory Group', level: 1 })).toBeVisible();
     await page.getByTestId('disconnect-supplier').click();
     await expect(page.getByTestId('confirm-dialog')).toContainText('Disconnect Assory Group?');
@@ -90,7 +90,7 @@ for (const theme of ['modern', 'classic', 'warm', 'night'] as const satisfies re
 
     await past.getByRole('link', { name: 'Old invoices and payments' }).click();
     await expect(page.getByTestId('supplier-disconnected')).toContainText('Connect again');
-    await expect(page.getByRole('tab', { name: 'Catalog' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Order', exact: true })).toHaveCount(0);
     await page.screenshot({ path: resolve(SHOTS, `past-${theme}.png`) });
   });
 }
