@@ -541,6 +541,7 @@ export const ko: Record<string, string> = {
   'What employees may read. Employees never edit orders.':
     '직원이 볼 수 있는 항목입니다. 직원은 주문을 수정하지 않습니다.',
   'What is wrong?': '무엇이 잘못되었나요?',
+  'Still needed: {fields}': '아직 필요한 항목: {fields}',
   'Where it is bought': '구매처',
   'Who orders what and when, with prices that only change from today on.':
     '누가 무엇을 언제 주문하는지, 가격은 오늘부터만 바뀝니다.',
