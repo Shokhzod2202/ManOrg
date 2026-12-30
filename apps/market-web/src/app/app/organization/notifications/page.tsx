@@ -73,6 +73,7 @@ const LABEL: Record<string, string> = {
   'stock.expiring': mark('Stock expiring soon'),
   'stock.expired': mark('Stock expired'),
   'stock.near_expiry': mark('Daily near-expiry count'),
+  'stock.low': mark('Items are running out'),
   'stock.count_submitted': mark('A stock count was sent'),
   'stock.count_approved': mark('My stock count was approved'),
   'stock.count_rejected': mark('My stock count was rejected'),

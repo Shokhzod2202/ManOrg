@@ -48,6 +48,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     'Near expiry: {near} within {days} days, {expired} already expired.',
     { near: p.near ?? 0, expired: p.expired ?? 0, days: p.days ?? 7 },
   ],
+  // Decided 2026-12-30: what started to run out, and how many there are in all.
+  'stock.low': (p) => [
+    'Running out: {items}. {n} to order in all.',
+    { items: p.items ?? '', n: p.n ?? 0 },
+  ],
   // Decided 2026-12-10 (Shokhzod): Handheld checkout notices to the store's staff (store bot).
   // Decided 2026-12-16 (owner): the bank SMS did not confirm it, so the client asks for a manual
   // check with a screenshot and may leave on a waiting pass.
