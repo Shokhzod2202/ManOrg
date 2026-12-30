@@ -112,6 +112,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ru: 'Для кнопок смены нужен интернет.',
   },
   'Take again': { ko: '다시 찍기', uz: 'Qayta olish', ru: 'Переснять' },
+  'Take away': { ko: '빼기', uz: 'Ayirish', ru: 'Списать' },
   'Take photo': { ko: '사진 찍기', uz: 'Suratga olish', ru: 'Сделать фото' },
   'The email or password is incorrect.': {
     ko: '이메일 또는 비밀번호가 올바르지 않습니다.',

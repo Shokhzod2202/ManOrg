@@ -1,6 +1,7 @@
 export * from './api';
 export * from './awake';
 export * from './barcode-rules';
+export * from './chat';
 export * from './dates';
 export * from './db';
 export * from './delete-account';

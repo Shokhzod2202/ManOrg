@@ -22,9 +22,11 @@ import { ClientPhones } from '../lib/clients';
 import { seoulDate } from '../lib/days';
 import { runsIt } from '../lib/menu';
 import { useOpen } from '../lib/open';
-import { placeOfPath, drawn } from '../lib/checkout-place';
+import { clientOfPath, drawn, placeOfPath } from '../lib/checkout-place';
 import { useOrg } from '../lib/session';
 import { Chips } from '../parts/chips';
+import { ClientChats } from '../parts/checkout/chats';
+import { Clients } from '../parts/checkout/clients';
 import { Coupons } from '../parts/checkout/coupons';
 import { TransferHistory } from '../parts/checkout/history';
 import { Sums } from '../parts/checkout/bits';
@@ -32,6 +34,7 @@ import { Purchases } from '../parts/checkout/purchases';
 import { Refunds } from '../parts/checkout/refunds';
 import { Transfers } from '../parts/checkout/transfers';
 import type { CouponOrders, Purchase, Sub, Tab } from '../shared';
+import { ClientChat, ClientPage } from './client';
 import type { PageProps } from './props';
 
 interface Summary {
@@ -46,7 +49,16 @@ interface Summary {
  * Handheld checkout, with the website's four tabs. Clients pay with their own phone; here the
  * store approves transfers, sees purchases and coupons, and pays back.
  */
-export function Checkout({ path, bottom }: PageProps) {
+export function Checkout(p: PageProps) {
+  const org = useOrg();
+  const client = clientOfPath(p.path);
+  const { sub } = placeOfPath(p.path, org);
+  if (client && sub === 'messages') return <ClientChat id={client} />;
+  if (client && sub === 'clients') return <ClientPage id={client} bottom={p.bottom} />;
+  return <Lists {...p} />;
+}
+
+function Lists({ path, bottom }: PageProps) {
   const org = useOrg();
   const go = useOpen();
   const admin = org.role === 'admin';
@@ -176,6 +188,10 @@ export function Checkout({ path, bottom }: PageProps) {
             />
           ) : sub === 'coupons' ? (
             <Coupons onChange={changed} />
+          ) : sub === 'clients' ? (
+            <Clients />
+          ) : sub === 'messages' ? (
+            <ClientChats onChange={changed} />
           ) : sub === 'refunds' ? (
             <Refunds onChange={changed} />
           ) : (
