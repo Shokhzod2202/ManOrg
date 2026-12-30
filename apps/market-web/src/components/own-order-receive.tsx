@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { PosBadge, type StockStatus } from './pos-badge';
 import { ErrorNote } from './ui';
 import { post } from '../lib/api';
 import { won } from '../lib/format';
@@ -8,6 +9,9 @@ import { useAction } from '../lib/use-load';
 
 interface ReceiveLine {
   id: string;
+  /** Null: the store has no product for it, so nothing goes into stock (issue 209). */
+  productId?: string | null;
+  stockStatus?: StockStatus;
   name: string;
   /** The store's own product name, shown when the supplier's differs (issue 164). */
   productName: string;
@@ -23,15 +27,19 @@ const whole = (v: string) => /^\d+$/.test(v.trim());
  * Decided 2026-12-13 (owner): when the goods from the store's own supplier arrive, the store takes
  * the order into stock. Each line starts at what is coming, in pieces, and can be changed to how
  * many came, with an expiry date. Priced lines go in at their price per piece.
+ * Decided 2026-12-30 (owner, issue 209): an item the store has no product for counts as received and
+ * owed, and makes no product and no stock.
  */
 export function OwnOrderReceive({
   orderId,
   version,
+  posName,
   lines,
   onDone,
 }: {
   orderId: string;
   version: number;
+  posName?: string | null;
   lines: ReceiveLine[];
   onDone: () => void;
 }) {
@@ -73,7 +81,7 @@ export function OwnOrderReceive({
           const set = (k: keyof typeof r, v: string) =>
             setRows({ ...rows, [l.id]: { ...r, [k]: v } });
           return (
-            <div key={l.id} className="receive-line">
+            <div key={l.id} className="receive-line" data-testid={`receive-${l.name}`}>
               <div className="row between" style={{ gap: 8, alignItems: 'baseline' }}>
                 <span>
                   <b>{l.name}</b>
@@ -82,6 +90,7 @@ export function OwnOrderReceive({
                       {t('Your name: {name}', { name: l.productName })}
                     </span>
                   ) : null}
+                  <PosBadge status={l.stockStatus} posName={posName} />
                 </span>
                 {l.unitPrice !== null ? (
                   <span className="muted small">
@@ -100,14 +109,20 @@ export function OwnOrderReceive({
                     inputMode="numeric"
                   />
                 </label>
-                <label style={{ flex: 1 }}>
-                  {t('Expires on')}
-                  <input
-                    type="date"
-                    value={r.expiresOn}
-                    onChange={(e) => set('expiresOn', e.target.value)}
-                  />
-                </label>
+                {l.productId === null ? (
+                  <span className="muted small" style={{ flex: 1, alignSelf: 'end' }}>
+                    {t('Counts as received. It isn’t your product, so it adds no stock.')}
+                  </span>
+                ) : (
+                  <label style={{ flex: 1 }}>
+                    {t('Expires on')}
+                    <input
+                      type="date"
+                      value={r.expiresOn}
+                      onChange={(e) => set('expiresOn', e.target.value)}
+                    />
+                  </label>
+                )}
               </div>
             </div>
           );

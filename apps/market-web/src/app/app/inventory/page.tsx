@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import {
   type FormEvent,
   Fragment,
@@ -62,6 +63,10 @@ interface StockRow {
     lotCode: string | null;
     location: { name: string };
   }[];
+}
+interface Unregistered {
+  posName: string | null;
+  items: unknown[];
 }
 interface Movement {
   id: string;
@@ -232,6 +237,54 @@ function AlertDays() {
       <button className="ghost" disabled={act.busy}>
         {t('Save')}
       </button>
+      <ErrorNote error={act.error} />
+    </form>
+  );
+}
+
+/**
+ * Decided 2026-12-30 (owner, issue 209): the POS the store's products come from. With one, what
+ * suppliers send that it has not got is flagged, and a delivery makes no new products.
+ */
+function PosName({ onSaved }: { onSaved: () => void }) {
+  const state = useLoad(() => get<{ posName: string | null }>('/market/stock/settings'));
+  const [text, setText] = useState<string | null>(null);
+  const act = useAction();
+  return (
+    <form
+      className="row"
+      data-testid="pos-name"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const posName = (text ?? state.data?.posName ?? '').trim() || null;
+        const r = await act.run(() =>
+          put<{ posName: string | null }>('/market/stock/settings', { posName }),
+        );
+        if (r) {
+          state.setData(r);
+          setText(null);
+          onSaved();
+        }
+      }}
+    >
+      <label className="small" htmlFor="pos-name-input">
+        {t('The POS your products come from:')}
+      </label>
+      <input
+        id="pos-name-input"
+        value={text ?? state.data?.posName ?? ''}
+        placeholder={t('e.g. UP Solution')}
+        disabled={!state.data}
+        maxLength={40}
+        onChange={(e) => setText(e.target.value)}
+        style={{ width: 150 }}
+      />
+      <button className="ghost" disabled={act.busy || !state.data}>
+        {t('Save')}
+      </button>
+      <span className="muted small">
+        {t('What suppliers send that it hasn’t got is then marked, on orders and deliveries.')}
+      </span>
       <ErrorNote error={act.error} />
     </form>
   );
@@ -1006,6 +1059,11 @@ export default function Inventory() {
     return [...found.filter((p) => p.onHand > 0), ...found.filter((p) => p.onHand <= 0)];
   }, [rows, q, filter, info, justChanged]);
   const expiring = useNearExpiry();
+  const isStore = org?.organization.type === 'contractor';
+  const unregistered = useLoad(
+    () => (isStore ? get<Unregistered>('/market/stock/unregistered') : Promise.resolve(null)),
+    [isStore, org?.organization.id],
+  );
   const pending = usePending(admin);
   const { reload: reloadStock } = stock;
   const { reload: reloadExpiring } = expiring;
@@ -1168,6 +1226,17 @@ export default function Inventory() {
                 <span className="chip-n">{stopped.size}</span>
               </button>
             ) : null}
+            {/* Decided 2026-12-30 (owner, issue 209): only while there is something to register. */}
+            {unregistered.data?.posName && unregistered.data.items.length ? (
+              <Link
+                className="btn ghost"
+                href="/app/inventory/unregistered"
+                data-testid="unregistered-open"
+              >
+                {t('Not in {pos}', { pos: unregistered.data.posName })}
+                <span className="chip-n">{unregistered.data.items.length}</span>
+              </Link>
+            ) : null}
           </div>
           <ErrorNote error={sellingError} />
           {filter === 'stopped' ? (
@@ -1245,6 +1314,7 @@ export default function Inventory() {
             />
           ) : null}
           {admin ? <AlertDays /> : null}
+          {admin && isStore ? <PosName onSaved={() => void unregistered.reload()} /> : null}
           {/* Decided 2026-12-13 (owner, #53): Auto Stock In is no longer here, after every item;
               it is switched per supplier, and for all suppliers in Organization management. */}
         </>

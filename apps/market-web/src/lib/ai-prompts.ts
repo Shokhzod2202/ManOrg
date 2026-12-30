@@ -93,6 +93,21 @@ These categories are only for this supplier. Do not change my store's own produc
 
 If you are not connected to HAYDAR, give me a table with the columns category and item name instead.`;
 
+/** Decided 2026-12-30 (owner, issue 209): a Manual supplier's page → Add an item. */
+export const manualSupplierImportPrompt = (
+  supplier: string,
+) => `Attached is the price list or catalog of my Manual supplier "${supplier}" (a file, photos, or its website). Put it on that supplier's list in HAYDAR.
+
+1. Call whoami, then list_manual_suppliers to find the supplier's id, then manual_supplier_items with it. You get what is on its list already.
+2. Read every item from the price list: the name as the supplier writes it, the barcode, the supplier's own product code, the category, how many pieces are in a box, and the price in won for one box or one piece. Leave out what the list does not say. Never guess a barcode or a price.
+3. Show me a table with name, barcode, product code, category, unit (box or piece), pieces in a box and price, and wait for my OK.
+4. Call import_manual_supplier_items with supplier_id and items, at most 200 items per call: name, barcodes (a list), product_code, category, unit (box or piece), units_per_box, price (for one unit) and, when it is sold both ways, also_by_piece true and piece_price. An item that is there already, by barcode, product code or name, is updated, so sending the same list again is safe.
+5. Tell me how many items were added, updated and unchanged, and which rows were refused and why.
+
+This list is apart from what my store sells. Do not call create_product for these items: the ones I already sell are linked by their barcode by themselves.
+
+If you are not connected to HAYDAR, give me the table of step 3 instead.`;
+
 /**
  * Decided 2026-12-29 (owner, issue 167): Tax invoices. The owner logs every payment and files the
  * Hometax invoices at the end of the tax period; an assistant can do both from the exports.

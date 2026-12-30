@@ -1033,7 +1033,7 @@ describe('suppliers’ payments, tax invoices and details (decided 2026-12-29, i
     const list = json(await use('manual_supplier_items', { supplier_id: supplierId }));
     const cheese = list.items.find((i: { name: string }) => i.name === 'Сыр');
     expect(cheese).toMatchObject({ code: 'G-9', category: 'Молоко' });
-    expect(cheese).not.toHaveProperty('product_id');
+    expect(cheese).not.toHaveProperty('linked');
     const productId = (
       await store()
         .post('/market/products')

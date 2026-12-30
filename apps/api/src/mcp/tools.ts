@@ -81,7 +81,7 @@ export function shortSupplierList(body: unknown): unknown {
         ...(i.barcode ? { barcode: i.barcode } : {}),
         ...(i.productCode ? { code: i.productCode } : {}),
         // Decided 2026-12-30 (issue 209): only when the store has a product for it.
-        ...(i.productId ? { product_id: i.productId } : {}),
+        ...(i.productId ? { linked: true } : {}),
         ...(i.categoryId ? { category: named.get(i.categoryId) } : {}),
       })),
   };
@@ -496,7 +496,7 @@ export const TOOLS: Tool[] = [
     name: 'manual_supplier_items',
     title: "A Manual supplier's items and categories",
     description:
-      "One Manual supplier's own categories, and every item on its list with its id, name, barcode, product code and category. product_id is there only when the item is one of the store's own products; an item without one is ordered all the same. An item without a category shows under Other in the app.",
+      "One Manual supplier's own categories, and every item on its list with its id, name, barcode, product code and category. linked is there only when the item is one of the store's own products; the others are ordered all the same. An item without a category shows under Other in the app.",
     input: z.object({ supplier_id: id('Manual supplier') }),
     write: false,
     scope: 'orders',
