@@ -957,6 +957,8 @@ export const ko: Record<string, string> = {
   'No finished shift this day: hours count once the shift is ended.':
     '이날 끝난 근무가 없습니다. 근무가 끝나면 시간이 포함됩니다.',
   'team {team}: {n} in all': '{team} 팀: 전체 {n}개',
+  '1 day with output has no finished shift and is left out of pace.':
+    '생산 기록은 있지만 끝난 근무가 없는 날이 1일 있어 속도 계산에서 빠졌습니다.',
   '{n} days with output have no finished shift and are left out of pace.':
     '생산 기록은 있지만 끝난 근무가 없는 {n}일은 속도 계산에서 빠졌습니다.',
   'Output history': '생산 기록',

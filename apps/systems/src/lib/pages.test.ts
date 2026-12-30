@@ -17,6 +17,9 @@ describe('pages the app draws', () => {
     expect(pageName('/app/order?supplier=7f3c-1&review=1')).toBe('order');
     for (const q of ['', '?changes=1', '?contractor=7f3c-1', '?contractor=7f3c-1&date=2026-12-31'])
       expect(pageName(`/app/deliveries${q}`)).toBe('deliveries');
+    for (const q of ['', '?date=2026-12-30', '?date=2026-12-30&end=1', '?add=7f3c-1&n=12'])
+      expect(pageName(`/app/output${q}`)).toBe('output');
+    expect(pageName('/app/output-history')).toBe('outputHistory');
     expect(pageName('/app/truck')).toBe('truck');
     expect(pageName('/app/shifts')).toBe('shifts');
     expect(pageName('/app/map')).toBe('map');

@@ -964,6 +964,8 @@ export const ru: Record<string, string> = {
   'No finished shift this day: hours count once the shift is ended.':
     'В этот день нет завершённой смены: часы учитываются после окончания смены.',
   'team {team}: {n} in all': 'команда {team}: всего {n}',
+  '1 day with output has no finished shift and is left out of pace.':
+    '1 день с выработкой без законченной смены не учтён в темпе.',
   '{n} days with output have no finished shift and are left out of pace.':
     '{n} дн. с выработкой без завершённой смены не учитываются в темпе.',
   'Output history': 'История выработки',

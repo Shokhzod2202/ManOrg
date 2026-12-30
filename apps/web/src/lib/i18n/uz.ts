@@ -971,6 +971,8 @@ export const uz: Record<string, string> = {
   'No finished shift this day: hours count once the shift is ended.':
     'Bu kunda tugagan smena yoʻq: smena tugagach soatlar hisoblanadi.',
   'team {team}: {n} in all': '{team} jamoasi: jami {n}',
+  '1 day with output has no finished shift and is left out of pace.':
+    'Natija bor, lekin tugallangan smenasi yoʻq 1 kun surʼat hisobiga kirmadi.',
   '{n} days with output have no finished shift and are left out of pace.':
     'Ishlab chiqarish bor, lekin tugagan smenasi yoʻq {n} kun surʼatdan chiqarildi.',
   'Output history': 'Ishlab chiqarish tarixi',

@@ -40,6 +40,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Tashkilot yaratish yoki unga qoʻshilish',
     ru: 'Создать организацию или вступить',
   },
+  'Days with output': { ko: '생산한 날', uz: 'Natijali kunlar', ru: 'Дни с выработкой' },
   'Enter your email and we will send you a link.': {
     ko: '이메일을 입력하면 링크를 보내 드립니다.',
     uz: 'Emailingizni kiriting, sizga havola yuboramiz.',
@@ -79,6 +80,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
   },
   Join: { ko: '참여', uz: 'Qoʻshilish', ru: 'Вступить' },
   'Keep the order': { ko: '주문 유지', uz: 'Buyurtmani qoldirish', ru: 'Оставить заказ' },
+  'Made alone as well?': {
+    ko: '혼자서도 만들었나요?',
+    uz: 'Yolgʻiz ham tayyorladingizmi?',
+    ru: 'Сделано и в одиночку?',
+  },
   'New orders, tasks and approvals that wait for you. Choose which ones in All settings.': {
     ko: '새 주문, 작업, 승인할 일을 알려 드립니다. 받을 알림은 모든 설정에서 고르세요.',
     uz: 'Yangi buyurtmalar, vazifalar va tasdiq kutayotgan ishlar. Qaysilari kelishini Barcha sozlamalarda tanlang.',
@@ -126,6 +132,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Bu buyurtma saqlansinmi?',
     ru: 'Сохранить этот заказ?',
   },
+  'Saving needs a connection. What you type stays on this phone.': {
+    ko: '저장하려면 인터넷 연결이 필요합니다. 입력한 내용은 이 휴대폰에 남아 있습니다.',
+    uz: 'Saqlash uchun internet kerak. Yozganlaringiz shu telefonda qoladi.',
+    ru: 'Для сохранения нужен интернет. Введённое останется на этом телефоне.',
+  },
   'Send the link': { ko: '링크 보내기', uz: 'Havolani yuborish', ru: 'Отправить ссылку' },
   'Shift buttons need a connection.': {
     ko: '근무 버튼은 인터넷 연결이 필요합니다.',
@@ -156,6 +167,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '신호가 돌아오면 하나씩 한 번만 자동으로 전송됩니다.',
     uz: 'Aloqa tiklangach, har biri bir marta oʻzi yuboriladi.',
     ru: 'Когда связь появится, всё отправится само, каждое один раз.',
+  },
+  'These numbers were typed before and are not saved yet.': {
+    ko: '전에 입력한 숫자이며 아직 저장되지 않았습니다.',
+    uz: 'Bu sonlar oldin kiritilgan, hali saqlanmagan.',
+    ru: 'Эти числа введены раньше и ещё не сохранены.',
   },
   'This phone': { ko: '이 휴대폰', uz: 'Shu telefon', ru: 'Этот телефон' },
   'Type more letters to see the rest.': {

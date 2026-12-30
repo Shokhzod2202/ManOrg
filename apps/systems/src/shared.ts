@@ -9,9 +9,19 @@ export {
   type OrgType,
 } from '../../market-web/src/lib/nav';
 export { navFor as producerMenu } from '../../web/src/lib/nav';
+export * from '../../web/src/lib/my-output';
 export * from '../../web/src/lib/order-board';
+export {
+  monthRange as outputRange,
+  oneDecimal,
+  outputMonth,
+  pace,
+  paceText,
+  perHour,
+  shiftMonth,
+} from '../../web/src/lib/output-days';
 export * from '../../web/src/lib/producer-today';
-export type { ProductSort } from '../../web/src/lib/product-order';
+export { type ProductSort, sortProducts } from '../../web/src/lib/product-order';
 export {
   type Notice,
   noticeWords as storeNotice,

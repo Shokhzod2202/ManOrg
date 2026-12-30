@@ -3,26 +3,18 @@
 import { useState } from 'react';
 import { formatDate, formatMinutes, type Schemas, today } from '../../lib/api';
 import { getLocale, INTL, t } from '../../lib/i18n';
+import {
+  monthRange,
+  oneDecimal,
+  outputMonth,
+  pace,
+  paceText,
+  perHour,
+  shiftMonth,
+} from '../../lib/output-days';
 import { useApi } from '../../lib/use-api';
 import { Empty, ErrorBox, Loading } from '../ui';
 import { localDate } from '../../lib/dates';
-
-export const shiftMonth = (month: string, by: number) => {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
-};
-
-export const monthRange = (month: string) => {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
-};
-
-/** Expected time ÷ time worked (cleaning left out): 100% is the expected pace. */
-export function pace(expected: number, worked: number, cleaningMinutes: number): number | null {
-  const making = worked - cleaningMinutes;
-  return making > 0 && expected > 0 ? Math.round((expected / making) * 100) : null;
-}
 
 /**
  * Decided 2026-11-28: one employee's output day by day for a month, newest first: what they made
@@ -45,7 +37,6 @@ export function EmployeeDays({
   const [month, setMonth] = useState(today().slice(0, 7));
   // Decided 2026-11-28: search the month's days by product.
   const [q, setQ] = useState('');
-  const query = q.trim().toLowerCase();
   const { from, to } = monthRange(month);
   const out = useApi<Schemas['OutputHistory']>(
     `/output?employee_id=${employeeId}&from=${from}&to=${to}`,
@@ -53,49 +44,12 @@ export function EmployeeDays({
   const hours = useApi<Schemas['WorkHoursMonth']>(
     `/work-hours?month=${month}&employee_id=${employeeId}`,
   );
-  const worked = new Map((hours.data?.people[0]?.days ?? []).map((d) => [d.date, d.minutes]));
-  const days = (out.data?.days ?? [])
-    .map((d) => ({ ...d, worked: worked.get(d.date) ?? 0 }))
-    .filter((d) => d.personal.length || d.team.length || d.cleaningMinutes > 0 || d.worked > 0)
-    .reverse();
-  const matches = (name: string) => !query || name.toLowerCase().includes(query);
-  const shown = query
-    ? days
-        .map((d) => ({
-          ...d,
-          personal: d.personal.filter((l) => matches(l.name)),
-          team: d.team.filter((l) => matches(l.name)),
-        }))
-        .filter((d) => d.personal.length || d.team.length)
-    : days;
-  const found = shown.reduce(
-    (n, d) =>
-      n +
-      d.personal.reduce((m, l) => m + l.quantity, 0) +
-      d.team.reduce((m, l) => m + l.creditedQuantity, 0),
-    0,
-  );
-  const sum = (f: (d: (typeof days)[number]) => number) => days.reduce((n, d) => n + f(d), 0);
-  const total = {
-    items: Math.round(sum((d) => d.creditedQuantity) * 10) / 10,
-    worked: sum((d) => d.worked),
-    expected: Math.round(sum((d) => d.expectedMinutes)),
-    cleaning: sum((d) => d.cleaningMinutes),
-  };
-  // Pace and items per hour only from days with finished hours, so a missing End Shift does not
-  // make the month look faster than it was.
-  const timed = days.filter((d) => d.worked > 0);
-  const timedItems = timed.reduce((n, d) => n + d.creditedQuantity, 0);
-  const totalPace = pace(
-    timed.reduce((n, d) => n + d.expectedMinutes, 0),
-    total.worked,
-    timed.reduce((n, d) => n + d.cleaningMinutes, 0),
+  const { days, shown, query, found, total, ...of } = outputMonth(
+    out.data?.days ?? [],
+    hours.data?.people[0]?.days ?? [],
+    q,
   );
   const loading = (out.loading && !out.data) || (hours.loading && !hours.data);
-  const fmtPace = (p: number | null) => (p == null ? '—' : `${p}%`);
-  const perHour = (items: number, minutes: number) =>
-    minutes > 0 ? String(Math.round((items / (minutes / 60)) * 10) / 10) : '—';
-
   return (
     <div className="stack" style={{ gap: 14 }}>
       <div className="viewbar">
@@ -144,8 +98,8 @@ export function EmployeeDays({
               <Stat label={t('Items')} value={String(total.items)} />
               <Stat label={t('Worked')} value={formatMinutes(total.worked)} />
               <Stat label={t('Expected')} value={formatMinutes(total.expected)} />
-              <Stat label={t('Pace')} value={fmtPace(totalPace)} />
-              <Stat label={t('Items per hour')} value={perHour(timedItems, total.worked)} />
+              <Stat label={t('Pace')} value={paceText(of.pace)} />
+              <Stat label={t('Items per hour')} value={of.perHour} />
               <Stat label={t('Cleaning')} value={t('{n} min', { n: total.cleaning })} />
             </div>
             <span className="muted small">
@@ -153,11 +107,13 @@ export function EmployeeDays({
                 'Pace is the expected time for what was made ÷ the time worked (cleaning left out); 100% is on pace.',
               )}
             </span>
-            {timed.length < days.filter((d) => d.creditedQuantity > 0).length ? (
+            {of.untimed ? (
               <span className="hint-bad">
-                {t('{n} days with output have no finished shift and are left out of pace.', {
-                  n: days.filter((d) => d.creditedQuantity > 0 && d.worked === 0).length,
-                })}
+                {of.untimed === 1
+                  ? t('1 day with output has no finished shift and is left out of pace.')
+                  : t('{n} days with output have no finished shift and are left out of pace.', {
+                      n: of.untimed,
+                    })}
               </span>
             ) : null}
           </section>
@@ -172,7 +128,7 @@ export function EmployeeDays({
           {query ? (
             <span className="muted small" data-testid="search-found">
               {t('{n} pieces on {d} days', {
-                n: Math.round(found * 10) / 10,
+                n: found,
                 d: shown.length,
               })}
             </span>
@@ -196,7 +152,7 @@ export function EmployeeDays({
                         dayPace == null ? 'pill' : dayPace >= 100 ? 'pill ok' : 'pill warn'
                       }
                     >
-                      {t('Pace')} {fmtPace(dayPace)}
+                      {t('Pace')} {paceText(dayPace)}
                     </span>
                     {onEdit ? (
                       <button
@@ -211,10 +167,7 @@ export function EmployeeDays({
                   </span>
                 </div>
                 <div className="day-stats">
-                  <Stat
-                    label={t('Items')}
-                    value={String(Math.round(d.creditedQuantity * 10) / 10)}
-                  />
+                  <Stat label={t('Items')} value={String(oneDecimal(d.creditedQuantity))} />
                   <Stat label={t('Worked')} value={formatMinutes(d.worked)} />
                   <Stat
                     label={t('Expected')}
