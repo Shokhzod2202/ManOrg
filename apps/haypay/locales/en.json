@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HayPay",
+    "NSCameraUsageDescription": "HayPay reads barcodes of products and store QR posters with the camera. No pictures are taken.",
+    "NSLocationWhenInUseUsageDescription": "HayPay checks once which store you are in, and shows shops near you on the map. Your place is not kept.",
+    "NSFaceIDUsageDescription": "Opens HayPay with your face, when you turn the lock on."
+  },
+  "android": {
+    "app_name": "HayPay"
+  }
+}
