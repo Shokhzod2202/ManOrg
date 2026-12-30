@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { shownPhone } from '../checkout/core';
 import { Errors } from '../common/errors';
 import { toPage } from '../common/pagination';
 import { type AuthUser } from '../common/request-context';
@@ -284,7 +285,7 @@ export class InsightsService {
         userId: r.user_id,
         name: r.name,
         email: r.email,
-        phone: r.phone,
+        phone: shownPhone(r.phone) ?? '',
         joinedAt: r.created_at,
         stores: Number(r.stores),
         purchases: Number(r.purchases),
@@ -341,7 +342,7 @@ export class InsightsService {
         userId: person.id,
         name: person.name,
         email: person.email,
-        phone: profile.phone,
+        phone: shownPhone(profile.phone) ?? '',
         joinedAt: profile.createdAt,
         stores: links.map((l) => {
           const t = totals.find((x) => x.organization_id === l.organization.id);

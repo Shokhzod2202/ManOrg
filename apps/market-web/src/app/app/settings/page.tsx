@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { AccountSection, TelegramSection } from '../../../components/settings-sections';
+import { DeleteAccount } from '../../../components/delete-account';
 import { LookSection } from '../../../components/look';
 import { SmartDefaultsSection } from '../../../components/smart-defaults';
 import { PageHead } from '../../../components/ui';
@@ -30,7 +31,7 @@ function Waiting() {
 }
 
 export default function Settings() {
-  const { org } = useSession();
+  const { org, signOut } = useSession();
   return (
     <div className="stack">
       <PageHead title={t('Settings')} />
@@ -56,6 +57,7 @@ export default function Settings() {
           <Link href="/app/checkout?tab=setup&sub=account">{t('Open auto-confirm')}</Link>
         </section>
       ) : null}
+      <DeleteAccount onDeleted={() => void signOut()} />
     </div>
   );
 }
