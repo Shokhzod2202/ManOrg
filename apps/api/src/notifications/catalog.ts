@@ -55,6 +55,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
   },
   { type: 'order.prompt', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
   { type: 'order.standing_due', group: 'orders', audience: 'admins', employees: true, orgs: STORE },
+  // Decided 2026-12-29 (owner, issue 167): the store's own reminder to order from a supplier.
+  {
+    type: 'order.reminder',
+    group: 'orders',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+  },
   // Decided 2026-12-14 (owner): the supplier's reminder on the delivery day.
   {
     type: 'order.delivery_today',
@@ -135,6 +143,37 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     audience: 'admins',
     employees: false,
     orgs: STORE,
+  },
+  // Decided 2026-12-29 (owner, issue 167): the store's own reminders to pay and to ask for a tax
+  // invoice.
+  {
+    type: 'payment.own_reminder',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  {
+    type: 'payment.tax_invoice_missing',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  // Decided 2026-12-29 (owner, issue 167): what is owed, confirmed by both sides.
+  {
+    type: 'payment.balance_proposed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor', 'contractor'],
+  },
+  {
+    type: 'payment.balance_agreed',
+    group: 'payments',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor', 'contractor'],
   },
   {
     type: 'payment.submitted',
@@ -219,6 +258,46 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: MARKET,
   },
   // People
+  // Decided 2026-12-29 (owner, issue 167): a store offers access to its list.
+  {
+    type: 'supplier.access_offered',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor'],
+  },
+  // Decided 2026-12-29 (owner, issue 167): the supplier accepted or declined.
+  {
+    type: 'supplier.access_decided',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  // Decided 2026-12-29 (owner, issue 167): either side ended it.
+  {
+    type: 'supplier.access_ended',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor', 'contractor'],
+  },
+  // Decided 2026-12-29 (owner, issue 167): the supplier changed a price.
+  {
+    type: 'supplier.price_changed',
+    group: 'partners',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
+  // Decided 2026-12-29 (owner, issue 167): an order on a shared list.
+  {
+    type: 'order.shared',
+    group: 'orders',
+    audience: 'admins',
+    employees: false,
+    orgs: ['distributor'],
+  },
   // Decided 2026-12-22 (owner): a store disconnected this supplier.
   {
     type: 'supplier.disconnected',
