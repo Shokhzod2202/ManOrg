@@ -166,7 +166,15 @@ export function navFor(type: OrgType, role: 'admin' | 'employee', manager = fals
   return {
     tabs: [TODAY, distributors, SCAN, stock, MORE],
     groups: [
-      { name: mark('Buying'), items: [...buying, PAYMENTS] },
+      {
+        name: mark('Buying'),
+        items: [
+          ...buying,
+          PAYMENTS,
+          // Decided 2026-12-29 (owner, issue 167): what was paid next to what was invoiced; admins only.
+          { href: '/app/tax-invoices', label: mark('Tax invoices'), icon: 'receipt' },
+        ],
+      },
       {
         name: mark('Running the store'),
         items: [
