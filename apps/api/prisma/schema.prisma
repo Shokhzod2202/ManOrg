@@ -433,6 +433,7 @@ model Organization {
   stockLots                   StockLot[]
   stockMovements              StockMovement[]
   saleImports                 SaleImport[]
+  requestKeys RequestKey[]
   userHabits                  UserHabit[]
   supplierProductMaps         SupplierProductMap[]
   supplierAutoStockIns        StoreSupplierAutoStockIn[]
@@ -2604,6 +2605,24 @@ model SaleImport {
 
   @@unique([organizationId, key])
   @@map("sale_imports")
+}
+
+/// Decided 2026-12-29 (owner, native apps plan): a stock change a phone sends again after a broken
+/// connection is recognised by its key and answered as the first time, never counted twice.
+model RequestKey {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  key            String
+  action         String
+  bodyHash       String   @map("body_hash")
+  response       Json?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId, key])
+  @@map("request_keys")
 }
 
 /// Decided 2026-12-10 (owner): smart defaults learn each person's habits per organization, such as
