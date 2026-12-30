@@ -17,6 +17,13 @@ import {
 
 export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 
+/** What an attached picture or PDF is, from its bytes; anything else is refused. */
+export function receiptType(file: Express.Multer.File, field = 'proof') {
+  const ext = sniffProof(file.buffer);
+  if (!ext) throw Errors.validation({ [field]: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
+  return ext;
+}
+
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -40,6 +47,8 @@ interface OrderSum {
   amount: number;
   unpricedLines: number;
 }
+
+type Store = Pick<OrgContext, 'organizationId'>;
 
 /**
  * Decided 2026-12-29 (owner, issue 167): the store keeps what it owes a Manual supplier. Nobody is
@@ -90,6 +99,75 @@ export class CustomSupplierMoneyService {
           };
         }),
       };
+    });
+  }
+
+  /** What is owed one supplier now; null when the store does not keep it (for its reminder to pay). */
+  async owed(tx: Tx, organizationId: string, id: string): Promise<number | null> {
+    const org = { organizationId };
+    const s = await this.supplier(tx, org, id);
+    if (!s.moneyFrom) return null;
+    const received = (await this.orderSums(tx, org, id)).reduce((n, o) => n + o.amount, 0);
+    return s.openingBalance + received - ((await this.paidSums(tx, org)).get(id) ?? 0);
+  }
+
+  /**
+   * What was owed at the end of a day, by the store's own record; null when it kept none then.
+   */
+  async countAt(tx: Tx, org: Store, id: string, asOf: string): Promise<number | null> {
+    const s = await this.supplier(tx, org, id);
+    // The evening before keeping started is the starting balance itself.
+    if (!s.moneyFrom || addDays(asOf, 1) < iso(s.moneyFrom)) return null;
+    const received = (await this.orderSums(tx, org, id))
+      .filter((o) => o.receivedOn <= asOf)
+      .reduce((n, o) => n + o.amount, 0);
+    const paid = await tx.customSupplierPayment.aggregate({
+      where: {
+        organizationId: org.organizationId,
+        supplierId: id,
+        removedAt: null,
+        paidOn: { gte: s.moneyFrom, lte: day(asOf) },
+      },
+      _sum: { amount: true },
+    });
+    return s.openingBalance + received - (paid._sum.amount ?? 0);
+  }
+
+  /**
+   * Decided 2026-12-29 (owner, issue 167): the store and the supplier confirmed one amount for the
+   * end of a day. The store's record starts from it the next morning, unless it already comes to
+   * that amount. Orders and payments stay; the ones before that day no longer count twice.
+   */
+  async startFromAgreed(
+    tx: Tx,
+    user: AuthUser,
+    organizationId: string,
+    id: string,
+    agreed: { asOf: string; amount: number },
+  ): Promise<void> {
+    const org = { organizationId };
+    if ((await this.countAt(tx, org, id, agreed.asOf)) === agreed.amount) return;
+    const before = await this.supplier(tx, org, id);
+    const startedOn = addDays(agreed.asOf, 1);
+    await tx.customSupplier.updateMany({
+      where: { id, organizationId },
+      data: {
+        moneyFrom: day(startedOn),
+        openingBalance: agreed.amount,
+        version: { increment: 1 },
+      },
+    });
+    await this.audit.record(tx, {
+      organizationId,
+      actor: actorFor(user),
+      action: 'custom_supplier.money_start',
+      entity: 'custom_supplier',
+      entityId: id,
+      before: {
+        startedOn: before.moneyFrom ? iso(before.moneyFrom) : null,
+        openingBalance: before.openingBalance,
+      },
+      after: { startedOn, openingBalance: agreed.amount, agreedByBothSides: true },
     });
   }
 
@@ -204,7 +282,7 @@ export class CustomSupplierMoneyService {
   ) {
     if (idempotencyKey !== undefined && !/^[\w.:-]{8,100}$/.test(idempotencyKey))
       throw Errors.validation({ 'Idempotency-Key': ['Use 8 to 100 letters, digits or - _ . :'] });
-    const ext = file ? this.receiptType(file) : null;
+    const ext = file ? receiptType(file) : null;
     const row = await this.db.run(dbContext(user, org), async (tx) => {
       const s = await this.supplier(tx, org, id);
       if (idempotencyKey) {
@@ -286,7 +364,7 @@ export class CustomSupplierMoneyService {
     file: Express.Multer.File | undefined,
   ) {
     if (!file) throw Errors.validation({ proof: ['Attach the receipt.'] });
-    const ext = this.receiptType(file);
+    const ext = receiptType(file);
     const row = await this.db.run(dbContext(user, org), async (tx) => {
       const before = await this.payment(tx, org, id, paymentId);
       const proofKey = newKey(org.organizationId, 'payment', ext);
@@ -378,12 +456,6 @@ export class CustomSupplierMoneyService {
     return tx.customSupplierPayment.findUniqueOrThrow({ where: { id } });
   }
 
-  private receiptType(file: Express.Multer.File) {
-    const ext = sniffProof(file.buffer);
-    if (!ext) throw Errors.validation({ proof: ['Use a picture (JPEG, PNG, WebP) or a PDF.'] });
-    return ext;
-  }
-
   private async assertPaidOn(
     tx: Tx,
     org: OrgContext,
@@ -404,7 +476,7 @@ export class CustomSupplierMoneyService {
   }
 
   /** Orders taken into stock since keeping started, each with what it counts for. */
-  private async orderSums(tx: Tx, org: OrgContext, supplierId?: string): Promise<OrderSum[]> {
+  private async orderSums(tx: Tx, org: Store, supplierId?: string): Promise<OrderSum[]> {
     const tz = await this.timezone(tx, org);
     const rows = await tx.$queryRaw<
       {
@@ -447,7 +519,7 @@ export class CustomSupplierMoneyService {
     }));
   }
 
-  private async paidSums(tx: Tx, org: OrgContext): Promise<Map<string, number>> {
+  private async paidSums(tx: Tx, org: Store): Promise<Map<string, number>> {
     const rows = await tx.$queryRaw<{ supplier_id: string; paid: bigint }[]>`
       SELECT p.supplier_id, SUM(p.amount)::bigint AS paid
       FROM custom_supplier_payments p
@@ -458,7 +530,7 @@ export class CustomSupplierMoneyService {
     return new Map(rows.map((r) => [r.supplier_id, Number(r.paid)]));
   }
 
-  private async timezone(tx: Tx, org: OrgContext): Promise<string> {
+  private async timezone(tx: Tx, org: Store): Promise<string> {
     const o = await tx.organization.findUniqueOrThrow({
       where: { id: org.organizationId },
       select: { timezone: true },
@@ -466,7 +538,7 @@ export class CustomSupplierMoneyService {
     return o.timezone;
   }
 
-  private async supplier(tx: Tx, org: OrgContext, id: string) {
+  private async supplier(tx: Tx, org: Store, id: string) {
     const s = await tx.customSupplier.findFirst({
       where: { id, organizationId: org.organizationId },
       select: { id: true, name: true, moneyFrom: true, openingBalance: true, version: true },

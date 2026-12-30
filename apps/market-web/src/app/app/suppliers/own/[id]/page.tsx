@@ -7,18 +7,21 @@ import { LogoField } from '../../../../../components/logo-field';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
 import { ShareSupplier } from '../../../../../components/public-suppliers';
+import { SupplierAccess } from '../../../../../components/supplier-access';
 import { SupplierHead } from '../../../../../components/supplier-page';
 import {
   CategoryChips,
   CategoryOptions,
   SupplierCategories,
 } from '../../../../../components/supplier-categories';
+import { SupplierReminders } from '../../../../../components/supplier-reminders';
 import { SupplierTelegram } from '../../../../../components/supplier-telegram';
 import { ShowMore, useParts } from '../../../../../components/show-more';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../../../lib/api';
 import { won } from '../../../../../lib/format';
 import { t } from '../../../../../lib/i18n';
+import { useSession } from '../../../../../lib/session';
 import {
   type CatFilter,
   categoryValue,
@@ -83,10 +86,10 @@ interface ProductHit {
  */
 export default function OwnSupplier() {
   const { id } = useParams<{ id: string }>();
+  const { org } = useSession();
   const state = useLoad(() => get<Detail>(`/market/custom-suppliers/${id}`), [id]);
   const act = useAction();
   const [editing, setEditing] = useState(false);
-  const [moving, setMoving] = useState(false);
   const d = state.data;
   // Decided 2026-12-22 (owner): just added from another store's public supplier.
   const [added, setAdded] = useState<number | null>(null);
@@ -196,21 +199,14 @@ export default function OwnSupplier() {
                     {t('Archive supplier')}
                   </button>
                 ) : null}
-                {!d.mergedInto && !moving ? (
-                  <button className="ghost" onClick={() => setMoving(true)}>
-                    {t('Joined Haydar Store?')}
-                  </button>
-                ) : null}
               </div>
             )}
-            {moving && !d.mergedInto ? (
-              <MoveOver
+            {/* Decided 2026-12-29 (owner, issue 167): the page stays; the supplier gets access. */}
+            {org?.role === 'admin' && (!d.archived || d.mergedInto) ? (
+              <SupplierAccess
+                key={d.mergedInto?.id}
                 supplier={d}
-                onCancel={() => setMoving(false)}
-                onMoved={() => {
-                  setMoving(false);
-                  void state.reload();
-                }}
+                onChanged={() => void state.reload()}
               />
             ) : null}
             {!d.archived && d.items.some((i) => !i.archived) ? (
@@ -231,6 +227,10 @@ export default function OwnSupplier() {
             </div>
             {!d.archived && !d.mergedInto ? (
               <ShareSupplier supplier={d} onChanged={() => void state.reload()} />
+            ) : null}
+            {/* Two of the three are about money, so admins only (issue 167). */}
+            {!d.archived && org?.role === 'admin' ? (
+              <SupplierReminders kind="manual" supplierId={d.id} />
             ) : null}
             {!d.archived ? <SupplierTelegram supplierId={d.id} /> : null}
             {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
@@ -253,73 +253,6 @@ export default function OwnSupplier() {
           </>
         )}
       </Loaded>
-    </div>
-  );
-}
-
-interface LinkedSupplier {
-  status: 'pending' | 'approved';
-  organization: { id: string; name: string };
-}
-
-/**
- * Decided 2026-12-13 (owner): the supplier joined Haydar Store, so the store moves over to its real
- * account, picked from the suppliers the store is connected with. This one is archived and points
- * there; its open orders stay.
- */
-function MoveOver({
-  supplier,
-  onCancel,
-  onMoved,
-}: {
-  supplier: Detail;
-  onCancel: () => void;
-  onMoved: () => void;
-}) {
-  const linked = useLoad(() => get<{ items: LinkedSupplier[] }>('/market/suppliers'));
-  const act = useAction();
-  const [orgId, setOrgId] = useState('');
-  const options = linked.data?.items ?? [];
-
-  const move = async () => {
-    const r = await act.run(() =>
-      post(
-        `/market/custom-suppliers/${supplier.id}/merge`,
-        { organizationId: orgId },
-        { ifMatch: supplier.version },
-      ),
-    );
-    if (r) onMoved();
-  };
-
-  return (
-    <div className="card stack">
-      <h3>{t('Joined Haydar Store?')}</h3>
-      <Loaded
-        state={linked}
-        isEmpty={(d) => !d.items.length}
-        empty={t('Connect with them under suppliers first.')}
-      >
-        {() => (
-          <div className="row" style={{ flexWrap: 'wrap' }}>
-            <select value={orgId} onChange={(e) => setOrgId(e.target.value)}>
-              <option value="">{t('Their Haydar Store account')}</option>
-              {options.map((o) => (
-                <option key={o.organization.id} value={o.organization.id}>
-                  {o.organization.name}
-                </option>
-              ))}
-            </select>
-            <button disabled={!orgId || act.busy} onClick={() => void move()}>
-              {t('Move over')}
-            </button>
-          </div>
-        )}
-      </Loaded>
-      <ErrorNote error={act.error} />
-      <button className="ghost" onClick={onCancel}>
-        {t('Cancel')}
-      </button>
     </div>
   );
 }

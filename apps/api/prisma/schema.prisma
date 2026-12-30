@@ -442,6 +442,14 @@ model Organization {
   customSupplierCategories    CustomSupplierCategory[]
   customSupplierOrders        CustomSupplierOrder[]
   customSupplierPayments      CustomSupplierPayment[]
+  supplierTaxInvoices         SupplierTaxInvoice[]
+  supplierReminders SupplierReminder[]
+  sharedItemLinks SharedItemLink[]
+  sharedPages CustomSupplierAccess[] @relation("SharedPages")
+  balancesOwed SupplierBalanceAgreement[] @relation("BalancesOwed")
+  balancesDue SupplierBalanceAgreement[] @relation("BalancesDue")
+  lookedAfterPages CustomSupplierAccess[] @relation("LookedAfterPages")
+  customSupplierDocuments     CustomSupplierDocument[]
   customSupplierOrderLines    CustomSupplierOrderLine[]
   operationManuals            OperationManual[]
   expenses                    Expense[]
@@ -708,6 +716,7 @@ model Product {
   newProducts      NewProduct[]
   clientLines      ClientPurchaseLine[]
   customItems      CustomSupplierItem[]
+  sharedItemLinks SharedItemLink[]
 
   @@unique([id, organizationId])
   @@map("products")
@@ -2728,6 +2737,12 @@ model CustomSupplier {
   /// what it owed that morning (negative: the supplier owed the store). Null: not kept.
   moneyFrom       DateTime? @map("money_from") @db.Date
   openingBalance  Int       @default(0) @map("opening_balance")
+  /// Decided 2026-12-29 (owner, issue 167): its business details, as a connected supplier has them.
+  /// The store's own notes: never shown to other stores, also when the supplier is public.
+  businessNumber  String?   @map("business_number")
+  representative  String?
+  address         String?
+  invoiceEmail    String?   @map("invoice_email")
   createdById     String    @map("created_by") @db.Uuid
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
   version         Int       @default(1)
@@ -2739,6 +2754,10 @@ model CustomSupplier {
   categories   CustomSupplierCategory[]
   orders       CustomSupplierOrder[]
   payments     CustomSupplierPayment[]
+  taxInvoices  SupplierTaxInvoice[]
+  supplierReminders SupplierReminder[]
+  access CustomSupplierAccess[]
+  documents    CustomSupplierDocument[]
 
   @@unique([id, organizationId])
   @@index([organizationId, archivedAt])
@@ -2767,6 +2786,8 @@ model CustomSupplierItem {
   piecePrice     Int?      @map("piece_price")
   /// An item sold by the box that can be ordered by the piece too.
   alsoByPiece    Boolean   @default(false) @map("also_by_piece")
+  /// Decided 2026-12-29 (owner, issue 167): starred ones come first on the order page.
+  starred        Boolean   @default(false)
   /// Decided 2026-12-29 (owner, issue 166): one of this supplier's own categories; empty is Other.
   categoryId     String?   @map("category_id") @db.Uuid
   sortOrder      Int       @default(0) @map("sort_order")
@@ -2779,11 +2800,200 @@ model CustomSupplierItem {
   supplier     CustomSupplier            @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
   category     CustomSupplierCategory?   @relation(fields: [categoryId, supplierId, organizationId], references: [id, supplierId, organizationId], onDelete: Restrict, map: "custom_supplier_items_category_fkey")
   product      Product                   @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  sharedLinks  SharedItemLink[]
   orderLines   CustomSupplierOrderLine[]
 
   @@unique([id, organizationId])
   @@index([organizationId, supplierId])
   @@map("custom_supplier_items")
+}
+
+/// Decided 2026-12-29 (owner, issue 166): a Manual supplier's own categories, as in that supplier's
+/// catalog (Drinks, Grocery), apart from the store's product categories (ProductType). Two working
+/// ones never share a name (a partial unique index in the migration). Removing one archives it.
+model CustomSupplierCategory {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierId     String    @map("supplier_id") @db.Uuid
+  name           String
+  sortOrder      Int       @default(0) @map("sort_order")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier       @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  items        CustomSupplierItem[]
+
+  @@unique([id, supplierId, organizationId])
+  @@index([organizationId, supplierId])
+  @@map("custom_supplier_categories")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): a document of a Manual supplier (business registration,
+/// halal certificate), kept by the store and shown to nobody else. Taking one off keeps the row.
+model CustomSupplierDocument {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierId     String    @map("supplier_id") @db.Uuid
+  /// business_registration, halal_certificate or other.
+  kind           String
+  title          String
+  fileKey        String    @map("file_key")
+  validUntil     DateTime? @map("valid_until") @db.Date
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdById    String    @map("created_by") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, supplierId])
+  @@map("custom_supplier_documents")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): what a store owes the supplier that looks after its page,
+/// as both sides confirm it. Both read it (RLS); nobody else.
+model SupplierBalanceAgreement {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The store.
+  organizationId  String    @map("organization_id") @db.Uuid
+  accessId        String    @map("access_id") @db.Uuid
+  supplierOrgId   String    @map("supplier_org_id") @db.Uuid
+  /// What was owed at the end of this day; negative when the store paid ahead.
+  asOf            DateTime  @map("as_of") @db.Date
+  amount          Int
+  /// 'proposed', 'agreed' or 'replaced'. One open ('proposed') amount per access.
+  status          String    @default("proposed")
+  proposedByOrgId String    @map("proposed_by_org_id") @db.Uuid
+  proposedById    String    @map("proposed_by") @db.Uuid
+  decidedById     String?   @map("decided_by") @db.Uuid
+  decidedAt       DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  store    Organization         @relation("BalancesOwed", fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier Organization         @relation("BalancesDue", fields: [supplierOrgId], references: [id], onDelete: Restrict)
+  access   CustomSupplierAccess @relation(fields: [accessId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([accessId, createdAt])
+  @@map("supplier_balance_agreements")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): which of its own products the supplier says an item of a
+/// shared list is. Items with the same barcode need no row. The rows belong to the supplier.
+model SharedItemLink {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The supplier.
+  organizationId       String   @map("organization_id") @db.Uuid
+  customSupplierItemId String   @map("custom_supplier_item_id") @db.Uuid
+  /// Null: the supplier said the barcode or the guess was wrong.
+  productId            String?  @map("product_id") @db.Uuid
+  createdById          String   @map("created_by") @db.Uuid
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  item         CustomSupplierItem @relation(fields: [customSupplierItemId], references: [id], onDelete: Restrict)
+  product      Product?           @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, customSupplierItemId])
+  @@map("shared_item_links")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): the real supplier may look after the page of a Manual
+/// supplier. The page stays the store's; this is only the permission. Both sides read it (RLS).
+model CustomSupplierAccess {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// The store.
+  organizationId   String    @map("organization_id") @db.Uuid
+  customSupplierId String    @map("custom_supplier_id") @db.Uuid
+  supplierOrgId    String    @map("supplier_org_id") @db.Uuid
+  /// 'offered', 'active', 'declined' or 'ended'. One open (offered or active) row per page.
+  status           String    @default("offered")
+  offeredById      String    @map("offered_by") @db.Uuid
+  decidedById      String?   @map("decided_by") @db.Uuid
+  decidedAt        DateTime? @map("decided_at") @db.Timestamptz(3)
+  endedById        String?   @map("ended_by") @db.Uuid
+  endedByOrgId     String?   @map("ended_by_org_id") @db.Uuid
+  endedAt          DateTime? @map("ended_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization   @relation("SharedPages", fields: [organizationId], references: [id], onDelete: Restrict)
+  supplierOrg    Organization   @relation("LookedAfterPages", fields: [supplierOrgId], references: [id], onDelete: Restrict)
+  customSupplier CustomSupplier @relation(fields: [customSupplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  balances       SupplierBalanceAgreement[]
+
+  @@unique([id, organizationId])
+  @@index([supplierOrgId, status])
+  @@map("custom_supplier_access")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): the store's own reminders about one supplier (Manual or
+/// connected): to order, to pay if something is owed, to ask for last month's tax invoice.
+model SupplierReminder {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  customSupplierId String?   @map("custom_supplier_id") @db.Uuid
+  supplierOrgId    String?   @map("supplier_org_id") @db.Uuid
+  /// HH:MM in the organization's time zone, for all three.
+  time             String    @default("09:00")
+  orderOn          Boolean   @default(false) @map("order_on")
+  /// 0 = Sunday.
+  orderWeekdays    Int[]     @default([]) @map("order_weekdays") @db.SmallInt
+  orderSentOn      DateTime? @map("order_sent_on") @db.Date
+  payOn            Boolean   @default(false) @map("pay_on")
+  /// A day the month does not have means its last day.
+  payDay           Int       @default(25) @map("pay_day") @db.SmallInt
+  paySentOn        DateTime? @map("pay_sent_on") @db.Date
+  taxOn            Boolean   @default(false) @map("tax_on")
+  taxDay           Int       @default(5) @map("tax_day") @db.SmallInt
+  taxSentOn        DateTime? @map("tax_sent_on") @db.Date
+  updatedById      String?   @map("updated_by") @db.Uuid
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customSupplier CustomSupplier? @relation(fields: [customSupplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, customSupplierId], map: "supplier_reminders_custom_key")
+  @@unique([organizationId, supplierOrgId], map: "supplier_reminders_org_key")
+  @@map("supplier_reminders")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): a tax invoice a supplier issued on Hometax, kept to compare
+/// with what the store paid. From a Manual supplier or a connected one (a database check holds
+/// exactly one). Removing keeps the row.
+model SupplierTaxInvoice {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  customSupplierId String?   @map("custom_supplier_id") @db.Uuid
+  supplierOrgId    String?   @map("supplier_org_id") @db.Uuid
+  issuedOn         DateTime  @map("issued_on") @db.Date
+  /// Without VAT; negative on a corrected (reduced) invoice.
+  supplyAmount     Int       @map("supply_amount")
+  /// 0 for VAT-free goods.
+  vat              Int       @default(0)
+  /// Hometax's own number for it (24 letters and digits). Unique among kept ones (partial index).
+  approvalNumber   String?   @map("approval_number")
+  note             String?
+  fileKey          String?   @map("file_key")
+  createdById      String    @map("created_by") @db.Uuid
+  removedAt        DateTime? @map("removed_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  customSupplier CustomSupplier? @relation(fields: [customSupplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@index([organizationId, issuedOn])
+  @@map("supplier_tax_invoices")
 }
 
 /// Decided 2026-12-29 (owner, issue 167): a payment the store made to a Manual supplier. The store's
@@ -2813,29 +3023,6 @@ model CustomSupplierPayment {
   @@unique([organizationId, idempotencyKey])
   @@index([organizationId, supplierId, paidOn])
   @@map("custom_supplier_payments")
-}
-
-/// Decided 2026-12-29 (owner, issue 166): a Manual supplier's own categories, as in that supplier's
-/// catalog (Drinks, Grocery), apart from the store's product categories (ProductType). Two working
-/// ones never share a name (a partial unique index in the migration). Removing one archives it.
-model CustomSupplierCategory {
-  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId String    @map("organization_id") @db.Uuid
-  supplierId     String    @map("supplier_id") @db.Uuid
-  name           String
-  sortOrder      Int       @default(0) @map("sort_order")
-  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(3)
-  version        Int       @default(1)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  supplier     CustomSupplier       @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  items        CustomSupplierItem[]
-
-  @@unique([id, supplierId, organizationId])
-  @@index([organizationId, supplierId])
-  @@map("custom_supplier_categories")
 }
 
 /// Decided 2026-12-13 (owner): an order a store places with one of its own suppliers, picked up

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { BalanceAgreement } from './balance-agreement';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from './confirm-dialog';
 import { Icon } from './icons';
@@ -86,119 +87,127 @@ export function OwnSupplierMoney({ supplierId }: { supplierId: string }) {
     void state.reload();
   };
   return (
-    <Loaded state={state}>
-      {(f) =>
-        f.startedOn === null || open === 'start' ? (
-          <StartMoney
-            supplierId={supplierId}
-            f={f}
-            onDone={done}
-            onCancel={f.startedOn === null ? undefined : () => setOpen(null)}
-          />
-        ) : (
-          <div className="stack" data-testid="own-money">
-            <section className="card stack" style={{ gap: 6 }}>
+    <>
+      {/* Decided 2026-12-29 (owner, issue 167): only while the supplier looks after the page. */}
+      <BalanceAgreement
+        side="store"
+        path={`/market/custom-suppliers/${supplierId}/balance`}
+        onAgreed={() => void state.reload()}
+      />
+      <Loaded state={state}>
+        {(f) =>
+          f.startedOn === null || open === 'start' ? (
+            <StartMoney
+              supplierId={supplierId}
+              f={f}
+              onDone={done}
+              onCancel={f.startedOn === null ? undefined : () => setOpen(null)}
+            />
+          ) : (
+            <div className="stack" data-testid="own-money">
+              <section className="card stack" style={{ gap: 6 }}>
+                <span className="muted small">
+                  {f.owed! < 0 ? t('You paid ahead') : t('You owe')}
+                </span>
+                <p className="big" style={{ margin: 0 }} data-testid="own-owed">
+                  {won(Math.abs(f.owed!))}
+                </p>
+                <span className="muted small">
+                  {t('{received} taken into stock, {paid} paid since {date}', {
+                    received: won(f.received),
+                    paid: won(f.paid),
+                    date: shortDate(f.startedOn),
+                  })}
+                </span>
+                <span className="row between">
+                  <span className="muted small">
+                    {f.openingBalance < 0
+                      ? t('They owed you {amount} at the start', { amount: won(-f.openingBalance) })
+                      : t('You owed {amount} at the start', { amount: won(f.openingBalance) })}
+                  </span>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    data-testid="change-start"
+                    onClick={() => setOpen('start')}
+                  >
+                    {t('Change')}
+                  </button>
+                </span>
+                {f.unpricedLines ? (
+                  <div className="notice">
+                    {t('{n} items taken into stock have no price, so they are not counted.', {
+                      n: f.unpricedLines,
+                    })}
+                  </div>
+                ) : null}
+              </section>
+              {open === 'pay' ? (
+                <LogOwnPayment
+                  suppliers={[{ supplierId, startedOn: f.startedOn }]}
+                  onDone={done}
+                  onCancel={() => setOpen(null)}
+                />
+              ) : (
+                <button type="button" onClick={() => setOpen('pay')} data-testid="log-payment">
+                  {t('Log a payment')}
+                </button>
+              )}
+              <RangePicker days={days} onDays={setDays} />
               <span className="muted small">
-                {f.owed! < 0 ? t('You paid ahead') : t('You owe')}
-              </span>
-              <p className="big" style={{ margin: 0 }} data-testid="own-owed">
-                {won(Math.abs(f.owed!))}
-              </p>
-              <span className="muted small">
-                {t('{received} taken into stock, {paid} paid since {date}', {
-                  received: won(f.received),
-                  paid: won(f.paid),
-                  date: shortDate(f.startedOn),
+                {t('In these dates: {received} taken into stock, {paid} paid', {
+                  received: won(f.period.received),
+                  paid: won(f.period.paid),
                 })}
               </span>
-              <span className="row between">
-                <span className="muted small">
-                  {f.openingBalance < 0
-                    ? t('They owed you {amount} at the start', { amount: won(-f.openingBalance) })
-                    : t('You owed {amount} at the start', { amount: won(f.openingBalance) })}
-                </span>
-                <button
-                  type="button"
-                  className="ghost small"
-                  data-testid="change-start"
-                  onClick={() => setOpen('start')}
-                >
-                  {t('Change')}
-                </button>
-              </span>
-              {f.unpricedLines ? (
-                <div className="notice">
-                  {t('{n} items taken into stock have no price, so they are not counted.', {
-                    n: f.unpricedLines,
-                  })}
-                </div>
-              ) : null}
-            </section>
-            {open === 'pay' ? (
-              <LogOwnPayment
-                suppliers={[{ supplierId, startedOn: f.startedOn }]}
-                onDone={done}
-                onCancel={() => setOpen(null)}
-              />
-            ) : (
-              <button type="button" onClick={() => setOpen('pay')} data-testid="log-payment">
-                {t('Log a payment')}
-              </button>
-            )}
-            <RangePicker days={days} onDays={setDays} />
-            <span className="muted small">
-              {t('In these dates: {received} taken into stock, {paid} paid', {
-                received: won(f.period.received),
-                paid: won(f.period.paid),
-              })}
-            </span>
-            {f.entries.length ? (
-              <div className="list">
-                {f.entries.map((e) =>
-                  e.kind === 'order' ? (
-                    <Link
-                      key={e.id}
-                      className="list-row"
-                      data-testid="money-order"
-                      href={`/app/suppliers/own/${supplierId}/orders/${e.id}`}
-                    >
-                      <span className="grow">
-                        <b>{t('Order #{n}', { n: e.number })}</b>
-                        <span className="muted small">
-                          {t('Taken into stock {date}', { date: shortDate(e.date) })}
+              {f.entries.length ? (
+                <div className="list">
+                  {f.entries.map((e) =>
+                    e.kind === 'order' ? (
+                      <Link
+                        key={e.id}
+                        className="list-row"
+                        data-testid="money-order"
+                        href={`/app/suppliers/own/${supplierId}/orders/${e.id}`}
+                      >
+                        <span className="grow">
+                          <b>{t('Order #{n}', { n: e.number })}</b>
+                          <span className="muted small">
+                            {t('Taken into stock {date}', { date: shortDate(e.date) })}
+                          </span>
                         </span>
-                      </span>
-                      <b>{won(e.amount)}</b>
-                      <Icon name="right" size={20} />
-                    </Link>
-                  ) : editing === e.id ? (
-                    <div key={e.id} className="list-row">
-                      <EditPayment
+                        <b>{won(e.amount)}</b>
+                        <Icon name="right" size={20} />
+                      </Link>
+                    ) : editing === e.id ? (
+                      <div key={e.id} className="list-row">
+                        <EditPayment
+                          supplierId={supplierId}
+                          p={e}
+                          startedOn={f.startedOn!}
+                          onDone={done}
+                          onCancel={() => setEditing(null)}
+                        />
+                      </div>
+                    ) : (
+                      <PaymentLine
+                        key={e.id}
                         supplierId={supplierId}
                         p={e}
-                        startedOn={f.startedOn!}
+                        onEdit={() => setEditing(e.id)}
                         onDone={done}
-                        onCancel={() => setEditing(null)}
                       />
-                    </div>
-                  ) : (
-                    <PaymentLine
-                      key={e.id}
-                      supplierId={supplierId}
-                      p={e}
-                      onEdit={() => setEditing(e.id)}
-                      onDone={done}
-                    />
-                  ),
-                )}
-              </div>
-            ) : (
-              <div className="empty">{t('Nothing in these dates.')}</div>
-            )}
-          </div>
-        )
-      }
-    </Loaded>
+                    ),
+                  )}
+                </div>
+              ) : (
+                <div className="empty">{t('Nothing in these dates.')}</div>
+              )}
+            </div>
+          )
+        }
+      </Loaded>
+    </>
   );
 }
 
