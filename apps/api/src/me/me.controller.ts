@@ -7,9 +7,11 @@ import {
   Post,
   Put,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { HandoffService } from '../auth/handoff.service';
 import { type AuthUser, CurrentUser } from '../common/request-context';
 import { ZodBody } from '../common/zod';
@@ -21,6 +23,11 @@ import {
   type UpdateMeInput,
   updateMeSchema,
 } from './me.schemas';
+import {
+  AccountDeletionService,
+  type DeleteAccountInput,
+  deleteAccountSchema,
+} from './account-deletion.service';
 import { MAX_AVATAR_BYTES, MeService } from './me.service';
 
 @Controller('me')
@@ -28,6 +35,7 @@ export class MeController {
   constructor(
     private readonly me: MeService,
     private readonly handoffs: HandoffService,
+    private readonly deletion: AccountDeletionService,
   ) {}
 
   @Get()
@@ -84,5 +92,23 @@ export class MeController {
   @HttpCode(204)
   async signOutEverywhere(@CurrentUser() user: AuthUser): Promise<void> {
     await this.me.signOutEverywhere(user);
+  }
+
+  /** Decided 2026-12-29 (owner): what deleting the account would end, read before asking for it. */
+  @Get('deletion')
+  deletionCheck(@CurrentUser() user: AuthUser) {
+    return this.deletion.check(user);
+  }
+
+  /** Deletes the person's own account (required by the App Store and Google Play). */
+  @Post('delete')
+  @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  deleteAccount(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(deleteAccountSchema) body: DeleteAccountInput,
+  ) {
+    return this.deletion.delete(user, body);
   }
 }
