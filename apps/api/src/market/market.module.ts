@@ -39,6 +39,7 @@ import { PromotionsController } from './promotions.controller';
 import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
 import { OrderDraftsService } from './order-drafts.service';
+import { OrderSuggestionsService } from './order-suggestions.service';
 import { ProductOffersController } from './product-offers.controller';
 import { ProductOffersService } from './product-offers.service';
 import { PartnersController } from './partners.controller';
@@ -101,6 +102,7 @@ import { GeocodeService } from '../organizations/geocode';
     PromotionsService,
     PartnersService,
     OrderDraftsService,
+    OrderSuggestionsService,
     ProductOffersService,
     SalesService,
     SlowSellersService,
