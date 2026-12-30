@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
+import { drawn } from '../lib/checkout-place';
 import type { Membership } from '../lib/menu';
 import { type PageName, pageName } from '../lib/pages';
+import { Checkout } from './checkout';
 import { More } from './more';
 import type { PageProps } from './props';
 import { Scan } from './scan';
@@ -23,10 +25,12 @@ const BODY: Record<PageName, PageBody> = {
   supplier: SupplierPage,
   order: NewOrder,
   truck: Truck,
+  checkout: Checkout,
 };
 
 /** The app's own page for an address; null opens the website, already signed in. */
-export function pageFor(path: string, _org: Membership): PageBody | null {
+export function pageFor(path: string, org: Membership): PageBody | null {
   const name = pageName(path);
+  if (name === 'checkout' && !drawn(path, org)) return null;
   return name && BODY[name];
 }

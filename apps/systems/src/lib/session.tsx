@@ -12,6 +12,7 @@ import {
   ApiError,
   copies,
   db,
+  forgetProof,
   forgetPush,
   getLocale,
   isLocale,
@@ -126,6 +127,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (live) setReady(true);
     })();
     const off = onSignedOut(() => {
+      forgetProof();
       setMe(null);
       setOrg(null);
       setOrgId(null);
