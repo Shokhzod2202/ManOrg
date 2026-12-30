@@ -21,12 +21,30 @@ const PREFIXES: Record<AgentScope, string[]> = {
   catalog: ['market.products.', 'market.tiers.', 'market.catalog.', 'market.profile.', 'products.'],
   inventory: ['market.stock.', 'market.sales.'],
   orders: ['orders.', 'deliveries.', 'market.customSuppliers.'],
-  finance: ['finance.', 'invoices.', 'payments.', 'settlement.', 'prices.'],
+  finance: [
+    'finance.',
+    'invoices.',
+    'payments.',
+    'settlement.',
+    'prices.',
+    // Decided 2026-12-29 (owner, issue 167): what a store owes, pays and is invoiced is money,
+    // also at a Manual supplier; the rest of that supplier is under orders.
+    'market.customSuppliers.money',
+    'market.taxInvoices.',
+  ],
   staff: ['shifts.', 'punch.', 'hours.', 'members.', 'applications.', 'teams.', 'output.'],
   tasks: ['tasks.'],
   manuals: ['market.manuals.', 'recipes.'],
   expenses: ['market.expenses.', 'ingredients.'],
 };
+
+/** The area a capability is in: the longest prefix decides, so money is never read through orders. */
+function areaOf(capability: Capability): AgentScope | null {
+  const [best] = AGENT_SCOPES.flatMap((s) => PREFIXES[s].map((p) => [p, s] as const))
+    .filter(([p]) => capability.startsWith(p))
+    .sort(([a], [b]) => b.length - a.length);
+  return best?.[1] ?? null;
+}
 
 /** Whether a key limited to `scopes` may use a route that needs `capability`. */
 export function scopeAllows(
@@ -36,7 +54,6 @@ export function scopeAllows(
   if (!scopes.length) return true;
   // Routes that name no capability decide inside the service; scoped keys stay out of them.
   if (!capability) return false;
-  return scopes.some((s) =>
-    (PREFIXES[s as AgentScope] ?? []).some((p) => capability.startsWith(p)),
-  );
+  const area = areaOf(capability);
+  return area !== null && scopes.includes(area);
 }
