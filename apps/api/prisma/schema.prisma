@@ -1316,6 +1316,8 @@ model DeviceToken {
   userId    String         @map("user_id") @db.Uuid
   token     String         @unique
   platform  DevicePlatform
+  /// Decided 2026-12-29 (owner): the phone app it belongs to, `systems` or `haypay`.
+  app       String         @default("systems")
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 

@@ -3,17 +3,12 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { patch } from '../lib/api';
 import { LanguagePicker, t } from '../lib/i18n';
+import { joinTarget } from '../lib/join-target';
 import { useSession } from '../lib/session';
 import { useAction } from '../lib/use-load';
 import { Icon } from './icons';
 import { Scanner } from './scanner';
 import { TelegramPrompt } from './telegram';
-
-/** The store and token in a join link or QR poster (full address, path, or with /client). */
-export function joinTarget(text: string): { storeId: string; token: string } | null {
-  const m = /\/join\/([0-9a-fA-F-]{36})\/([A-Za-z0-9_-]+)/.exec(text.trim());
-  return m ? { storeId: m[1]!, token: m[2]! } : null;
-}
 
 /**
  * Decided 2026-12-10 (owner): a client who has not joined a store yet gets a welcome, not an empty
