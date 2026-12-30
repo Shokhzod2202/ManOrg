@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedPaths, isUnder, mayOpen, navFor } from './nav';
+import { allowedPaths, isUnder, litPath, mayOpen, navFor } from './nav';
 
 const labels = (type: 'contractor' | 'distributor', role: 'admin' | 'employee') => {
   const n = navFor(type, role);
@@ -102,6 +102,12 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
     expect(isUnder('/app/orders', '/app')).toBe(false);
     expect(isUnder('/app/orders/x', '/app/orders')).toBe(true);
     expect(isUnder('/app/order', '/app/orders')).toBe(false);
+  });
+
+  it('lights Suppliers on a Manual supplier page, and Find suppliers only on its own', () => {
+    expect(litPath('/app/suppliers/own/x/order')).toBe('/app/distributors');
+    expect(litPath('/app/suppliers')).toBe('/app/suppliers');
+    expect(litPath('/app/stock')).toBe('/app/stock');
   });
 
   it('gives a store Manager the admin menu without money, people and organization settings', () => {
