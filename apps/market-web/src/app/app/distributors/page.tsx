@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { QuickAutoStockIn } from '../../../components/auto-stock-in';
+import { ownBalances } from '../../../components/own-supplier-money';
 import { SupplierLogo } from '../../../components/supplier-logo';
 import { Icon } from '../../../components/icons';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
@@ -67,6 +68,14 @@ export default function Suppliers() {
     );
     return new Map(rows);
   }, [list.data, seesMoney]);
+  // Decided 2026-12-29 (owner, issue 167): Manual suppliers show what is owed too, once it is kept.
+  const ownOwed = useLoad(
+    async () =>
+      new Map(
+        (seesMoney ? await ownBalances().catch(() => []) : []).map((b) => [b.supplierId, b.owed]),
+      ),
+    [seesMoney],
+  );
   const [sorting, setSorting] = useState(false);
   const [local, setLocal] = useState<string[] | null>(null);
   const saved = local ?? me?.preferences?.supplierOrder?.[orgId] ?? [];
@@ -246,6 +255,11 @@ export default function Suppliers() {
                         {[m.phone, t('{n} items', { n: m.itemCount })].filter(Boolean).join(' · ')}
                       </span>
                       <span className="row" style={{ gap: 4, marginTop: 4, justifySelf: 'start' }}>
+                        {(ownOwed.data?.get(m.id) ?? 0) > 0 ? (
+                          <span className="pill warn" data-testid="manual-owed">
+                            {t('Owe {due}', { due: won(ownOwed.data?.get(m.id)) })}
+                          </span>
+                        ) : null}
                         <span className="pill bad" data-testid="supplier-manual">
                           {t('Manual')}
                         </span>
