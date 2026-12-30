@@ -229,6 +229,10 @@ function Checkout() {
   const go = (id: Tab, next?: Sub) =>
     router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
   const s = summary.data;
+  // Staff see orders for pickup once the store takes them; who runs the store always does.
+  const shownSubs = subs.filter(
+    (x) => x.id !== 'pickup' || may('manager') || s?.pickup || x.id === sub,
+  );
   const toGlance = glance.data?.open?.toGlance ?? 0;
   const badge = (id: Tab | Sub): number => {
     if (!s) return 0;
@@ -277,9 +281,9 @@ function Checkout() {
             </button>
           ))}
         </div>
-        {subs.length > 1 ? (
+        {shownSubs.length > 1 ? (
           <div className="seg co-sub" role="tablist">
-            {subs.map((x) => (
+            {shownSubs.map((x) => (
               <button
                 key={x.id}
                 type="button"
