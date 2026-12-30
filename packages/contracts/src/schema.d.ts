@@ -5630,6 +5630,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/custom-suppliers/balances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the store owes its private suppliers (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). `owed` is the starting balance plus the orders taken into stock minus the payments, counted from the day the store started keeping it; negative when the store paid ahead. It is null for a supplier the store does not keep it for, so old orders paid long ago never show as a debt.
+         */
+        get: operations["listCustomSupplierBalances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/finance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One private supplier's money (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167): what was received, what was paid and what is owed since the store started keeping it, with the orders and payments of the chosen days, newest first. An order counts on the day it was taken into stock, for the pieces that really came (or what the invoice was corrected to) at the line's price; an order never taken in adds nothing.
+         */
+        get: operations["getCustomSupplierFinance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/finance/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the starting balance with a private supplier (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The day the store starts keeping what it owes, and what it owed that morning; negative when the supplier owed the store. Orders and payments before that day do not count. It can be changed later. Audited.
+         */
+        put: operations["startCustomSupplierFinance"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a payment to a private supplier (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The store's own record: it counts at once, since nobody is on the other side to confirm it. The day may be in the past, back to the day of the starting balance; without one it answers 422 MONEY_NOT_STARTED. The receipt is optional and can be added later. The same Idempotency-Key logs the payment once (409 IDEMPOTENCY_KEY_USED when the amount or day differs). Audited.
+         */
+        post: operations["logCustomSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct a logged payment (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Audited with the old and new values.
+         */
+        patch: operations["updateCustomSupplierPayment"];
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/payments/{paymentId}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or replace a payment's receipt (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). A new file takes the old one's place; the old file is kept in storage. Audited.
+         */
+        post: operations["setCustomSupplierPaymentProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/payments/{paymentId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take out a payment logged by mistake (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Nothing is deleted: it stays in the list, marked, and no longer counts. /restore puts it back. Audited.
+         */
+        post: operations["removeCustomSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/payments/{paymentId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a removed payment back (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). It counts again. Audited.
+         */
+        post: operations["restoreCustomSupplierPayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}": {
         parameters: {
             query?: never;
@@ -9015,6 +9175,78 @@ export interface components {
              */
             unit?: "box" | "piece";
         };
+        CustomSupplierBalance: {
+            /** Format: uuid */
+            supplierId: string;
+            name: string;
+            archived: boolean;
+            /** Format: date */
+            startedOn: string | null;
+            /** @description Won the store owes; negative when paid ahead; null when it is not kept. */
+            owed: number | null;
+            /** @description Received lines without a price, so not in `owed`. */
+            unpricedLines: number;
+        };
+        CustomSupplierPayment: {
+            /** Format: uuid */
+            id: string;
+            amount: number;
+            /** Format: date */
+            paidOn: string;
+            /** @enum {string} */
+            method: "transfer" | "cash" | "card" | "other";
+            note: string | null;
+            removed: boolean;
+            /** @description A short-lived link to the receipt. */
+            proofUrl: string | null;
+            version: number;
+        };
+        CustomSupplierFinance: {
+            /** Format: uuid */
+            supplierId: string;
+            name: string;
+            /** Format: date */
+            startedOn: string | null;
+            openingBalance: number;
+            /** @description All that counts since startedOn. */
+            received: number;
+            /** @description All that counts since startedOn. */
+            paid: number;
+            owed: number | null;
+            unpricedLines: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description The same two totals, for the chosen days only. */
+            period: {
+                received: number;
+                paid: number;
+            };
+            entries: ({
+                /** @enum {string} */
+                kind: "order";
+                /** Format: uuid */
+                id: string;
+                /**
+                 * Format: date
+                 * @description When it was taken into stock.
+                 */
+                date: string;
+                amount: number;
+                number: number;
+                unpricedLines: number;
+            } | (components["schemas"]["CustomSupplierPayment"] & {
+                /** @enum {string} */
+                kind: "payment";
+                /** Format: date */
+                date: string;
+                /** @description False when removed, or paid before the starting balance. */
+                counts: boolean;
+            }))[];
+            /** @description The supplier's version, for changing the start. */
+            version: number;
+        };
         CustomSupplierOrder: {
             /** Format: uuid */
             id: string;
@@ -9032,6 +9264,8 @@ export interface components {
             lineCount: number;
             total: number;
             unpricedLines: number;
+            /** @description Decided 2026-12-29 (issue 167). What a received order counts for as owed: the pieces that came at the line's price. Null until it is taken into stock. */
+            owed: number | null;
             /** @description The supplier's no-sign-in link, relative to the store app; null until made. */
             sharePath: string | null;
             /** Format: date-time */
@@ -12505,7 +12739,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
                             /** @description The learned value */
                             value: string | null;
                             lastValue: string;
@@ -12538,8 +12772,8 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month. */
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other. */
                     value: string;
                 };
             };
@@ -12595,7 +12829,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
+                    key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
                 };
             };
         };
@@ -12633,7 +12867,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
                     /** @enum {string} */
                     confirm: "DELETE";
                     password: string;
@@ -12681,7 +12915,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             /** @enum {string} */
-                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
+                            key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
                             counts: {
                                 [key: string]: number;
                             };
@@ -12713,7 +12947,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span";
+                    scope: "all" | "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
                 };
             };
         };
@@ -23761,6 +23995,315 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    listCustomSupplierBalances: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CustomSupplierBalance"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getCustomSupplierFinance: {
+        parameters: {
+            query?: {
+                /** @description First day; 90 days up to `to` when left out. */
+                from?: string;
+                /** @description Last day; today when left out. */
+                to?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierFinance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    startCustomSupplierFinance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: date
+                     * @description Today or earlier.
+                     */
+                    startedOn: string;
+                    openingBalance: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierFinance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    logCustomSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    amount: number;
+                    /** Format: date */
+                    paidOn: string;
+                    /**
+                     * @default transfer
+                     * @enum {string}
+                     */
+                    method?: "transfer" | "cash" | "card" | "other";
+                    note?: string;
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG, WebP or PDF up to 10 MB.
+                     */
+                    proof?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPayment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    updateCustomSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount?: number;
+                    /** Format: date */
+                    paidOn?: string;
+                    /** @enum {string} */
+                    method?: "transfer" | "cash" | "card" | "other";
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPayment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    setCustomSupplierPaymentProof: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG, WebP or PDF up to 10 MB.
+                     */
+                    proof: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPayment"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeCustomSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPayment"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    restoreCustomSupplierPayment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPayment"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
         };
     };
     getCustomSupplier: {

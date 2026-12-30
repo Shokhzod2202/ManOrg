@@ -441,6 +441,7 @@ model Organization {
   customSupplierItems         CustomSupplierItem[]
   customSupplierCategories    CustomSupplierCategory[]
   customSupplierOrders        CustomSupplierOrder[]
+  customSupplierPayments      CustomSupplierPayment[]
   customSupplierOrderLines    CustomSupplierOrderLine[]
   operationManuals            OperationManual[]
   expenses                    Expense[]
@@ -2723,6 +2724,10 @@ model CustomSupplier {
   addedCount      Int       @default(0) @map("added_count")
   /// Decided 2026-12-26 (owner): the logo the store gave this supplier (storage key).
   logoKey         String?   @map("logo_key")
+  /// Decided 2026-12-29 (owner, issue 167): the day the store starts keeping what it owes here, and
+  /// what it owed that morning (negative: the supplier owed the store). Null: not kept.
+  moneyFrom       DateTime? @map("money_from") @db.Date
+  openingBalance  Int       @default(0) @map("opening_balance")
   createdById     String    @map("created_by") @db.Uuid
   archivedAt      DateTime? @map("archived_at") @db.Timestamptz(3)
   version         Int       @default(1)
@@ -2733,6 +2738,7 @@ model CustomSupplier {
   items        CustomSupplierItem[]
   categories   CustomSupplierCategory[]
   orders       CustomSupplierOrder[]
+  payments     CustomSupplierPayment[]
 
   @@unique([id, organizationId])
   @@index([organizationId, archivedAt])
@@ -2778,6 +2784,35 @@ model CustomSupplierItem {
   @@unique([id, organizationId])
   @@index([organizationId, supplierId])
   @@map("custom_supplier_items")
+}
+
+/// Decided 2026-12-29 (owner, issue 167): a payment the store made to a Manual supplier. The store's
+/// own record: it counts at once, and removing one keeps the row (removed_at).
+model CustomSupplierPayment {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  supplierId     String    @map("supplier_id") @db.Uuid
+  amount         Int
+  paidOn         DateTime  @map("paid_on") @db.Date
+  /// 'transfer', 'cash', 'card' or 'other'.
+  method         String    @default("transfer")
+  note           String?
+  /// The receipt (storage kind 'payment').
+  proofKey       String?   @map("proof_key")
+  idempotencyKey String?   @map("idempotency_key")
+  createdById    String    @map("created_by") @db.Uuid
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  supplier     CustomSupplier @relation(fields: [supplierId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([id, organizationId])
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, supplierId, paidOn])
+  @@map("custom_supplier_payments")
 }
 
 /// Decided 2026-12-29 (owner, issue 166): a Manual supplier's own categories, as in that supplier's
@@ -2858,6 +2893,9 @@ model CustomSupplierOrderLine {
   supplierPrice    Int?    @map("supplier_price")
   /// How many pieces the store took into stock for this line (set when the order is received).
   receivedPieces   Int?    @map("received_pieces")
+  /// Decided 2026-12-29 (issue 167): the pieces that count as owed: what came, or what the invoice
+  /// was corrected to afterwards. Null on older orders, which use received_pieces.
+  billedPieces     Int?    @map("billed_pieces")
 
   organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   order        CustomSupplierOrder @relation(fields: [orderId, organizationId], references: [id, organizationId], onDelete: Cascade)
