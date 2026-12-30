@@ -86,7 +86,7 @@ page is a record, not a plan of work.
   label, then scan the products on it; a whole shelf takes a minute or two. When off, the Store AI
   still answers from stock whether an item is in the store, just not where, so nobody gets a wrong
   answer. Related: stock places already exist as `StockLocation` (warehouse, shop floor, van) in
-  `apps/api/prisma/schema.prisma`; shelves would be finer than that. Status: **idea**. Feeds
+  `apps/api/prisma/schema.prisma`; shelves would be finer than that. Status: **built (base version)**, [decision](decisions/2026-12-30-shelf-locations.md). Feeds
   **Store AI for shoppers** above.
 
 ## Premium for distributors

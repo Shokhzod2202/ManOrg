@@ -61,6 +61,17 @@ C. Near expiry
 3. Some lots carry a suggested price cut (markdown: leftOver, percent, salePrice, until). Show each with today's price beside it, and say when belowCost is true. A sale covers every batch of that product, not only this one. Only after my OK, call set_product_sale with product_id, sale_price and until.
 4. Show me the list, the write-offs and the price cuts, and wait for my OK.`;
 
+/** Shelves → from a list or photos of the shelves (decided 2026-12-30). */
+export const SHELVES_PROMPT = `Attached is what stands on my store's shelves: a list, or one photo per shelf. Record it in HAYDAR.
+
+1. Call whoami, then shelves. If "on" is false, tell me to turn on shelf locations (More, Shelves) and stop.
+2. Shelf names are one or two letters and a number, like A1 or B12. Ask me for the name of any shelf I did not name.
+3. Match each product by barcode, then product code, then name. List the ones you cannot match or cannot read; never guess.
+4. Show me each shelf with its products, and which ones move from another shelf, and wait for my OK.
+5. Then call put_on_shelf once per shelf with shelf and product_ids (at most 200 per call).
+
+If you are not connected to HAYDAR, give me the list as a table (shelf, product, barcode) instead.`;
+
 /** Expenses → from receipts. */
 export const EXPENSES_PROMPT = `Attached are photos of receipts and bills. Record each one as an expense in HAYDAR.
 

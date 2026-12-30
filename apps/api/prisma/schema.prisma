@@ -335,6 +335,8 @@ model Organization {
   /// Decided 2026-12-15: how many days ahead the Near expiry list and the daily count use.
   /// Null means 7. Lots already expired stay on the list whatever this is.
   nearExpiryDays         Int?             @map("near_expiry_days")
+  /// Decided 2026-12-30: the shop records which shelf a product is on.
+  shelvesOn              Boolean          @default(false) @map("shelves_on")
   /// Decided 2026-12-11 (owner): deliveries this store accepts go into stock by themselves.
   /// Decided 2026-12-13 (owner, #53): shown as "Auto Stock In for all suppliers"; each supplier
   /// also has its own switch (StoreSupplierAutoStockIn). Either one on is enough.
@@ -693,6 +695,8 @@ model Product {
   hidden         Boolean     @default(false)
   /// Decided 2026-12-29 (owner): set while a store no longer sells it; it leaves the stock lists.
   sellingStoppedAt DateTime? @map("selling_stopped_at") @db.Timestamptz(3)
+  /// Decided 2026-12-30: the label of the shelf it is on (A1); empty: not on a shelf yet.
+  shelf          String?
   /// Unused by the store app's form since 2026-12-08 (expiryDate replaced it); kept for rollback.
   shelfLifeDays  Int?        @map("shelf_life_days")
   /// Decided 2026-12-08 (owner): the expiry date the seller shows in its catalog.
