@@ -3376,6 +3376,40 @@ export const ru: Record<string, string> = {
   'These stores have not set their address in the app yet. Ask them to.':
     'Эти магазины ещё не указали адрес в приложении. Попросите их.',
   'New, not arranged yet': 'Новая, ещё не в порядке',
+  // Shelf locations (2026-12-30)
+  Shelves: 'Полки',
+  Shelf: 'Полка',
+  'Which shelf each product is on.': 'На какой полке стоит каждый товар.',
+  'Stick labels like A1 and A2 on your shelves, scan a label, then scan the products on it. A whole shelf takes a minute or two, and everyone can look up where a product is.':
+    'Наклейте на полки метки A1, A2 и так далее, отсканируйте метку, затем товары на ней. Вся полка займёт минуту-две, и любой сможет узнать, где стоит товар.',
+  'Turn on shelf locations': 'Включить полки',
+  'An admin can turn it on.': 'Включить может администратор.',
+  'Put on shelf': 'На полку',
+  'Where is it?': 'Где это?',
+  Labels: 'Метки',
+  'Shelf locations': 'Учёт полок',
+  'Turning it off keeps what you recorded.': 'При выключении записанное сохранится.',
+  'Or type a shelf, like A1': 'Или введите полку, например A1',
+  'Scan the shelf label first, or pick the shelf below.':
+    'Сначала отсканируйте метку полки или выберите её ниже.',
+  'Another shelf': 'Другая полка',
+  'Now scan every product on this shelf. {n} are on it.':
+    'Теперь отсканируйте все товары на этой полке. Сейчас: {n}.',
+  'First scan the label on the shelf.': 'Сначала отсканируйте метку на полке.',
+  'No labels yet? Print them.': 'Ещё нет меток? Распечатайте их.',
+  '{from} → {to}': '{from} → {to}',
+  Undo: 'Отменить',
+  'No shelf yet': 'Без полки',
+  'Take it off the shelf': 'Убрать с полки',
+  '{n} more. Search to find them.': 'Ещё {n}. Найдите через поиск.',
+  'Each rack gets a letter and each of its shelves a number. Print, cut and stick them on.':
+    'Каждому стеллажу — буква, каждой его полке — номер. Распечатайте, разрежьте и наклейте.',
+  Racks: 'Стеллажи',
+  'Shelves on each': 'Полок на каждом',
+  'Print {n} labels ({from}–{to})': 'Печать меток: {n} ({from}–{to})',
+  'Let your AI assistant record the shelves': 'Поручите запись полок ИИ-помощнику',
+  'Copy this prompt, then give your assistant a list or photos of your shelves.':
+    'Скопируйте этот текст и дайте помощнику список или фото полок.',
   // Decided 2026-12-30: a sales file from a kiosk or POS.
   'Bring in a sales file': 'Загрузить файл продаж',
   'From a kiosk or POS that cannot connect': 'Из киоска или кассы без подключения',
