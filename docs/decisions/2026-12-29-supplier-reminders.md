@@ -4,4 +4,4 @@
 
 **Why.** Issue 167: the owner approved the plan in which reminders work for both kinds of supplier, set by the store itself.
 
-**Where.** `apps/api/src/market/supplier-reminders.*`, job `supplier-reminders`, migration `20270225250000_supplier_reminders`, `apps/market-web/src/components/supplier-reminders.tsx`.
+**Where.** `apps/api/src/market/supplier-reminders.*`, job `supplier-reminders`, migration `20270225350000_supplier_reminders`, `apps/market-web/src/components/supplier-reminders.tsx`.
