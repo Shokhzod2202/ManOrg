@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chat, useChatUnread } from '../../../../../../components/chat';
 import { Icon } from '../../../../../../components/icons';
 import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
@@ -86,11 +87,12 @@ interface OrderDetail {
   lines: { itemId: string; quantity: number; unit: OwnUnit }[];
 }
 
-type Tab = 'order' | 'invoices' | 'finance' | 'documents';
+type Tab = 'order' | 'invoices' | 'finance' | 'chat' | 'documents';
 const TABS: SupplierTab<Tab>[] = [
   ['order', mark('Order'), 'tag'],
   ['invoices', mark('Invoices'), 'receipt'],
   ['finance', mark('Finance'), 'wallet'],
+  ['chat', mark('Chat'), 'chat'],
   ['documents', mark('Documents'), 'doc'],
 ];
 
@@ -153,13 +155,18 @@ function OrderForm() {
     [id],
   ).data?.access;
   const keeper = access?.status === 'active' ? access.organization.name : null;
+  const keeperId = access?.status === 'active' ? access.organization.id : null;
+  const chat = useChatUnread(keeperId);
   const act = useAction();
   const [qty, setQty] = useState<Record<string, number>>({});
   /** Decided 2026-12-29 (issue 163): box or piece, for each item sold both ways, once chosen. */
   const [units, setUnits] = useState<Record<string, OwnUnit>>({});
   const { org } = useSession();
   // What is owed and paid is for admins, not Managers (decided 2026-12-26, owner).
-  const tabs = org?.role === 'admin' ? TABS : TABS.filter(([k]) => k !== 'finance');
+  // Chat is there while the supplier looks after the page: someone reads it.
+  const tabs = TABS.filter(([k]) =>
+    k === 'finance' ? org?.role === 'admin' : k === 'chat' ? keeperId !== null : true,
+  );
   const [picked, setTab] = useState<Tab>((search.get('tab') as Tab | null) ?? 'order');
   const tab: Tab = tabs.some(([k]) => k === picked) ? picked : 'order';
   const [q, setQ] = useState('');
@@ -380,6 +387,7 @@ function OrderForm() {
 
   const choose = (k: Tab) => {
     setTab(k);
+    if (k === 'chat') chat.reload();
     const url = new URL(window.location.href);
     url.searchParams.set('tab', k);
     window.history.replaceState(null, '', url);
@@ -462,11 +470,13 @@ function OrderForm() {
             tabs={tabs}
             tab={tab}
             onPick={choose}
+            badges={{ chat: chat.unread }}
           />
         </>
       )}
       {tab === 'invoices' ? <OwnSupplierOrders supplierId={id} /> : null}
       {tab === 'finance' ? <OwnSupplierMoney supplierId={id} /> : null}
+      {tab === 'chat' && keeperId ? <Chat partnerId={keeperId} partnerName={keeper!} /> : null}
       {tab === 'documents' ? <OwnSupplierDocs supplierId={id} /> : null}
       {closed ? (
         <div className="notice row between" data-testid="supplier-closed">
