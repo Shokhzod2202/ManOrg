@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedPaths, isUnder, litPath, navFor } from './nav';
+import { allowedPaths, isUnder, litPath, mayOpen, navFor } from './nav';
 
 const labels = (type: 'contractor' | 'distributor', role: 'admin' | 'employee') => {
   const n = navFor(type, role);
@@ -125,5 +125,50 @@ describe('navFor (decided 2026-12-06, store plan)', () => {
 
   it('knows no Manager outside a store', () => {
     expect(navFor('distributor', 'employee', true)).toEqual(navFor('distributor', 'employee'));
+  });
+});
+
+describe('mayOpen: a page is shown, and asks for data, only when it is this person’s (issue 141)', () => {
+  it('keeps a distributor’s pages from a store owner, also under a page the store has', () => {
+    for (const p of [
+      '/app/payments/requests',
+      '/app/orders/automation',
+      '/app/organization/telegram',
+      '/app/customers',
+      '/app/promotions',
+      '/app/tiers',
+    ]) {
+      expect(mayOpen(p, 'contractor', 'admin'), p).toBe(false);
+      expect(mayOpen(p, 'distributor', 'admin'), p).toBe(true);
+    }
+    expect(mayOpen('/app/payments', 'contractor', 'admin')).toBe(true);
+    expect(mayOpen('/app/organization/notifications', 'contractor', 'admin')).toBe(true);
+  });
+
+  it('keeps admins’ pages from staff of a store and of a distributor', () => {
+    for (const type of ['contractor', 'distributor'] as const) {
+      for (const p of [
+        '/app/staff',
+        '/app/expenses',
+        '/app/reports',
+        '/app/payments',
+        '/app/invoices',
+        '/app/ai-keys',
+        '/app/customers',
+        '/app/promotions',
+        '/app/tiers',
+        '/app/organization/notifications',
+        '/app/organization/telegram',
+      ])
+        expect(mayOpen(p, type, 'employee'), `${type} ${p}`).toBe(false);
+      for (const p of ['/app', '/app/inventory', '/app/organization', '/app/notifications'])
+        expect(mayOpen(p, type, 'employee'), `${type} ${p}`).toBe(true);
+    }
+  });
+
+  it('gives a Manager the store’s pages without organization settings', () => {
+    expect(mayOpen('/app/invoices', 'contractor', 'employee', true)).toBe(true);
+    expect(mayOpen('/app/organization', 'contractor', 'employee', true)).toBe(true);
+    expect(mayOpen('/app/organization/notifications', 'contractor', 'employee', true)).toBe(false);
   });
 });
