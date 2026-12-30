@@ -480,7 +480,15 @@ paths:
                       properties:
                         key:
                           type: string
-                          enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
+                          enum:
+                            [
+                              reports.view,
+                              reports.range,
+                              stock.cover,
+                              pick.copy,
+                              shifts.span,
+                              supplier.paidBy,
+                            ]
                         value:
                           {
                             type: [string, 'null'],
@@ -512,11 +520,19 @@ paths:
               properties:
                 key:
                   type: string
-                  enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
+                  enum:
+                    [
+                      reports.view,
+                      reports.range,
+                      stock.cover,
+                      pick.copy,
+                      shifts.span,
+                      supplier.paidBy,
+                    ]
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -573,7 +589,15 @@ paths:
               properties:
                 key:
                   type: string
-                  enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
+                  enum:
+                    [
+                      reports.view,
+                      reports.range,
+                      stock.cover,
+                      pick.copy,
+                      shifts.span,
+                      supplier.paidBy,
+                    ]
       responses:
         '200':
           description: Moved to Recently deleted.
@@ -614,7 +638,16 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover, pick.copy, shifts.span]
+                  enum:
+                    [
+                      all,
+                      reports.view,
+                      reports.range,
+                      stock.cover,
+                      pick.copy,
+                      shifts.span,
+                      supplier.paidBy,
+                    ]
                 confirm: { type: string, enum: [DELETE] }
                 password: { type: string, minLength: 1, maxLength: 200 }
       responses:
@@ -660,7 +693,15 @@ paths:
                       properties:
                         key:
                           type: string
-                          enum: [reports.view, reports.range, stock.cover, pick.copy, shifts.span]
+                          enum:
+                            [
+                              reports.view,
+                              reports.range,
+                              stock.cover,
+                              pick.copy,
+                              shifts.span,
+                              supplier.paidBy,
+                            ]
                         counts: { type: object, additionalProperties: { type: integer } }
                         uses: { type: integer }
                         deletedAt: { type: string, format: date-time }
@@ -691,7 +732,16 @@ paths:
               properties:
                 scope:
                   type: string
-                  enum: [all, reports.view, reports.range, stock.cover, pick.copy, shifts.span]
+                  enum:
+                    [
+                      all,
+                      reports.view,
+                      reports.range,
+                      stock.cover,
+                      pick.copy,
+                      shifts.span,
+                      supplier.paidBy,
+                    ]
       responses:
         '200':
           description: Restored.
@@ -10783,6 +10833,275 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /market/custom-suppliers/balances:
+    get:
+      operationId: listCustomSupplierBalances
+      summary: What the store owes its private suppliers (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). `owed` is the starting balance plus the orders taken
+        into stock minus the payments, counted from the day the store started keeping it; negative
+        when the store paid ahead. It is null for a supplier the store does not keep it for, so old
+        orders paid long ago never show as a debt.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CustomSupplierBalance' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/finance:
+    get:
+      operationId: getCustomSupplierFinance
+      summary: One private supplier's money (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167): what was received, what was paid and what is owed since
+        the store started keeping it, with the orders and payments of the chosen days, newest first.
+        An order counts on the day it was taken into stock, for the pieces that really came (or what
+        the invoice was corrected to) at the line's price; an order never taken in adds nothing.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - {
+            name: from,
+            in: query,
+            required: false,
+            description: 'First day; 90 days up to `to` when left out.',
+            schema: { type: string, format: date },
+          }
+        - {
+            name: to,
+            in: query,
+            required: false,
+            description: Last day; today when left out.,
+            schema: { type: string, format: date },
+          }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierFinance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/finance/start:
+    put:
+      operationId: startCustomSupplierFinance
+      summary: Set the starting balance with a private supplier (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The day the store starts keeping what it owes, and what
+        it owed that morning; negative when the supplier owed the store. Orders and payments before
+        that day do not count. It can be changed later. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [startedOn, openingBalance]
+              properties:
+                startedOn: { type: string, format: date, description: Today or earlier. }
+                openingBalance: { type: integer }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierFinance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/payments:
+    post:
+      operationId: logCustomSupplierPayment
+      summary: Log a payment to a private supplier (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The store's own record: it counts at once, since nobody
+        is on the other side to confirm it. The day may be in the past, back to the day of the
+        starting balance; without one it answers 422 MONEY_NOT_STARTED. The receipt is optional and
+        can be added later. The same Idempotency-Key logs the payment once (409 IDEMPOTENCY_KEY_USED
+        when the amount or day differs). Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, minLength: 8, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [amount, paidOn]
+              properties:
+                amount: { type: integer, minimum: 1 }
+                paidOn: { type: string, format: date }
+                method: { type: string, enum: [transfer, cash, card, other], default: transfer }
+                note: { type: string, maxLength: 500 }
+                proof:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, WebP or PDF up to 10 MB.
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPayment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /market/custom-suppliers/{id}/payments/{paymentId}:
+    patch:
+      operationId: updateCustomSupplierPayment
+      summary: Correct a logged payment (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Audited with the old and new values.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                amount: { type: integer, minimum: 1 }
+                paidOn: { type: string, format: date }
+                method: { type: string, enum: [transfer, cash, card, other] }
+                note: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPayment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/payments/{paymentId}/proof:
+    post:
+      operationId: setCustomSupplierPaymentProof
+      summary: Add or replace a payment's receipt (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). A new file takes the old one's place; the old file is
+        kept in storage. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [proof]
+              properties:
+                proof:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, WebP or PDF up to 10 MB.
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPayment' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/custom-suppliers/{id}/payments/{paymentId}/remove:
+    post:
+      operationId: removeCustomSupplierPayment
+      summary: Take out a payment logged by mistake (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Nothing is deleted: it stays in the list, marked, and
+        no longer counts. /restore puts it back. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPayment' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/payments/{paymentId}/restore:
+    post:
+      operationId: restoreCustomSupplierPayment
+      summary: Put a removed payment back (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). It counts again. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: paymentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPayment' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
   /market/custom-suppliers/{id}:
     get:
       operationId: getCustomSupplier
@@ -20719,6 +21038,94 @@ components:
           description: >-
             Decided 2026-12-29 (issue 163). What quantity counts. Left out, the unit the item already
             has on this order, else the item's own. piece on an item sold by the box needs alsoByPiece.
+    CustomSupplierBalance:
+      type: object
+      required: [supplierId, name, archived, startedOn, owed, unpricedLines]
+      properties:
+        supplierId: { type: string, format: uuid }
+        name: { type: string }
+        archived: { type: boolean }
+        startedOn: { type: [string, 'null'], format: date }
+        owed:
+          description: Won the store owes; negative when paid ahead; null when it is not kept.
+          type: [integer, 'null']
+        unpricedLines:
+          description: Received lines without a price, so not in `owed`.
+          type: integer
+    CustomSupplierPayment:
+      type: object
+      required: [id, amount, paidOn, method, note, removed, proofUrl, version]
+      properties:
+        id: { type: string, format: uuid }
+        amount: { type: integer }
+        paidOn: { type: string, format: date }
+        method: { type: string, enum: [transfer, cash, card, other] }
+        note: { type: [string, 'null'] }
+        removed: { type: boolean }
+        proofUrl:
+          description: A short-lived link to the receipt.
+          type: [string, 'null']
+        version: { type: integer }
+    CustomSupplierFinance:
+      type: object
+      required:
+        [
+          supplierId,
+          name,
+          startedOn,
+          openingBalance,
+          received,
+          paid,
+          owed,
+          unpricedLines,
+          from,
+          to,
+          period,
+          entries,
+          version,
+        ]
+      properties:
+        supplierId: { type: string, format: uuid }
+        name: { type: string }
+        startedOn: { type: [string, 'null'], format: date }
+        openingBalance: { type: integer }
+        received: { type: integer, description: All that counts since startedOn. }
+        paid: { type: integer, description: All that counts since startedOn. }
+        owed: { type: [integer, 'null'] }
+        unpricedLines: { type: integer }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        period:
+          type: object
+          description: The same two totals, for the chosen days only.
+          required: [received, paid]
+          properties:
+            received: { type: integer }
+            paid: { type: integer }
+        entries:
+          type: array
+          items:
+            oneOf:
+              - type: object
+                required: [kind, id, date, amount, number, unpricedLines]
+                properties:
+                  kind: { type: string, enum: [order] }
+                  id: { type: string, format: uuid }
+                  date: { type: string, format: date, description: When it was taken into stock. }
+                  amount: { type: integer }
+                  number: { type: integer }
+                  unpricedLines: { type: integer }
+              - allOf:
+                  - $ref: '#/components/schemas/CustomSupplierPayment'
+                  - type: object
+                    required: [kind, date, counts]
+                    properties:
+                      kind: { type: string, enum: [payment] }
+                      date: { type: string, format: date }
+                      counts:
+                        description: False when removed, or paid before the starting balance.
+                        type: boolean
+        version: { type: integer, description: "The supplier's version, for changing the start." }
     CustomSupplierOrder:
       type: object
       required:
@@ -20734,6 +21141,7 @@ components:
           lineCount,
           total,
           unpricedLines,
+          owed,
           sharePath,
           supplierUpdatedAt,
           supplierNote,
@@ -20752,6 +21160,11 @@ components:
         lineCount: { type: integer }
         total: { type: integer }
         unpricedLines: { type: integer }
+        owed:
+          description: >-
+            Decided 2026-12-29 (issue 167). What a received order counts for as owed: the pieces that
+            came at the line's price. Null until it is taken into stock.
+          type: [integer, 'null']
         sharePath:
           description: The supplier's no-sign-in link, relative to the store app; null until made.
           type: [string, 'null']
