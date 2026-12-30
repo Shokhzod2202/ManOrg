@@ -119,6 +119,8 @@ export function navFor(type: OrgType, role: 'admin' | 'employee', manager = fals
     };
   }
   // A store (stored as `contractor`).
+  // Decided 2026-12-30: which shelf each product is on, for shops that turn it on.
+  const SHELVES: NavItem = { href: '/app/shelves', label: mark('Shelves'), icon: 'stock' };
   const CHECKOUT: NavItem = {
     href: '/app/checkout',
     label: mark('Handheld checkout'),
@@ -130,7 +132,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee', manager = fals
       tabs: [TODAY, stock, SCAN, TASKS, MORE],
       groups: [
         // Decided 2026-12-09: staff approve clients' transfers and see their purchases.
-        { name: mark('Team'), items: [MY_SHIFT, MANUALS, CHECKOUT] },
+        { name: mark('Team'), items: [MY_SHIFT, MANUALS, CHECKOUT, SHELVES] },
         // Decided 2026-12-11 (owner): everyone joins, leaves and lists organizations there.
         { name: mark('Organization'), items: [ORGANIZATION] },
       ],
@@ -158,7 +160,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee', manager = fals
       tabs: [TODAY, distributors, SCAN, stock, MORE],
       groups: [
         { name: mark('Buying'), items: buying },
-        { name: mark('Running the store'), items: [CHECKOUT] },
+        { name: mark('Running the store'), items: [CHECKOUT, SHELVES] },
         { name: mark('Team'), items: [TASKS, SHIFTS, MANUALS] },
         { name: mark('Organization'), items: [ORGANIZATION] },
       ],
@@ -182,6 +184,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee', manager = fals
           REPORTS,
           // Decided 2026-12-09 (owner, docs/client/MANUAL.md): clients pay with their phone.
           CHECKOUT,
+          SHELVES,
           // Decided 2026-12-13 (owner, issue #51): every bank deposit by day; admins only.
           { href: '/app/transfer-history', label: mark('Transfer History'), icon: 'wallet' },
         ],

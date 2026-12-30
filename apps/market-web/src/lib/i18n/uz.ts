@@ -3293,4 +3293,38 @@ export const uz: Record<string, string> = {
   'I give up this money and these points.': 'Bu pul va ballardan voz kechaman.',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  // Shelf locations (2026-12-30)
+  Shelves: 'Javonlar',
+  Shelf: 'Javon',
+  'Which shelf each product is on.': 'Har bir mahsulot qaysi javonda turishi.',
+  'Stick labels like A1 and A2 on your shelves, scan a label, then scan the products on it. A whole shelf takes a minute or two, and everyone can look up where a product is.':
+    'Javonlarga A1, A2 kabi yorliq yopishtiring, yorliqni skanerlang, so‘ng undagi mahsulotlarni skanerlang. Bitta javon 1–2 daqiqa oladi, keyin hamma mahsulot qayerdaligini topa oladi.',
+  'Turn on shelf locations': 'Javonlarni yoqish',
+  'An admin can turn it on.': 'Buni admin yoqishi mumkin.',
+  'Put on shelf': 'Javonga qo‘yish',
+  'Where is it?': 'Qayerda?',
+  Labels: 'Yorliqlar',
+  'Shelf locations': 'Javonlarni yozib borish',
+  'Turning it off keeps what you recorded.': 'O‘chirsangiz ham yozganlaringiz saqlanadi.',
+  'Or type a shelf, like A1': 'Yoki javonni yozing, masalan A1',
+  'Scan the shelf label first, or pick the shelf below.':
+    'Avval javon yorlig‘ini skanerlang yoki pastdan tanlang.',
+  'Another shelf': 'Boshqa javon',
+  'Now scan every product on this shelf. {n} are on it.':
+    'Endi shu javondagi hamma mahsulotni skanerlang. Hozir {n} ta.',
+  'First scan the label on the shelf.': 'Avval javondagi yorliqni skanerlang.',
+  'No labels yet? Print them.': 'Hali yorliq yo‘qmi? Chop eting.',
+  '{from} → {to}': '{from} → {to}',
+  Undo: 'Qaytarish',
+  'No shelf yet': 'Javonsiz',
+  'Take it off the shelf': 'Javondan olib tashlash',
+  '{n} more. Search to find them.': 'Yana {n} ta. Qidirib toping.',
+  'Each rack gets a letter and each of its shelves a number. Print, cut and stick them on.':
+    'Har bir stellajga harf, har bir javoniga raqam beriladi. Chop eting, qirqing va yopishtiring.',
+  Racks: 'Stellajlar',
+  'Shelves on each': 'Har birida javon',
+  'Print {n} labels ({from}–{to})': '{n} ta yorliqni chop etish ({from}–{to})',
+  'Let your AI assistant record the shelves': 'Javonlarni AI yordamchingiz yozsin',
+  'Copy this prompt, then give your assistant a list or photos of your shelves.':
+    'Shu matnni nusxalang va yordamchingizga javonlar ro‘yxati yoki suratlarini bering.',
 };
