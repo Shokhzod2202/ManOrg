@@ -13,6 +13,7 @@ import { mark, t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import type { Supplier } from '../lib/suppliers';
 import { useAction, useLoad } from '../lib/use-load';
+import { METHOD_LABEL } from './own-supplier-money';
 import { ErrorNote, FieldError, Loaded } from './ui';
 import { Switch } from './settings-sections';
 
@@ -51,6 +52,7 @@ const CHOICES: Record<string, { label: string; values: Record<string, string> }>
     label: mark('Shift calendar view'),
     values: { day: mark('Day'), week: mark('Week'), month: mark('Month') },
   },
+  'supplier.paidBy': { label: mark('How you pay Manual suppliers'), values: METHOD_LABEL },
 };
 
 const valueLabel = (key: string, v: string) => t(CHOICES[key]?.values[v] ?? v);
