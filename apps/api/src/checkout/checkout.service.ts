@@ -7,6 +7,7 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { addDays, localDate, zonedToUtc } from '../common/time';
 import { DatabaseService } from '../database/database.service';
+import { openMemberships, unusedPart } from './membership';
 import { switchOrganization, switchUser, type Tx } from '../database/prisma-client';
 import { endOfSeoulDay } from '../market/catalog.service';
 import { StorageService } from '../storage/storage.service';
@@ -96,6 +97,12 @@ export class CheckoutService {
         ...(input.joinRadiusM !== undefined ? { joinRadiusM: input.joinRadiusM } : {}),
         ...(input.transferDiscount !== undefined
           ? { transferDiscountBp: Math.round(input.transferDiscount * 100) }
+          : {}),
+        ...(input.membership !== undefined ? { membershipEnabled: input.membership } : {}),
+        ...(input.membershipPrice !== undefined ? { membershipPrice: input.membershipPrice } : {}),
+        ...(input.membershipDays !== undefined ? { membershipDays: input.membershipDays } : {}),
+        ...(input.membershipDiscount !== undefined
+          ? { membershipDiscountBp: input.membershipDiscount * 100 }
           : {}),
       };
       const row = before
@@ -504,6 +511,11 @@ export class CheckoutService {
           _count: true,
         }),
       ]);
+      const members = await tx.clientMembership.groupBy({
+        by: ['userId'],
+        where: { organizationId: id, endedAt: null, endsAt: { gt: new Date() } },
+        _max: { endsAt: true },
+      });
       const balances = new Map<string, number>();
       for (const c of ids) {
         balances.set(
@@ -524,6 +536,8 @@ export class CheckoutService {
             purchases: s?._count ?? 0,
             totalSpent: s?._sum.total ?? 0,
             couponBalance: balances.get(r.userId) ?? 0,
+            /** Decided 2026-12-30: a member of this store until then. */
+            memberUntil: members.find((m) => m.userId === r.userId)?._max.endsAt ?? null,
           };
         }),
       };
@@ -598,6 +612,7 @@ export class CheckoutService {
           left: sc.leftAt !== null,
           couponBalance: balance,
           points: await pointsAt(tx, clientId, org.organizationId),
+          membership: await this.memberOf(tx, org.organizationId, clientId),
         },
         pointHistory: await tx.pointLedger.findMany({
           where: { userId: clientId, organizationId: org.organizationId },
@@ -1671,6 +1686,18 @@ export class CheckoutService {
     }
   }
 
+  /** Decided 2026-12-30: whether memberships are on here, and this client's, with what would go back. */
+  private async memberOf(tx: Tx, storeId: string, clientId: string) {
+    const s = await settingsFor(tx, storeId);
+    const open = await openMemberships(tx, storeId, clientId);
+    return {
+      on: s.membershipEnabled,
+      days: s.membershipDays,
+      until: open.at(-1)?.endsAt ?? null,
+      unused: open.reduce((n, m) => n + unusedPart(m), 0),
+    };
+  }
+
   private async storeClient(tx: Tx, storeId: string, clientId: string) {
     const sc = await tx.storeClient.findFirst({
       where: { organizationId: storeId, userId: clientId },
@@ -1882,6 +1909,10 @@ function present(s: {
   scanAnywhere: boolean;
   joinRadiusM: number;
   transferDiscountBp: number;
+  membershipEnabled: boolean;
+  membershipPrice: number;
+  membershipDays: number;
+  membershipDiscountBp: number;
   version: number;
 }) {
   return {
@@ -1899,6 +1930,11 @@ function present(s: {
     joinRadiusM: s.joinRadiusM,
     /** Percent off the transfer part of each purchase; 0 = off. */
     transferDiscount: s.transferDiscountBp / 100,
+    /** Decided 2026-12-30: clients may buy a membership; its price in coupon money and percent. */
+    membership: s.membershipEnabled,
+    membershipPrice: s.membershipPrice,
+    membershipDays: s.membershipDays,
+    membershipDiscount: s.membershipDiscountBp / 100,
     passMinutes: s.passMinutes,
     ready: hasBankAccount(s),
     version: s.version,

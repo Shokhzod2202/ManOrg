@@ -468,6 +468,7 @@ model Organization {
   newProducts                 NewProduct[]
   clientPurchases             ClientPurchase[]
   couponOffers                CouponOffer[]
+  clientMemberships ClientMembership[]
 
   @@index([name])
   @@map("organizations")
@@ -3403,6 +3404,12 @@ model CheckoutSettings {
   bankSmsWindowHours   Int      @default(48) @map("bank_sms_window_hours")
   /// Decided 2026-12-11: how close the depositor must be. low, normal (default) or high.
   bankSmsNameLevel     String   @default("normal") @map("bank_sms_name_level")
+  /// Decided 2026-12-30: clients may buy a membership with their coupon balance. Off by default.
+  membershipEnabled    Boolean  @default(false) @map("membership_enabled")
+  membershipPrice      Int      @default(5000) @map("membership_price")
+  membershipDays       Int      @default(30) @map("membership_days")
+  /// Percent off the shelf price for members, in hundredths of a percent.
+  membershipDiscountBp Int      @default(500) @map("membership_discount_bp")
   version              Int      @default(1)
   createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -3788,6 +3795,37 @@ model CouponOrder {
   @@index([organizationId, status])
   @@index([userId])
   @@map("coupon_orders")
+}
+
+/// Decided 2026-12-30: one membership of a client at a store. The price, days and percent are kept
+/// as they were when it was bought or given, so a later change never touches it. Never renewed by
+/// itself.
+model ClientMembership {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz(3)
+  days           Int
+  /// Coupon money paid for it; 0 when the store gave it.
+  price          Int
+  discountBp     Int       @map("discount_bp")
+  givenById      String?   @map("given_by") @db.Uuid
+  reason         String?
+  /// The store ended it early; the unused part went back to the coupon balance.
+  endedAt        DateTime? @map("ended_at") @db.Timestamptz(3)
+  endedById      String?   @map("ended_by") @db.Uuid
+  endReason      String?   @map("end_reason")
+  refunded       Int       @default(0)
+  /// When the client was told that it ends soon.
+  remindedAt     DateTime? @map("reminded_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, userId, endsAt])
+  @@index([userId])
+  @@map("client_memberships")
 }
 
 /// CL-15 to CL-17: append-only coupon money. The balance is the sum of amount for one client and

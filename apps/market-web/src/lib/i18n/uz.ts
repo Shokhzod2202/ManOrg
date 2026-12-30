@@ -3329,4 +3329,25 @@ export const uz: Record<string, string> = {
     '{n} tasining olish narxi yo‘q, shuning uchun pulga kirmagan.',
   'no bought price': 'olish narxi yo‘q',
   '{pct}% margin': 'marja {pct}%',
+  // Membership
+  Membership: 'Aʼzolik',
+  'Until {date}': '{date}gacha',
+  'Not a member': 'Aʼzo emas',
+  '{amount} for the unused days goes back to the client’s coupon balance.':
+    'Ishlatilmagan kunlar uchun {amount} mijozning kupon balansiga qaytadi.',
+  'It was given free, so no money goes back.': 'U bepul berilgan, shuning uchun pul qaytmaydi.',
+  'Reason, the client sees it when it ends': 'Sabab, tugatilganda mijoz koʻradi',
+  'Give membership': 'Aʼzolik berish',
+  'End membership': 'Aʼzolikni tugatish',
+  'Give free days': 'Bepul kun berish',
+  'End early': 'Erta tugatish',
+  'Offer a membership': 'Aʼzolik taklif qilish',
+  'Clients pay for it from their coupon balance and get a percent off your shelf prices. A lower sale or app price still wins. It never renews by itself.':
+    'Mijozlar kupon balansidan toʻlaydi va javon narxlaridan foiz chegirma oladi. Undan arzon aksiya yoki ilova narxi boʻlsa, oʻsha amal qiladi. U hech qachon oʻzi uzaymaydi.',
+  'Price (won)': 'Narxi (von)',
+  'Percent off': 'Chegirma foizi',
+  'A change is for new members only. Running memberships keep what they were bought for.':
+    'Oʻzgarish faqat yangi aʼzolar uchun. Amaldagi aʼzoliklar sotib olingan shartida qoladi.',
+  // Membership length
+  'Lasts (days)': 'Muddati (kun)',
 };

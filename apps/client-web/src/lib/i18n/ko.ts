@@ -537,4 +537,20 @@ export const ko: Record<string, string> = {
   'Your password': '비밀번호',
   'Keep my account': '계정 유지',
   'Delete for good': '영구 삭제',
+  // Membership
+  Membership: '멤버십',
+  'Until {date}': '{date}까지',
+  'You pay {n}% less than the shelf price. Lower offers still win.':
+    '매장 가격보다 {n}% 싸게 삽니다. 더 낮은 할인가가 있으면 그 가격입니다.',
+  '{n}% off every shelf price for {days} days.': '{days}일 동안 모든 매장 가격 {n}% 할인.',
+  'On what you bought here in the last 30 days you would have saved {amount}.':
+    '지난 30일 동안 여기서 산 것으로 {amount} 아꼈을 것입니다.',
+  'The store does not offer it to new members now.': '지금은 새 회원을 받지 않습니다.',
+  '{price} is taken from your coupon balance. It ends by itself and is never renewed.':
+    '쿠폰 잔액에서 {price} 빠집니다. 기간이 지나면 끝나고 자동으로 연장되지 않습니다.',
+  'Your coupon balance is {amount}. Buy a coupon': '쿠폰 잔액 {amount}. 쿠폰 사기',
+  'Pay {amount} from coupons': '쿠폰으로 {amount} 내기',
+  'Add {days} days for {price}': '{price}에 {days}일 더하기',
+  'Become a member for {price}': '{price}에 회원 되기',
+  'Member price': '회원가',
 };

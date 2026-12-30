@@ -39,6 +39,7 @@ describe('scheduled jobs on Redis (BullMQ)', () => {
       'catalog-posts',
       'habits-purge',
       'ingredient-reminders',
+      'membership-reminders',
       'order-automation',
       'payment-reminders',
       'punch-flags',

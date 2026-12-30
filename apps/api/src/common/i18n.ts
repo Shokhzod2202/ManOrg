@@ -6,6 +6,13 @@
 export type Locale = 'en' | 'ko' | 'uz' | 'ru';
 
 const KO: Record<string, string> = {
+  '{store} gave you a membership until {day}. You see member prices now.':
+    '{store}에서 {day}까지 멤버십을 드렸습니다. 이제 회원가가 보입니다.',
+  'Your membership at {store} ends on {day}. It does not renew by itself.':
+    '{store} 멤버십이 {day}에 끝납니다. 자동으로 연장되지 않습니다.',
+  '{store} ended your membership: {reason}. <b>{amount} won</b> went back to your coupon balance.':
+    '{store}에서 멤버십을 종료했습니다: {reason}. <b>{amount}원</b>이 쿠폰 잔액으로 돌아왔습니다.',
+  '{store} ended your membership: {reason}.': '{store}에서 멤버십을 종료했습니다: {reason}.',
   // Store platform M5: the system admin's words go in the holes untranslated.
   '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
   // Store platform M3: stock expiry alerts.
@@ -299,6 +306,13 @@ const KO: Record<string, string> = {
 };
 
 const UZ: Record<string, string> = {
+  '{store} gave you a membership until {day}. You see member prices now.':
+    '{store} sizga {day}gacha aʼzolik berdi. Endi aʼzolar narxini koʻrasiz.',
+  'Your membership at {store} ends on {day}. It does not renew by itself.':
+    '{store}dagi aʼzoligingiz {day}da tugaydi. U oʻzi uzaymaydi.',
+  '{store} ended your membership: {reason}. <b>{amount} won</b> went back to your coupon balance.':
+    '{store} aʼzoligingizni tugatdi: {reason}. <b>{amount} von</b> kupon balansingizga qaytdi.',
+  '{store} ended your membership: {reason}.': '{store} aʼzoligingizni tugatdi: {reason}.',
   // Store platform M5: the system admin's words go in the holes untranslated.
   '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
   // Store platform M3: stock expiry alerts.
@@ -603,6 +617,13 @@ const UZ: Record<string, string> = {
 
 // Decided 2026-12-15 (owner): Russian for the whole system.
 const RU: Record<string, string> = {
+  '{store} gave you a membership until {day}. You see member prices now.':
+    'Магазин {store} подарил вам членство до {day}. Теперь вы видите цены для членов.',
+  'Your membership at {store} ends on {day}. It does not renew by itself.':
+    'Ваше членство в {store} заканчивается {day}. Оно не продлевается само.',
+  '{store} ended your membership: {reason}. <b>{amount} won</b> went back to your coupon balance.':
+    'Магазин {store} завершил ваше членство: {reason}. <b>{amount} вон</b> вернулись на баланс купонов.',
+  '{store} ended your membership: {reason}.': 'Магазин {store} завершил ваше членство: {reason}.',
   '<b>{title}</b>\n{body}': '<b>{title}</b>\n{body}',
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity} — срок истекает {date} (осталось {days} дн.)',

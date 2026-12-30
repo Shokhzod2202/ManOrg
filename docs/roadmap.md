@@ -105,7 +105,10 @@ page is a record, not a plan of work.
 - **Points or cashback when paying with HayPay.** Status: **partly built** (points).
 - **Pre-order and pickup, then delivery.** Status: **idea**.
 - **Membership with perks** (free delivery, member prices). Shoppers are the hardest to charge, so
-  the client app earns through payments and membership. Status: **idea**.
+  the client app earns through payments and membership. Status: **base version built** for member
+  prices, per store and off until a store turns it on
+  ([decision](decisions/2026-12-30-membership.md)). Free delivery waits until HayPay has delivery;
+  whether HayPay earns a part of it is open.
 - **Halal shops map with deeper statistics behind a paywall.** Status: **partly built** (HayPay
   Stores map, #91); statistics are an idea.
 - **Pay later.** Problem: a customer in a hurry takes something without paying (common in an

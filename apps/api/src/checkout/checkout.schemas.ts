@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MEMBERSHIP_MAX_DAYS, MEMBERSHIP_MAX_PERCENT, MEMBERSHIP_MAX_PRICE } from './membership';
 import { JOIN_RADIUS_MAX_M, JOIN_RADIUS_MIN_M } from './core';
 
 const won = z.number().int().min(1).max(100_000_000);
@@ -50,6 +51,12 @@ export const settingsSchema = z.strictObject({
       message: 'At most 2 decimals',
     })
     .optional(),
+  /** Decided 2026-12-30: a membership clients buy with their coupon balance. Off by default. */
+  membership: z.boolean().optional(),
+  membershipPrice: z.number().int().min(0).max(MEMBERSHIP_MAX_PRICE).optional(),
+  membershipDays: z.number().int().min(7).max(MEMBERSHIP_MAX_DAYS).optional(),
+  /** Whole percent off the shelf price for members. */
+  membershipDiscount: z.number().int().min(1).max(MEMBERSHIP_MAX_PERCENT).optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 

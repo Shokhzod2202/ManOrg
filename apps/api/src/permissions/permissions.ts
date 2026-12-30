@@ -189,6 +189,8 @@ const MATRIX = {
   // products and unknown barcodes. The bank account, auto-confirm and coupon offers stay in
   // checkout.manage.
   'checkout.catalog.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
+  // Decided 2026-12-30: giving a membership or ending one moves coupon money, so admins only.
+  'checkout.membership.manage': { employee: false, org_admin: false, contractor_admin: 'any' },
   'checkout.coupons.adjust': { employee: false, org_admin: false, contractor_admin: 'any' },
   'checkout.refund': { employee: false, org_admin: false, contractor_admin: 'any' },
   // Decided 2026-12-10 (owner): approving a rejected transfer moves money, so admins only.

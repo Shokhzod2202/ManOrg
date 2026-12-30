@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { MembershipService } from '../checkout/membership.service';
 import { ModuleRef } from '@nestjs/core';
 import { BotService } from '../bot/bot.service';
 import { PushService } from '../devices/push.service';
@@ -21,6 +22,8 @@ import { UnregisteredScansService } from '../checkout/unregistered-scans.service
 
 /** Repeating work, by job name: what it does and how often. */
 const SCHEDULE = {
+  /** Decided 2026-12-30: one notice before a client's membership ends. */
+  'membership-reminders': 15 * 60_000,
   /** ING-7: remind responsible employees on an ingredient's ordering day. */
   'ingredient-reminders': 5 * 60_000,
   /** Telegram alongside the app (decided 2026-11-13). */
@@ -85,6 +88,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
 
   /** What one job run does; also called directly by tests. */
   async run(name: JobName): Promise<number> {
+    if (name === 'membership-reminders')
+      return this.moduleRef.get(MembershipService, { strict: false }).runDue();
     if (name === 'ingredient-reminders') return this.ingredients.sendDueReminders();
     if (name === 'push-send') return this.push.sendPending();
     if (name === 'recurring-tasks')

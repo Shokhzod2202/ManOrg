@@ -542,4 +542,22 @@ export const uz: Record<string, string> = {
   'Your password': 'Parolingiz',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  // Membership
+  Membership: 'Aʼzolik',
+  'Until {date}': '{date}gacha',
+  'You pay {n}% less than the shelf price. Lower offers still win.':
+    'Javon narxidan {n}% arzon toʻlaysiz. Undan arzon taklif boʻlsa, oʻsha narx amal qiladi.',
+  '{n}% off every shelf price for {days} days.':
+    '{days} kun davomida barcha javon narxlaridan {n}% chegirma.',
+  'On what you bought here in the last 30 days you would have saved {amount}.':
+    'Oxirgi 30 kunda bu yerdan olganlaringizda {amount} tejagan boʻlardingiz.',
+  'The store does not offer it to new members now.':
+    'Doʻkon hozir yangi aʼzolarni qabul qilmayapti.',
+  '{price} is taken from your coupon balance. It ends by itself and is never renewed.':
+    '{price} kupon balansingizdan olinadi. Muddati oʻzi tugaydi va hech qachon uzaytirilmaydi.',
+  'Your coupon balance is {amount}. Buy a coupon': 'Kupon balansingiz {amount}. Kupon sotib olish',
+  'Pay {amount} from coupons': 'Kupondan {amount} toʻlash',
+  'Add {days} days for {price}': '{price}ga {days} kun qoʻshish',
+  'Become a member for {price}': '{price}ga aʼzo boʻlish',
+  'Member price': 'Aʼzo narxi',
 };

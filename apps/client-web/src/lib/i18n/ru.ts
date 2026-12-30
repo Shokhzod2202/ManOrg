@@ -551,4 +551,20 @@ export const ru: Record<string, string> = {
   'Your password': 'Ваш пароль',
   'Keep my account': 'Оставить аккаунт',
   'Delete for good': 'Удалить навсегда',
+  // Membership
+  Membership: 'Членство',
+  'Until {date}': 'До {date}',
+  'You pay {n}% less than the shelf price. Lower offers still win.':
+    'Вы платите на {n}% меньше цены на полке. Если есть цена ниже, действует она.',
+  '{n}% off every shelf price for {days} days.': 'Скидка {n}% от всех цен на полке, дней: {days}.',
+  'On what you bought here in the last 30 days you would have saved {amount}.':
+    'На покупках здесь за последние 30 дней вы сэкономили бы {amount}.',
+  'The store does not offer it to new members now.': 'Сейчас магазин не принимает новых членов.',
+  '{price} is taken from your coupon balance. It ends by itself and is never renewed.':
+    'С баланса купонов спишется {price}. Членство заканчивается само и не продлевается.',
+  'Your coupon balance is {amount}. Buy a coupon': 'Баланс купонов: {amount}. Купить купон',
+  'Pay {amount} from coupons': 'Оплатить {amount} купонами',
+  'Add {days} days for {price}': 'Добавить дней: {days} за {price}',
+  'Become a member for {price}': 'Стать членом за {price}',
+  'Member price': 'Цена для членов',
 };

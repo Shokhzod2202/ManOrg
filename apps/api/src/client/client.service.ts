@@ -1,4 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { DAY_MS, memberPrice, memberRate, openMemberships } from '../checkout/membership';
+import { type JoinMembershipInput } from '../checkout/membership.schemas';
+import { MembershipService } from '../checkout/membership.service';
 import { randomUUID } from 'node:crypto';
 import { AuditService, userActor } from '../audit/audit.service';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../auth/password';
@@ -75,6 +78,7 @@ export class ClientService {
     private readonly storage: StorageService,
     private readonly notifications: NotificationsService,
     private readonly bankSms: BankSmsService,
+    private readonly memberships: MembershipService,
   ) {}
 
   // ---------------------------------------------------------------------------------------------
@@ -606,7 +610,8 @@ export class ClientService {
         ...app.map((a) => a.productId),
       ]),
     ];
-    const cards = await this.cards(tx, storeId, ids);
+    const memberBp = await memberRate(tx, storeId, userId ?? null, now);
+    const cards = await this.cards(tx, storeId, ids, memberBp);
     const card = (id: string) => cards.get(id);
     const appIds = [...new Set(app.map((a) => a.productId))];
     // A guest has no balance, points or coupons yet (decided 2026-12-15, owner: guest mode).
@@ -641,6 +646,7 @@ export class ClientService {
       },
       // Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off).
       transferDiscount: settings.transferDiscountBp / 100,
+      membership: await this.membershipOffer(tx, storeId, userId ?? null, settings, now),
       // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
       menu: menu
         .map((m) => card(m.productId))
@@ -650,7 +656,7 @@ export class ClientService {
       appSales: appIds
         .map((id) => card(id))
         .filter(isPriced)
-        .filter((c) => c.priceSource === 'app'),
+        .filter((c) => c.priceSource === 'app' || c.priceSource === 'member'),
       couponOffers: offers,
       // The bank account is for paying, which needs an account (guest mode).
       bank:
@@ -665,18 +671,94 @@ export class ClientService {
     };
   }
 
+  /**
+   * Decided 2026-12-30: the store's membership as this client sees it. A member sees until when; the
+   * others see what they would really have saved here in the last 30 days, from their own
+   * purchases, never an example.
+   */
+  private async membershipOffer(
+    tx: Tx,
+    storeId: string,
+    userId: string | null,
+    settings: Awaited<ReturnType<typeof settingsFor>>,
+    now: Date,
+  ) {
+    const open = userId ? await openMemberships(tx, storeId, userId, now) : [];
+    if (!settings.membershipEnabled && !open.length) return null;
+    const lines =
+      userId && !open.length
+        ? await tx.clientPurchaseLine.findMany({
+            where: {
+              userId,
+              organizationId: storeId,
+              priceSource: 'shelf',
+              purchase: {
+                status: { in: ['paid', 'checked'] },
+                paidAt: { gte: new Date(now.getTime() - 30 * DAY_MS) },
+              },
+            },
+            select: { unitPrice: true, quantity: true },
+          })
+        : [];
+    const bp = settings.membershipDiscountBp;
+    return {
+      on: settings.membershipEnabled,
+      price: settings.membershipPrice,
+      days: settings.membershipDays,
+      discount: bp / 100,
+      until: open.at(-1)?.endsAt ?? null,
+      /** The percent this member has now; kept as bought. */
+      myDiscount:
+        Math.max(0, ...open.filter((m) => m.startsAt <= now).map((m) => m.discountBp)) / 100,
+      wouldHaveSaved: lines.reduce(
+        (n, l) => n + (l.unitPrice - memberPrice(l.unitPrice, bp)) * l.quantity,
+        0,
+      ),
+    };
+  }
+
+  /** Buys the membership, and the open basket takes the member prices at once. */
+  joinMembership(userId: string, storeId: string, seen: JoinMembershipInput) {
+    return this.inStore(userId, storeId, async (tx) => {
+      await this.memberships.join(tx, userId, storeId, seen);
+      const basket = await this.openBasket(tx, userId, storeId, false);
+      if (basket) {
+        const lines = await tx.clientPurchaseLine.findMany({
+          where: { purchaseId: basket.id, scaleLabel: null },
+        });
+        const prices = await clientPrices(
+          tx,
+          storeId,
+          lines.map((l) => l.productId),
+          new Date(),
+          await memberRate(tx, storeId, userId),
+        );
+        for (const l of lines) {
+          const p = prices.get(l.productId);
+          if (!p || p.price === l.unitPrice) continue;
+          await tx.clientPurchaseLine.update({
+            where: { id: l.id },
+            data: { unitPrice: p.price, priceSource: p.source },
+          });
+        }
+        await this.recount(tx, basket.id);
+      }
+      return this.storePage(tx, storeId, userId);
+    });
+  }
+
   /** CL-5, CL-6, CL-9: what a scanned barcode is in this store, with the client's price. */
   lookup(userId: string, storeId: string, code: string) {
     return this.inStore(userId, storeId, async (tx, sc) => {
       await this.assertCanScan(tx, storeId, sc.id);
-      return this.lookupIn(tx, storeId, code);
+      return this.lookupIn(tx, storeId, code, await memberRate(tx, storeId, userId));
     });
   }
 
-  private async lookupIn(tx: Tx, storeId: string, code: string) {
+  private async lookupIn(tx: Tx, storeId: string, code: string, memberBp = 0) {
     const hit = await this.findByCode(tx, storeId, code);
     if (!hit) throw Errors.notFound('Product');
-    const card = (await this.cards(tx, storeId, [hit.productId])).get(hit.productId)!;
+    const card = (await this.cards(tx, storeId, [hit.productId], memberBp)).get(hit.productId)!;
     if (hit.scale) {
       return {
         ...card,
@@ -700,11 +782,11 @@ export class ClientService {
   scanCatalog(userId: string, storeId: string) {
     return this.inStore(userId, storeId, async (tx, sc) => {
       await this.assertCanScan(tx, storeId, sc.id);
-      return this.catalogIn(tx, storeId);
+      return this.catalogIn(tx, storeId, await memberRate(tx, storeId, userId));
     });
   }
 
-  private async catalogIn(tx: Tx, storeId: string) {
+  private async catalogIn(tx: Tx, storeId: string, memberBp = 0) {
     const rows = await tx.productBarcode.findMany({
       where: { organizationId: storeId, product: { deletedAt: null } },
       select: {
@@ -718,6 +800,8 @@ export class ClientService {
       tx,
       storeId,
       rows.map((r) => r.product.id),
+      new Date(),
+      memberBp,
     );
     const items = new Map<
       string,
@@ -861,7 +945,10 @@ export class ClientService {
         unitPrice = scale.price;
         source = 'scale';
       } else {
-        const p = (await clientPrices(tx, storeId, [productId])).get(productId);
+        const memberBp = await memberRate(tx, storeId, userId);
+        const p = (await clientPrices(tx, storeId, [productId], new Date(), memberBp)).get(
+          productId,
+        );
         if (!p) throw noPrice();
         unitPrice = p.price;
         source = p.source;
@@ -992,6 +1079,8 @@ export class ClientService {
         tx,
         storeId,
         lines.filter((l) => !l.scaleLabel).map((l) => l.productId),
+        new Date(),
+        await memberRate(tx, storeId, userId),
       );
       let changed = false;
       for (const l of lines) {
@@ -1371,6 +1460,8 @@ export class ClientService {
         tx,
         p.organizationId,
         lines.map((l) => l.productId),
+        new Date(),
+        await memberRate(tx, p.organizationId, userId),
       );
       let skipped = 0;
       for (const l of lines) {
@@ -1878,12 +1969,12 @@ export class ClientService {
   }
 
   /** Product cards as clients see them: name, picture, price now. */
-  private async cards(tx: Tx, storeId: string, ids: string[]) {
+  private async cards(tx: Tx, storeId: string, ids: string[], memberBp = 0) {
     const products = await tx.product.findMany({
       where: { id: { in: ids }, organizationId: storeId, deletedAt: null },
       select: { id: true, name: true, imageUrl: true, packQuantity: true, packUnit: true },
     });
-    const prices = await clientPrices(tx, storeId, ids);
+    const prices = await clientPrices(tx, storeId, ids, new Date(), memberBp);
     const out = new Map<string, ProductCard>();
     for (const p of products) {
       const price = prices.get(p.id) ?? null;

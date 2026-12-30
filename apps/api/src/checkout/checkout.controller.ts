@@ -51,6 +51,13 @@ import {
 import { CouponOrdersService } from './coupon-orders.service';
 import { ClientChatService } from './client-chat.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
+import {
+  type EndMembershipInput,
+  endMembershipSchema,
+  type GiveMembershipInput,
+  giveMembershipSchema,
+} from './membership.schemas';
+import { MembershipService } from './membership.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -65,6 +72,7 @@ export class CheckoutController {
     private readonly chat: ClientChatService,
     private readonly unregistered: UnregisteredScansService,
     private readonly coupons: CouponOrdersService,
+    private readonly memberships: MembershipService,
   ) {}
 
   /** Decided 2026-12-24 (owner): coupon purchases apart, with day/week/month history. */
@@ -266,6 +274,31 @@ export class CheckoutController {
   }
 
   /** Decided 2026-12-10 (owner): add or take a client's points, with a reason. */
+  /** Decided 2026-12-30: the store gives a membership, or ends one and gives the unused part back. */
+  @Post('clients/:userId/membership')
+  @HttpCode(200)
+  @RequireOrg('checkout.membership.manage')
+  giveMembership(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(giveMembershipSchema) body: GiveMembershipInput,
+  ) {
+    return this.memberships.give(user, org, userId, body);
+  }
+
+  @Post('clients/:userId/membership/end')
+  @HttpCode(200)
+  @RequireOrg('checkout.membership.manage')
+  endMembership(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(endMembershipSchema) body: EndMembershipInput,
+  ) {
+    return this.memberships.end(user, org, userId, body);
+  }
+
   @Post('clients/:userId/points-adjust')
   @HttpCode(200)
   @RequireOrg('checkout.points.adjust')

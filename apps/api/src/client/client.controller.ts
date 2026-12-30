@@ -54,6 +54,7 @@ import {
   UnregisteredScansService,
 } from '../checkout/unregistered-scans.service';
 import { ClientService, MAX_TRANSFER_PROOF_BYTES } from './client.service';
+import { type JoinMembershipInput, joinMembershipSchema } from '../checkout/membership.schemas';
 
 const uuid = new ParseUUIDPipe();
 
@@ -249,6 +250,17 @@ export class ClientController {
   @Get('stores/:storeId')
   store(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
     return this.clients.store(user.userId, storeId);
+  }
+
+  /** Decided 2026-12-30: buys the store's membership with coupon money, as it was shown. */
+  @Post('stores/:storeId/membership')
+  @HttpCode(200)
+  joinMembership(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(joinMembershipSchema) body: JoinMembershipInput,
+  ) {
+    return this.clients.joinMembership(user.userId, storeId, body);
   }
 
   @Delete('stores/:storeId')

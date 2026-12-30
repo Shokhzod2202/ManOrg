@@ -19,7 +19,7 @@ export interface Card {
   imageUrl: string | null;
   pack: string | null;
   price: number | null;
-  priceSource: 'app' | 'sale' | 'shelf' | 'scale' | null;
+  priceSource: 'app' | 'sale' | 'member' | 'shelf' | 'scale' | null;
   was: number | null;
   priced: boolean;
 }
@@ -48,6 +48,16 @@ export interface StorePage {
   canScan?: boolean;
   /** Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off). */
   transferDiscount?: number;
+  /** Decided 2026-12-30: the store's membership as this client sees it; null when it has none. */
+  membership?: {
+    on: boolean;
+    price: number;
+    days: number;
+    discount: number;
+    until: string | null;
+    myDiscount: number;
+    wouldHaveSaved: number;
+  } | null;
   menu: Card[];
   newProducts: Card[];
   appSales: Card[];
