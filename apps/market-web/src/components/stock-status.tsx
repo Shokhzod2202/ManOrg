@@ -149,6 +149,7 @@ export function ToOrder({
   open,
   onToggle,
   onOrder,
+  onPrepare,
   ordered,
   isStopped,
   onSelling,
@@ -162,6 +163,8 @@ export function ToOrder({
   onToggle: (id: string) => void;
   /** Decided 2026-12-26 (owner): each item can go on a truck from here. Store admins only. */
   onOrder?: (i: { productId: string; name: string }) => void;
+  /** Decided 2026-12-30: the whole list as orders by supplier, to check. Store admins only. */
+  onPrepare?: () => void;
   /** Items put on a truck or into an order while this page was open. */
   ordered: ReadonlySet<string>;
   /** Stopped selling from this list; it stays in place until the list is opened again. */
@@ -211,6 +214,11 @@ export function ToOrder({
       </div>
       {items.length ? (
         <>
+          {onPrepare ? (
+            <button type="button" onClick={onPrepare} data-testid="prepare-orders">
+              {t('Prepare the orders')}
+            </button>
+          ) : null}
           <div className="stock-lines">
             <StockLineHead number={t('To order')} truck={!!onOrder} selling={!!onSelling} />
             {items.map((i) => (
