@@ -548,3 +548,10 @@
 svg.icon:not([data-fixed]) {
   stroke-width: var(--icon-stroke, 2);
 }
+
+/* Inside the Haydar Systems phone app (decided 2026-12-29): the app draws the top bar and the tab
+   bar itself. */
+html[data-in-app] .topbar,
+html[data-in-app] .tabbar {
+  display: none;
+}

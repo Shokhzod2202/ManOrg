@@ -11,7 +11,8 @@ interface Bridge {
 }
 
 function bridge(): Bridge | null {
-  if (typeof window === 'undefined') return null;
+  // The Haydar Systems app has its own sign-in and messages; it needs none of this.
+  if (typeof window === 'undefined' || window.__HAYDAR_APP__) return null;
   return (window as unknown as { ReactNativeWebView?: Bridge }).ReactNativeWebView ?? null;
 }
 
