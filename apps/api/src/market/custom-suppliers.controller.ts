@@ -20,7 +20,7 @@ import {
   type OrgContext,
   RequireOrg,
 } from '../common/request-context';
-import { ZodBody } from '../common/zod';
+import { ZodBody, ZodQuery } from '../common/zod';
 import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { CustomSupplierCategoriesService } from './custom-supplier-categories.service';
 import {
@@ -41,6 +41,8 @@ import {
   type UpdateCustomSupplierInput,
   updateCustomSupplierSchema,
 } from './custom-suppliers.schemas';
+import { usualOrderQuery } from './catalog.schemas';
+import { starSchema } from './partners.schemas';
 import { CustomSuppliersService } from './custom-suppliers.service';
 
 const uuid = new ParseUUIDPipe();
@@ -174,6 +176,30 @@ export class CustomSuppliersController {
     @ZodBody(addCustomItemSchema) body: AddCustomItemInput,
   ) {
     return this.suppliers.addItem(user, org, id, body);
+  }
+
+  /** Decided 2026-12-29 (owner, issue 167): what the store usually orders here (a guess). */
+  @Get(':id/usual')
+  @RequireOrg('market.customSuppliers.manage')
+  usual(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodQuery(usualOrderQuery) query: { date: string },
+  ) {
+    return this.suppliers.usual(user, org, id, query.date);
+  }
+
+  @Put(':id/items/:itemId/star')
+  @RequireOrg('market.customSuppliers.manage')
+  star(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @Param('itemId', uuid) itemId: string,
+    @ZodBody(starSchema) body: { starred: boolean },
+  ) {
+    return this.suppliers.star(user, org, id, itemId, body.starred);
   }
 
   @Patch(':id/items/:itemId')
