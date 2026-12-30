@@ -129,6 +129,10 @@ jobs:
           SHOTS_DIR: ${{ github.workspace }}/e2e-logs
         run: pnpm --filter @manorg/client-web e2e
 
+      # Issue #141: every page of the store app, opened by each role, asks for nothing it may not read.
+      - name: No refused calls in the store app
+        run: node apps/market-web/e2e/no-refused-calls.cjs
+
       - name: Upload HayPay flow screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
