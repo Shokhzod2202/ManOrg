@@ -8412,6 +8412,35 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/order-drafts/suggested:
+    get:
+      operationId: suggestOrders
+      summary: What to order next, by supplier, from what is running out (2026-12-30)
+      description: >-
+        For a store's admins and managers. Each item on To order (`cover` days of sales, less what
+        is on the shelf), less what is already coming in placed orders or on the caller's truck,
+        from the supplier it was last ordered from; else the cheapest per piece. Whole boxes where
+        the supplier sells by the box. Reading only: the person checks the amounts and saves them on
+        the truck with PUT /market/order-drafts/{supplierId}. Nothing is ordered.
+      tags: [market]
+      x-tenant-actor: contractor
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: cover
+          in: query
+          description: How many days of sales the orders should last (default 14).
+          schema: { type: integer, minimum: 1, maximum: 90 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SuggestedOrders' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/order-drafts/{supplierId}:
     put:
       operationId: saveOrderDraft
@@ -26205,6 +26234,79 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OrderValue'
             - type: 'null'
+    SuggestedOrders:
+      type: object
+      required: [cover, suppliers, noSupplier, onTheWay]
+      properties:
+        cover: { type: integer }
+        suppliers:
+          type: array
+          items:
+            type: object
+            required: [supplier, lines]
+            properties:
+              supplier:
+                type: object
+                required: [id, name, manual]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  manual: { type: boolean }
+              lines:
+                type: array
+                items:
+                  type: object
+                  required:
+                    [
+                      productId,
+                      name,
+                      storeProductId,
+                      storeName,
+                      onHand,
+                      need,
+                      quantity,
+                      unit,
+                      step,
+                      unitsPerBox,
+                      unitPrice,
+                      why,
+                    ]
+                  properties:
+                    productId:
+                      type: string
+                      format: uuid
+                      description: The supplier's product, or the item on a Manual supplier's list.
+                    name: { type: string }
+                    storeProductId: { type: string, format: uuid }
+                    storeName: { type: string }
+                    onHand: { type: integer }
+                    need: { type: integer, description: In pieces. }
+                    quantity:
+                      {
+                        type: integer,
+                        description: 'What to save on the truck: boxes when unit is box, else pieces.',
+                      }
+                    unit:
+                      {
+                        type: [string, 'null'],
+                        enum: [box, piece, null],
+                        description: Only for a Manual supplier.,
+                      }
+                    step:
+                      { type: integer, description: The quantity goes up in steps of this many. }
+                    unitsPerBox: { type: integer }
+                    unitPrice: { type: [integer, 'null'] }
+                    why: { type: string, enum: [last, cheapest, only] }
+        noSupplier:
+          type: array
+          items:
+            type: object
+            required: [productId, name, need]
+            properties:
+              productId: { type: string, format: uuid }
+              name: { type: string }
+              need: { type: integer }
+        onTheWay: { type: integer, description: Items whose need is met by what is coming. }
     StoreCredit:
       type: object
       required: [limit, block, owed, onOrder, left]
