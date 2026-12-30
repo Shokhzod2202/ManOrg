@@ -12,6 +12,7 @@ const PAGES = {
   // A message about a done task opens Done at its day.
   tasks: /^\/app\/tasks(\?done=\d{4}-\d\d-\d\d)?$/,
   suppliers: /^\/app\/distributors$/,
+  supplierSettings: new RegExp(`^/app/distributors/${ID}/settings$`),
   supplier: new RegExp(
     `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money|chat|documents))?$`,
   ),

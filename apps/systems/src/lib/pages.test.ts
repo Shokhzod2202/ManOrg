@@ -8,6 +8,7 @@ describe('pages the app draws', () => {
     expect(pageName('/app/inventory?view=expiring')).toBe('stock');
     expect(pageName('/app/distributors')).toBe('suppliers');
     expect(pageName('/app/distributors/7f3c-1?tab=catalog')).toBe('supplier');
+    expect(pageName('/app/distributors/7f3c-1/settings')).toBe('supplierSettings');
     expect(pageName('/app/distributors/7f3c-1?tab=invoices')).toBe('supplier');
     expect(pageName('/app/invoices')).toBe('invoices');
     expect(pageName('/app/distributors/7f3c-1?tab=money')).toBe('supplier');

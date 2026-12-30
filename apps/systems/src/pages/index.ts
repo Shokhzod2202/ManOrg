@@ -17,7 +17,7 @@ import { Payments } from './payments';
 import { Scan } from './scan';
 import { Shifts } from './shifts';
 import { Stock } from './stock';
-import { NewOrder, SupplierPage } from './supplier';
+import { NewOrder, SupplierPage, SupplierSettings } from './supplier';
 import { StorePage } from './store';
 import { Stores } from './stores';
 import { Suppliers } from './suppliers';
@@ -35,6 +35,7 @@ const BODY: Record<PageName, PageBody> = {
   tasks: Tasks,
   suppliers: Suppliers,
   supplier: SupplierPage,
+  supplierSettings: SupplierSettings,
   order: NewOrder,
   sellerOrders: SellerOrdersPage,
   sellerOrder: SellerOrderPage,
