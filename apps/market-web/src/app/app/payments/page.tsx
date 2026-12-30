@@ -13,6 +13,7 @@ import {
   Withdraw,
 } from '../../../components/payments';
 import { Icon } from '../../../components/icons';
+import { LogOwnPayment, ownBalances } from '../../../components/own-supplier-money';
 import { ApiError, get, post } from '../../../lib/api';
 import { seoulDate, won } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
@@ -141,6 +142,7 @@ export default function Payments() {
   const { org } = useSession();
   const seller = org?.organization.type === 'distributor';
   const [sending, setSending] = useState(false);
+  const [logging, setLogging] = useState(false);
   const [checking, setChecking] = useState<string | null>(null);
 
   const balances = useLoad(async (): Promise<Balance[]> => {
@@ -161,12 +163,24 @@ export default function Payments() {
     );
   }, [seller]);
   const payments = useLoad(() => get<{ items: Payment[] }>('/payments'), [seller]);
+  /**
+   * Decided 2026-12-29 (owner, issue 167): the store's Manual suppliers, whose payments the store
+   * logs itself. Only the ones it keeps this for are here.
+   */
+  const own = useLoad(
+    async () => (seller ? [] : (await ownBalances()).filter((b) => b.owed !== null)),
+    [seller],
+  );
   const reload = () => {
+    void own.reload();
     void balances.reload();
     void payments.reload();
   };
 
-  const total = (balances.data ?? []).reduce((n, b) => n + b.outstanding, 0);
+  const total =
+    (balances.data ?? []).reduce((n, b) => n + b.outstanding, 0) +
+    // Money paid ahead to one supplier does not lower what another is owed.
+    (own.data ?? []).reduce((n, b) => n + Math.max(0, b.owed ?? 0), 0);
   // A store's own sent payments wait for the supplier; ones the supplier logged wait for the store.
   const pending = (payments.data?.items ?? []).filter(
     (p) => p.status === 'pending' && (seller || !toConfirm(p)),
@@ -180,16 +194,27 @@ export default function Payments() {
         title={t('Payments')}
         actions={
           !seller ? (
-            <button onClick={() => setSending(!sending)} disabled={!balances.data?.length}>
-              {sending ? t('Close') : t('Send a payment')}
-            </button>
+            <>
+              {own.data?.length ? (
+                <button
+                  className="ghost"
+                  onClick={() => setLogging(!logging)}
+                  data-testid="log-own-payment"
+                >
+                  {t('Log a payment')}
+                </button>
+              ) : null}
+              <button onClick={() => setSending(!sending)} disabled={!balances.data?.length}>
+                {sending ? t('Close') : t('Send a payment')}
+              </button>
+            </>
           ) : null
         }
       />
       <section className="card" data-testid="total">
         <span className="muted small">{seller ? t('Stores owe you') : t('You owe in total')}</span>
         <p className="big" style={{ margin: '4px 0' }}>
-          {balances.data ? won(total) : '…'}
+          {balances.data && (own.data || own.error) ? won(total) : '…'}
         </p>
         <span className="muted small">
           {confirmList.length
@@ -247,6 +272,19 @@ export default function Payments() {
         </section>
       ) : null}
 
+      <ErrorNote error={own.error} />
+      {logging && own.data ? (
+        <LogOwnPayment
+          suppliers={own.data}
+          onCancel={() => setLogging(false)}
+          onDone={() => {
+            setLogging(false);
+            setMsg(t('Payment saved.'));
+            reload();
+          }}
+        />
+      ) : null}
+
       {sending && balances.data ? (
         <SendPayment
           suppliers={balances.data}
@@ -285,7 +323,7 @@ export default function Payments() {
       <h2>{seller ? t('Stores') : t('Suppliers')}</h2>
       <Loaded
         state={balances}
-        isEmpty={(d) => !d.length}
+        isEmpty={(d) => !d.length && !own.data?.length}
         empty={
           seller ? t('No stores buy from you yet.') : t('No suppliers yet. Find one in Suppliers.')
         }
@@ -312,11 +350,40 @@ export default function Payments() {
                 <b>{won(b.outstanding)}</b>
               </BalanceRow>
             ))}
+            {(own.data ?? []).map((b) => (
+              <Link
+                key={b.supplierId}
+                className="list-row"
+                data-testid="own-balance"
+                href={`/app/suppliers/own/${b.supplierId}/order?tab=finance`}
+              >
+                <span className="ico">
+                  <Icon name="store" />
+                </span>
+                <span className="grow">
+                  <b>{b.name}</b>
+                  <span className="muted small">
+                    {t('Manual')} ·{' '}
+                    {b.owed! > 0
+                      ? t('Owed for goods taken into stock')
+                      : b.owed! < 0
+                        ? t('You paid ahead')
+                        : t('Settled')}
+                  </span>
+                </span>
+                <b>{won(b.owed)}</b>
+              </Link>
+            ))}
           </div>
         )}
       </Loaded>
 
       <h2>{t('History')}</h2>
+      {own.data?.length ? (
+        <p className="muted small" style={{ margin: 0 }}>
+          {t('Payments to Manual suppliers are on each supplier’s Finance tab.')}
+        </p>
+      ) : null}
       <Loaded
         state={payments}
         isEmpty={(d) => !d.items.some((p) => !(seller && p.status === 'pending') && !toConfirm(p))}
