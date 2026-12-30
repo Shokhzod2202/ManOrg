@@ -6892,6 +6892,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which shelf each product is on (2026-12-30)
+         * @description For a store that turned shelf locations on. Everything it sells, with the label of its shelf (null when it is not on one yet) and its barcodes, so a scan is found on the phone at once. Turned off, `on` is false and the lists are empty; what was recorded is kept.
+         */
+        get: operations["listShelves"];
+        /**
+         * Turn shelf locations on or off (2026-12-30)
+         * @description Each shop decides for itself. Off keeps what was recorded. Audited.
+         */
+        put: operations["turnShelves"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shelves/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put products on a shelf (2026-12-30)
+         * @description Staff scan a shelf's label, then the products on it. A product has one shelf, so this moves it; `shelf` null takes it off. 409 SHELVES_OFF while the shop has it turned off. The product's version stays. Audited per product.
+         */
+        put: operations["placeOnShelf"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/sales/slow": {
         parameters: {
             query?: never;
@@ -12612,6 +12656,19 @@ export interface components {
              * @description The newest delivery.
              */
             lastOn: string | null;
+        };
+        Shelves: {
+            on: boolean;
+            /** @description The labels in use. */
+            shelves: string[];
+            items: {
+                /** Format: uuid */
+                productId: string;
+                name: string;
+                productCode: string | null;
+                shelf: string | null;
+                barcodes: string[];
+            }[];
         };
         DeliveryRouteStop: {
             /** Format: uuid */
@@ -27914,6 +27971,109 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listShelves: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shelves"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    turnShelves: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    on: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shelves"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    placeOnShelf: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description One or two letters and a number, like A1. */
+                    shelf: string | null;
+                    productIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Where each one was before, to put it back. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        shelf: string | null;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            before: string | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     marketSlowSellers: {
