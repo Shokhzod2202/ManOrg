@@ -24,6 +24,11 @@ import {
   saveDeliverySchema,
 } from './deliveries.schemas';
 import { DeliveriesService } from './deliveries.service';
+import {
+  arrangeRouteSchema,
+  deliveryRouteQuery,
+  DeliveryRouteService,
+} from './delivery-route.service';
 import { DueNextService } from './due-next.service';
 
 const contractorQuery = z.object({
@@ -50,6 +55,7 @@ export class DeliveriesController {
   constructor(
     private readonly deliveries: DeliveriesService,
     private readonly dueNext: DueNextService,
+    private readonly routes: DeliveryRouteService,
   ) {}
 
   @Get('contractors')
@@ -189,6 +195,28 @@ export class DeliveriesController {
     @ZodQuery(contractorQuery) query: z.infer<typeof contractorQuery>,
   ) {
     return this.dueNext.dueNext(user, org, query.contractor_id, query.date);
+  }
+
+  // Decided 2026-12-30: a day's deliveries in the order to drive them.
+  @Get('orders/route')
+  @RequireOrg('orders.readDueNext')
+  route(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(deliveryRouteQuery) query: z.infer<typeof deliveryRouteQuery>,
+  ) {
+    return this.routes.route(user, org, query);
+  }
+
+  // Admins arrange any order; a driver only the orders they drive (checked in the service).
+  @Put('orders/route')
+  @RequireOrg('orders.readDueNext')
+  arrangeRoute(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(arrangeRouteSchema) body: z.infer<typeof arrangeRouteSchema>,
+  ) {
+    return this.routes.arrange(user, org, body);
   }
 
   @Post('orders/due-next/made')
