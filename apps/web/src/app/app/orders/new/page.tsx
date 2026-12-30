@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../../components/ui';
 import { type ApiError, formatDate, get, post, type Schemas, today } from '../../../../lib/api';
+import { useSession } from '../../../../lib/session';
 import { useApi } from '../../../../lib/use-api';
 import { t } from '../../../../lib/i18n';
 import { Select } from '../../../../components/select';
@@ -16,7 +17,15 @@ type DefaultDate = Schemas['DefaultDeliveryDate'];
 /** ORD-2 with the date rules: before 10:00 provider time ask "for today?", after it default to tomorrow. */
 export default function NewOrderPage() {
   const router = useRouter();
-  const providers = useApi<{ items: Org[] }>('/providers');
+  // Issue 145: only a store's admins order here. Anyone else goes to Orders (a store's employees,
+  // who see no orders, to Home) before anything they may not read is asked for.
+  const { actor, provider } = useSession();
+  const orders = actor === 'contractor_admin';
+  const elsewhere = actor && !orders ? (provider ? '/app/orders' : '/app') : null;
+  useEffect(() => {
+    if (elsewhere) router.replace(elsewhere);
+  }, [elsewhere, router]);
+  const providers = useApi<{ items: Org[] }>(orders ? '/providers' : null);
   const [providerId, setProviderId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<Item[] | null>(null);
   const [dd, setDd] = useState<DefaultDate | null>(null);
@@ -84,7 +93,7 @@ export default function NewOrderPage() {
     }
   }
 
-  if (providers.loading) return <Loading />;
+  if (!orders || providers.loading) return <Loading />;
   if (providers.error) return <ErrorBox error={providers.error} onRetry={providers.reload} />;
   if (!providers.data?.items.length)
     return (
