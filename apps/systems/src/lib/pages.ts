@@ -15,7 +15,7 @@ const PAGES = {
   order: new RegExp(`^/app/order(\\?supplier=${ID}(&review=1)?)?$`),
   truck: /^\/app\/truck$/,
   // Which of its lists the app draws is decided in checkout-place.
-  checkout: /^\/app\/checkout(\?[\w=&-]*)?$/,
+  checkout: /^\/app\/checkout(\?[\w=&%.+-]*)?$/,
 } as const;
 export type PageName = keyof typeof PAGES;
 

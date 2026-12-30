@@ -27,6 +27,14 @@ import {
   type Sub,
   type Tab,
 } from '../../../lib/checkout-lists';
+import {
+  type ClientDetails,
+  type ClientRow,
+  COUPON_KIND,
+  findClients,
+  initials,
+  POINT_KIND,
+} from '../../../lib/checkout-clients';
 import { count, seoulDate, shortDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { CLIENT_APP_URL } from '../../../lib/links';
@@ -1546,28 +1554,6 @@ function Purchases({ admin }: { admin: boolean }) {
 // HC-5, HC-9: clients and manual coupon changes
 // ---------------------------------------------------------------------------------------------
 
-interface ClientRow {
-  userId: string;
-  name: string;
-  phone: string | null;
-  joinedAt: string;
-  left: boolean;
-  lastPurchaseAt: string | null;
-  purchases: number;
-  totalSpent: number;
-  couponBalance: number;
-}
-
-const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('') || '?';
-
-/** +821058119669 → 010-5811-9669 (Korean mobile); anything else as stored. */
-
 function Clients({ admin }: { admin: boolean }) {
   const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
   const [q, setQ] = useState('');
@@ -1586,13 +1572,7 @@ function Clients({ admin }: { admin: boolean }) {
         empty={t('No clients yet. Share your join link or print its QR poster (Setup).')}
       >
         {(d) => {
-          const term = q.trim().toLowerCase().replace(/-/g, '');
-          const rows = d.clients.filter(
-            (c) =>
-              !term ||
-              c.name.toLowerCase().includes(term) ||
-              (c.phone ?? '').replace('+82', '0').includes(term),
-          );
+          const rows = findClients(d.clients, q);
           return (
             <div className="stack">
               <span className="muted small">
@@ -1663,12 +1643,6 @@ function Clients({ admin }: { admin: boolean }) {
     </div>
   );
 }
-
-const POINT_KIND: Record<string, string> = {
-  earn: mark('Purchase'),
-  reverse: mark('Refund'),
-  adjust: mark('By hand'),
-};
 
 /**
  * Decided 2026-12-10 (owner): a client's points at this store. Admins add or take them with a
@@ -1847,29 +1821,7 @@ function ClientDetail({
   onChanged: () => void;
 }) {
   const router = useRouter();
-  const state = useLoad(
-    () =>
-      get<{
-        client: { couponBalance: number; points?: number };
-        bankNames?: { id: string; name: string; createdAt: string; createdBy: string | null }[];
-        pointHistory?: {
-          id: string;
-          amount: number;
-          kind: string;
-          reason: string | null;
-          createdAt: string;
-        }[];
-        purchases: Purchase[];
-        couponHistory: {
-          id: string;
-          amount: number;
-          kind: string;
-          reason: string | null;
-          at: string;
-        }[];
-      }>(`/checkout/clients/${userId}`),
-    [userId],
-  );
+  const state = useLoad(() => get<ClientDetails>(`/checkout/clients/${userId}`), [userId]);
   const act = useAction();
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -1944,7 +1896,7 @@ function ClientDetail({
               {d.couponHistory.map((h) => (
                 <div key={h.id} className="list-row small">
                   <span className="grow">
-                    {t(KINDS[h.kind] ?? h.kind)} {h.reason ? `· ${h.reason}` : ''}
+                    {t(COUPON_KIND[h.kind] ?? h.kind)} {h.reason ? `· ${h.reason}` : ''}
                     <span className="muted"> {shortDate(h.at)}</span>
                   </span>
                   <b>{h.amount > 0 ? `+${won(h.amount)}` : won(h.amount)}</b>
@@ -1966,13 +1918,6 @@ function ClientDetail({
     </Loaded>
   );
 }
-
-const KINDS: Record<string, string> = {
-  top_up: mark('Coupon bought'),
-  spend: mark('Spent'),
-  refund: mark('Refunded'),
-  adjust: mark('Changed by the store'),
-};
 
 // ---------------------------------------------------------------------------------------------
 // HC-2, HC-3: setup and join link

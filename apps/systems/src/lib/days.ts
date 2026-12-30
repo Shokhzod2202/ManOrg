@@ -1,4 +1,4 @@
-import { day } from '@manorg/app-native';
+import { day, dayMonth } from '@manorg/app-native';
 
 /** Today's date in Seoul, YYYY-MM-DD, moved by some days. Korea has no summer time: always UTC+9. */
 export const seoulDate = (offsetDays = 0): string =>
@@ -14,3 +14,7 @@ export const seoulTime = (iso: string): string =>
 
 /** "29 Dec 2026" for a date or a moment. */
 export const dayText = (iso: string): string => day(iso.length === 10 ? `${iso}T03:00:00Z` : iso);
+
+/** The same without the year when it is this year's, for narrow places. */
+export const recentDay = (iso: string): string =>
+  seoulDay(iso).slice(0, 4) === seoulDate().slice(0, 4) ? dayMonth(iso) : dayText(iso);

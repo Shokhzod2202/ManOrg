@@ -384,8 +384,8 @@ export const ru: Record<string, string> = {
   'Learn more': 'Подробнее',
   'Less {label}': 'Меньше {label}',
   'Less {names}': 'Меньше {names}',
-  Light: 'Светлая',
-  'Light off': 'Светлая без яркости',
+  Light: 'Подсветка',
+  'Light off': 'Выключить подсветку',
   'List us in the distributor directory so stores can find us':
     'Показывать нас в каталоге дистрибьюторов, чтобы магазины могли нас найти',
   'Loading…': 'Загрузка…',
