@@ -549,6 +549,7 @@ export const uz: Record<string, string> = {
   'What employees may read. Employees never edit orders.':
     'Xodimlar nimalarni koʻra oladi. Xodimlar buyurtmalarni hech qachon tahrirlamaydi.',
   'What is wrong?': 'Nima notoʻgʻri?',
+  'Still needed: {fields}': 'Hali kerak: {fields}',
   'Where it is bought': 'Qayerdan olinadi',
   'Who orders what and when, with prices that only change from today on.':
     'Kim nimani qachon buyurtma qiladi, narxlar faqat bugundan boshlab oʻzgaradi.',
