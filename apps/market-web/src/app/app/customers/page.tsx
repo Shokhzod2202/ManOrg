@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Icon } from '../../../components/icons';
+import { SharedLists } from '../../../components/shared-lists';
 import type { Order } from '../../../components/order-process';
 import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
 import { ErrorNote, Loaded } from '../../../components/ui';
@@ -82,6 +83,7 @@ export default function Customers() {
         </span>
       </div>
       <ErrorNote error={act.error} />
+      {admin ? <SharedLists /> : null}
       <Loaded
         state={state}
         isEmpty={([c]) => !c.items.length}
