@@ -3355,6 +3355,27 @@ export const ru: Record<string, string> = {
   'No supplier of yours sells: {items}': 'Ни один ваш поставщик не продаёт: {items}',
   'Running out: {items}. {n} to order in all.': 'Заканчивается: {items}. Всего к заказу: {n}.',
   'Items are running out': 'Товары заканчиваются',
+  // The day's delivery route (2026-12-30)
+  'Delivery route': 'Маршрут доставки',
+  'The day’s deliveries in the order to drive.': 'Доставки дня в порядке объезда.',
+  'Map of the stops': 'Карта остановок',
+  'Nothing is waiting to be delivered.': 'Нечего доставлять.',
+  'Nothing to deliver here.': 'Здесь нечего доставлять.',
+  '{n} stops': 'Остановок: {n}',
+  'about {km} km in straight lines': 'около {km} км по прямой',
+  'Arrange the stops': 'Изменить порядок',
+  'Open in KakaoMap': 'Открыть в KakaoMap',
+  'KakaoMap: stop {n}': 'KakaoMap: остановка {n}',
+  'KakaoMap: stops {from}–{to}': 'KakaoMap: остановки {from}–{to}',
+  'Set your own address to start the route from there':
+    'Укажите свой адрес, чтобы маршрут начинался оттуда',
+  'Move the stops up or down.': 'Переместите остановки вверх или вниз.',
+  'In your own order': 'В вашем порядке',
+  'Use the shortest order': 'Вернуть самый короткий',
+  'Not on the map': 'Нет на карте',
+  'These stores have not set their address in the app yet. Ask them to.':
+    'Эти магазины ещё не указали адрес в приложении. Попросите их.',
+  'New, not arranged yet': 'Новая, ещё не в порядке',
   // Decided 2026-12-30: Pay later.
   'Pay later': 'Оплатить позже',
   'Nobody owes anything. Purchases clients take to pay later show here.':
