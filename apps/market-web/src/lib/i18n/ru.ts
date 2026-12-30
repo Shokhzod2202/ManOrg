@@ -689,6 +689,7 @@ export const ru: Record<string, string> = {
   'No item has barcode {unknown}.': 'Нет позиции со штрихкодом {unknown}.',
   'No keys yet.': 'Ключей пока нет.',
   'No listed distributors match.': 'Подходящих дистрибьюторов в каталоге нет.',
+  'No public suppliers yet.': 'Пока нет открытых поставщиков.',
   'No manuals yet.': 'Инструкций пока нет.',
   'No notifications yet.': 'Уведомлений пока нет.',
   'No orders for the next 7 days yet.': 'Заказов на ближайшие 7 дней пока нет.',
