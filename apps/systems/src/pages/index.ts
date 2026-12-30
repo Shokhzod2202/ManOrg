@@ -4,6 +4,7 @@ import type { Membership } from '../lib/menu';
 import { type PageName, pageName } from '../lib/pages';
 import { Checkout } from './checkout';
 import { Invoices } from './invoices';
+import { MapPage } from './map';
 import { More } from './more';
 import type { PageProps } from './props';
 import { SellerOrderPage, SellerOrdersPage } from './orders';
@@ -34,6 +35,7 @@ const BODY: Record<PageName, PageBody> = {
   sellerOrder: SellerOrderPage,
   stores: Stores,
   store: StorePage,
+  map: MapPage,
   invoices: Invoices,
   payments: Payments,
   shifts: Shifts,

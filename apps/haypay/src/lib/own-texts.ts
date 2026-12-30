@@ -3,7 +3,6 @@
  * wording is changed in one place.
  */
 export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
-  'Find me': { ko: '내 위치', uz: 'Joylashuvim', ru: 'Где я' },
   'Get a message when it is approved?': {
     ko: '승인되면 알림을 받을까요?',
     uz: 'Tasdiqlanganda xabar olasizmi?',

@@ -1,7 +1,8 @@
 import { View } from 'react-native';
-import { C, Txt } from '@manorg/app-native';
-import { initial } from '../shared';
+import { initial } from './halal-places';
+import { Txt } from './kit';
 import { located, PLACE_COLOURS, type StoresMapProps } from './map-types';
+import { C } from './theme';
 
 /**
  * Only for looking at the screens in a computer's browser while building: the real map is drawn by

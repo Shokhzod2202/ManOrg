@@ -1,5 +1,5 @@
 import type { ViewStyle } from 'react-native';
-import type { HalalPlace } from '../shared';
+import type { HalalPlace } from './halal-places';
 
 export interface MapStore {
   id: string;

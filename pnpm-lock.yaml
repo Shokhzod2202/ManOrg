@@ -801,6 +801,9 @@ importers:
       '@manorg/config':
         specifier: workspace:*
         version: link:../config
+      '@maplibre/maplibre-react-native':
+        specifier: ^11.5.2
+        version: 11.5.2(@types/geojson@7946.0.16)(@types/react@19.3.0)(expo@58.1.5)(react-native@0.88.2(@babel/core@7.29.13)(@react-native/metro-config@0.88.2(@babel/core@7.29.13))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.5

@@ -10,9 +10,10 @@ import {
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type NativeSyntheticEvent, View } from 'react-native';
-import { C, Txt } from '@manorg/app-native';
-import { CLOSE_ZOOM, initial } from '../shared';
+import { CLOSE_ZOOM, initial } from './halal-places';
+import { Txt } from './kit';
 import { KOREA, located, PLACE_COLOURS, type StoresMapProps } from './map-types';
+import { C } from './theme';
 
 /** The free OpenFreeMap style, the same as the website's map. No key, no account. */
 const STYLE = 'https://tiles.openfreemap.org/styles/positron';
@@ -138,7 +139,8 @@ export function StoresMap(p: StoresMapProps) {
             'text-anchor': 'top',
             'text-max-width': 9,
           }}
-          paint={{ 'text-color': C.ink, 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 }}
+          // The map is light in every look, the dark one too.
+          paint={{ 'text-color': '#101828', 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 }}
         />
       </GeoJSONSource>
       {pins.map((s) => (

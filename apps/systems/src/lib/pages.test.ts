@@ -17,6 +17,7 @@ describe('pages the app draws', () => {
     expect(pageName('/app/order?supplier=7f3c-1&review=1')).toBe('order');
     expect(pageName('/app/truck')).toBe('truck');
     expect(pageName('/app/shifts')).toBe('shifts');
+    expect(pageName('/app/map')).toBe('map');
     expect(pageName('/app/customers')).toBe('stores');
     expect(pageName('/app/customers/7f3c-1?tab=terms')).toBe('store');
     expect(pageName('/app/orders')).toBe('sellerOrders');

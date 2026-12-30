@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { HalalPlace, HalalPlaces } from '../shared';
-import halal from '../../../client-web/public/halal-places.json';
-import mosques from '../../../client-web/public/mosques.json';
-import { API_ORIGIN } from './config';
+import type { HalalPlace, HalalPlaces } from './halal-places';
+import halal from '../../../apps/client-web/public/halal-places.json';
+import mosques from '../../../apps/client-web/public/mosques.json';
+import { app } from './setup';
 
 /**
  * Halal shops, restaurants and mosques. The app carries the list it was built with, so the map is
@@ -17,7 +17,7 @@ let asked: Promise<void> | null = null;
 
 async function newer(): Promise<void> {
   const read = async (file: string): Promise<HalalPlaces> => {
-    const r = await fetch(`${API_ORIGIN}/client/${file}`);
+    const r = await fetch(`${app().origin}/client/${file}`);
     const d = r.ok ? ((await r.json()) as HalalPlaces) : null;
     if (!d || !Array.isArray(d.places)) throw new Error(file);
     return d;
