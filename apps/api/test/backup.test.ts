@@ -19,10 +19,17 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const BIN = '/usr/lib/postgresql/16/bin';
+const PG = '/usr/lib/postgresql';
 const SCRIPT = resolve(process.cwd(), '../../infra/backup/backup.sh');
-// CI always has PostgreSQL 16; a computer without it skips these.
-const available = existsSync(join(BIN, 'initdb'));
+// Any installed server will do: GitHub's machines have 18, the store's container has 16.
+const BIN =
+  process.env.TEST_PG_BIN ??
+  (existsSync(PG) ? readdirSync(PG) : [])
+    .sort((x, y) => Number(y) - Number(x))
+    .map((v) => join(PG, v, 'bin'))
+    .find((b) => existsSync(join(b, 'initdb'))) ??
+  '';
+const available = BIN !== '';
 const root = process.getuid?.() === 0;
 let dir = '';
 let backups = '';
@@ -55,7 +62,13 @@ describe.skipIf(!available && !process.env.CI)('the daily database backup', () =
       `${BIN}/pg_ctl -D ${data}/db -w -l ${data}/log -o "-c listen_addresses='' -k ${data} -c fsync=off" start`,
     );
     backups = join(dir, 'backups');
-    env = { PATH: process.env.PATH, PGHOST: data, PGUSER: 'postgres', BACKUP_DIR: backups };
+    env = {
+      PATH: `${BIN}:${process.env.PATH}`,
+      BACKUP_PG_BIN: BIN,
+      PGHOST: data,
+      PGUSER: 'postgres',
+      BACKUP_DIR: backups,
+    };
     sql('CREATE ROLE manorg_owner LOGIN', 'postgres');
     sql('CREATE ROLE manorg_app LOGIN', 'postgres');
     sql('CREATE DATABASE manorg OWNER manorg_owner', 'postgres');
