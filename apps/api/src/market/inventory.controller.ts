@@ -1,5 +1,6 @@
 import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { IfMatchVersion } from '../common/if-match';
+import { RequestKey } from '../common/once';
 import {
   type AuthUser,
   CurrentOrg,
@@ -108,8 +109,9 @@ export class InventoryController {
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @ZodBody(receiveSchema) body: ReceiveInput,
+    @RequestKey() key: string | undefined,
   ) {
-    return this.inventory.receive(user, org, body);
+    return this.inventory.receive(user, org, body, key);
   }
 
   /** Decided 2026-12-09 (owner): how each delivered product matches this store's items. */
@@ -155,8 +157,9 @@ export class InventoryController {
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @ZodBody(stockOutSchema) body: StockOutInput,
+    @RequestKey() key: string | undefined,
   ) {
-    return this.inventory.stockOut(user, org, body);
+    return this.inventory.stockOut(user, org, body, key);
   }
 
   @Post('adjust')
@@ -177,8 +180,9 @@ export class InventoryController {
     @CurrentUser() user: AuthUser,
     @CurrentOrg() org: OrgContext,
     @ZodBody(countSchema) body: CountInput,
+    @RequestKey() key: string | undefined,
   ) {
-    return this.inventory.count(user, org, body);
+    return this.inventory.count(user, org, body, key);
   }
 
   @Get('counts')
