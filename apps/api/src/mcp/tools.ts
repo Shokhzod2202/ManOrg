@@ -298,6 +298,35 @@ export const TOOLS: Tool[] = [
     call: (a) => ({ method: 'GET', path: '/market/stock', query: { q: a.query } }),
   }),
   tool({
+    name: 'shelves',
+    title: 'Which shelf each product is on',
+    description:
+      'For a store that turned shelf locations on: every shelf label (A1, A2, ...) and each product with its shelf (null: not on a shelf yet). on false: the store does not record shelves, so never say where something is.',
+    input: z.object({}),
+    write: false,
+    scope: 'inventory',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/market/shelves' }),
+  }),
+  tool({
+    name: 'put_on_shelf',
+    title: 'Put products on a shelf',
+    description:
+      'Records that these products are on a shelf (a letter and a number, like A1). A product has one shelf, so this moves it; shelf null takes it off. The answer says where each one was before.',
+    input: z.object({
+      shelf: z.string().trim().max(5).nullable(),
+      product_ids: z.array(id('product')).min(1).max(200),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: STORES,
+    call: (a) => ({
+      method: 'PUT',
+      path: '/market/shelves/products',
+      body: { shelf: a.shelf, productIds: a.product_ids },
+    }),
+  }),
+  tool({
     name: 'stock_status',
     title: 'Stock worth, running out and what to order',
     description:
@@ -416,6 +445,40 @@ export const TOOLS: Tool[] = [
     scope: 'orders',
     types: SELLERS,
     call: () => ({ method: 'GET', path: '/orders/due-next' }),
+  }),
+  tool({
+    name: 'delivery_route',
+    title: 'Deliveries in driving order',
+    description:
+      'A day’s deliveries in the order to drive them (straight lines, not roads), with expected times, drivers and distances. Leave date out for the earliest day with something left to deliver; days lists the others. unplaced: stores that have not set their place.',
+    input: z.object({ date: date.optional(), driver_id: z.uuid().optional() }),
+    write: false,
+    scope: 'orders',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'GET',
+      path: '/orders/route',
+      query: { date: a.date, driver_id: a.driver_id },
+    }),
+  }),
+  tool({
+    name: 'arrange_delivery_route',
+    title: 'Put a day’s deliveries in your own order',
+    description:
+      'Saves the order of the stops for a delivery day, first stop first (order ids from delivery_route). order "shortest" forgets it and goes back to the shortest. Changes only where the stops come in the route.',
+    input: z.object({
+      date,
+      order_ids: z.array(id('order')).min(1).max(100),
+      order: z.enum(['mine', 'shortest']).default('mine'),
+    }),
+    write: true,
+    scope: 'orders',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'PUT',
+      path: '/orders/route',
+      body: { date: a.date, orderIds: a.order_ids, order: a.order },
+    }),
   }),
   tool({
     name: 'list_deliveries',
