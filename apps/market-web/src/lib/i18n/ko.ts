@@ -3255,4 +3255,22 @@ export const ko: Record<string, string> = {
     '약 {n}개가 기한 안에 안 팔릴 수 있습니다. 추천 가격: {price} (−{percent}%)',
   'Every {product} sells at this price until {date}, not only this batch.':
     '이 배치만이 아니라 모든 {product} 상품이 {date}까지 이 가격으로 판매됩니다.',
+  // Margin per product and slow sellers (2026-12-30)
+  'Order of products in the sales report': '매출 보고서의 상품 순서',
+  'Most sales': '매출 많은 순',
+  'Most profit': '이익 많은 순',
+  'Lowest margin': '마진 낮은 순',
+  'Slow sellers': '잘 안 팔리는 상품',
+  'Nothing is slow. Items show here when the shelf would last more than 90 days.':
+    '안 팔리는 상품이 없습니다. 재고가 90일 넘게 남을 상품이 여기에 표시됩니다.',
+  'paid for {n} items that hardly sell': '잘 안 팔리는 상품 {n}개에 지불한 금액',
+  '{n} sold in {days} days': '{days}일 동안 {n}개 판매',
+  'none sold in {days} days': '{days}일 동안 판매 없음',
+  'last sold {date}': '마지막 판매 {date}',
+  'lasts about {n} days': '약 {n}일치 재고',
+  'At this pace the shelf lasts more than {days} days. Items first stocked in the last {n} days are left out. A price cut, or asking the supplier to take some back, can free the money.':
+    '이 속도면 재고가 {days}일 넘게 남습니다. 최근 {n}일 안에 처음 들어온 상품은 제외됩니다. 가격을 내리거나 공급업체에 반품을 요청하면 묶인 돈을 풀 수 있습니다.',
+  'Not in the money, with no bought price: {n}.': '{n}개는 매입가가 없어 금액에 포함되지 않습니다.',
+  'no bought price': '매입가 없음',
+  '{pct}% margin': '마진 {pct}%',
 };

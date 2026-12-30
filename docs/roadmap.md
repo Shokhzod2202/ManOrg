@@ -52,7 +52,8 @@ page is a record, not a plan of work.
   how this is shown before building.
 - **Profit reports.** Problem: owners don't know which products make money. Idea: sales, margin
   per product, slow sellers, including kiosk and POS data. Status: **partly built** (sales
-  reports); margin per product and kiosk data are ideas.
+  reports; margin per product and slow sellers,
+  [decision](decisions/2026-12-30-margin-and-slow-sellers.md)); kiosk data is an idea.
 - **Kiosk data without an API.** Problem: shops using cloud kiosk providers can't get their own
   sales data out. Idea: a safe way to import it. Status: **idea**.
 - **Loss prevention.** Problem: theft in staffed and unmanned stores. Idea: camera checks and
