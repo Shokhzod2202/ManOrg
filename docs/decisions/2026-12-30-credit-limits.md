@@ -1,0 +1,7 @@
+# A credit limit per store (owner, 2026-12-30)
+
+**Decision.** A distributor's admin can set how much one store may owe, on the store's page → Store settings → Credit limit. Empty is no limit, and that stays the default. Used credit is what the store owes now (the official balance: deliveries minus approved payments) plus its orders not delivered yet, at today's prices. Past the limit the order still comes in, but it is not confirmed automatically and shows how far over it is, so a person decides. The distributor can choose to refuse such orders instead; the store is then told to pay something first or order less. A change that takes a store past its limit is not accepted automatically either; ordering less always is. The store's admin sees on the order review what is left of the credit, or how far over the order goes; Place order stays pressable, because the server decides. The limit never changes a balance, a payment or an order already placed. Only the seller's people who see money see the amount over. Setting a limit is audited.
+
+**Why.** The owner asked for "the base version of systems that we planned in the future development plans". `docs/roadmap.md`: "a store keeps ordering while unpaid. Idea: a limit per store, with a warning or block when it is reached."
+
+**Where.** `apps/api/src/orders/store-credit.service.ts`, `place` and `requestChange` in `apps/api/src/orders/orders.service.ts`, migration `20270225420000_store_credit_limits`, `apps/market-web/src/components/store-credit.tsx`, the AI tools `store_credit` and `set_store_credit`.

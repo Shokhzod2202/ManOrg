@@ -556,6 +556,10 @@ model ContractorLink {
   /// autoConfirmMax won (empty: any value).
   autoConfirm       Boolean    @default(false) @map("auto_confirm")
   autoConfirmMax    Int?       @map("auto_confirm_max")
+  /// Decided 2026-12-30: how much the store may owe, open orders counted, in whole won (empty: no
+  /// limit). Past it an order waits for the seller, or with `credit_block` is not taken.
+  creditLimit       Int?       @map("credit_limit")
+  creditBlock       Boolean    @default(false) @map("credit_block")
   /// Decided 2026-12-10: the delivery day the store was last asked to order.
   orderPromptedFor  DateTime?  @map("order_prompted_for") @db.Date
   /// Decided 2026-12-14 (owner): which order reminders the store already got, by delivery day:
@@ -1102,6 +1106,8 @@ model Order {
   driverId        String?     @map("driver_id") @db.Uuid
   loaderId        String?     @map("loader_id") @db.Uuid
   sellerNote      String?     @map("seller_note")
+  /// Decided 2026-12-30: how far over the store's credit limit this order was when placed.
+  creditOver      Int?        @map("credit_over")
   version         Int         @default(1)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
