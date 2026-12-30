@@ -42,6 +42,8 @@ interface Order {
   status: 'placed' | 'cancelled' | 'received';
   placedAt: string;
   total: number;
+  /** Once taken into stock: the pieces that came, at their price (issue 167). */
+  owed: number | null;
   unpricedLines: number;
   sharePath: string | null;
   supplierUpdatedAt: string | null;
@@ -200,6 +202,12 @@ export default function OwnSupplierOrder() {
                   <span>{t('Total')}</span>
                   <b>{won(o.total)}</b>
                 </div>
+                {o.owed !== null && o.owed !== o.total ? (
+                  <div className="row between muted small" data-testid="order-owed">
+                    <span>{t('For what really came')}</span>
+                    <b>{won(o.owed)}</b>
+                  </div>
+                ) : null}
                 {o.unpricedLines ? (
                   <div className="muted small">
                     {t('{n} items have no price yet and are not in the total.', {

@@ -12,6 +12,7 @@ import {
   type SupplierTab,
   SupplierTabs,
 } from '../../../../../../components/supplier-page';
+import { OwnSupplierMoney } from '../../../../../../components/own-supplier-money';
 import { OwnSupplierOrders } from '../../../../../../components/own-supplier-orders';
 import { CategoryChips } from '../../../../../../components/supplier-categories';
 import { ShowMore, useParts } from '../../../../../../components/show-more';
@@ -32,6 +33,7 @@ import {
   type SupplierCategory,
 } from '../../../../../../lib/supplier-categories';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
+import { useSession } from '../../../../../../lib/session';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
 
 interface Item extends OwnSold {
@@ -74,10 +76,11 @@ interface OrderDetail {
   lines: { itemId: string; quantity: number; unit: OwnUnit }[];
 }
 
-type Tab = 'order' | 'invoices';
+type Tab = 'order' | 'invoices' | 'finance';
 const TABS: SupplierTab<Tab>[] = [
   ['order', mark('Order'), 'tag'],
   ['invoices', mark('Invoices'), 'receipt'],
+  ['finance', mark('Finance'), 'wallet'],
 ];
 
 /** Cards drawn at a time on a long list. */
@@ -137,7 +140,11 @@ function OrderForm() {
   const [qty, setQty] = useState<Record<string, number>>({});
   /** Decided 2026-12-29 (issue 163): box or piece, for each item sold both ways, once chosen. */
   const [units, setUnits] = useState<Record<string, OwnUnit>>({});
-  const [tab, setTab] = useState<Tab>(search.get('tab') === 'invoices' ? 'invoices' : 'order');
+  const { org } = useSession();
+  // What is owed and paid is for admins, not Managers (decided 2026-12-26, owner).
+  const tabs = org?.role === 'admin' ? TABS : TABS.filter(([k]) => k !== 'finance');
+  const [picked, setTab] = useState<Tab>((search.get('tab') as Tab | null) ?? 'order');
+  const tab: Tab = tabs.some(([k]) => k === picked) ? picked : 'order';
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<CatFilter>('');
   const [pickupOn, setPickupOn] = useState(seoulDate(1));
@@ -369,13 +376,14 @@ function OrderForm() {
           />
           <SupplierTabs
             label={supplier.data?.name ?? t('Manual supplier')}
-            tabs={TABS}
+            tabs={tabs}
             tab={tab}
             onPick={choose}
           />
         </>
       )}
       {tab === 'invoices' ? <OwnSupplierOrders supplierId={id} /> : null}
+      {tab === 'finance' ? <OwnSupplierMoney supplierId={id} /> : null}
       {closed ? (
         <div className="notice row between" data-testid="supplier-closed">
           <span>
