@@ -1122,6 +1122,73 @@ export const TOOLS: Tool[] = [
     scope: 'catalog',
     call: (a) => ({ method: 'POST', path: `/market/products/${a.product_id}/sale/end` }),
   }),
+  // Decided 2026-12-30: the next orders from what is running out; the person places them.
+  tool({
+    name: 'suggested_orders',
+    title: 'What to order next, by supplier',
+    description:
+      'For stores. What is running out, as orders by supplier: from where the store last ordered each item, else the cheapest; less what is coming or on the truck already. cover is how many days of sales the orders should last. quantity is what to save (boxes when unit is box, else pieces, in steps of step). noSupplier lists items no supplier sells. Nothing is saved.',
+    input: z.object({ cover: z.number().int().min(1).max(90).default(14) }),
+    write: false,
+    scope: 'orders',
+    types: ['contractor'],
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/order-drafts/suggested',
+      query: { cover: a.cover },
+    }),
+  }),
+  tool({
+    name: 'truck_orders',
+    title: 'Orders waiting on the truck',
+    description:
+      'For stores. The orders this person saved to finish later, one per supplier, with their lines.',
+    input: z.object({}),
+    write: false,
+    scope: 'orders',
+    types: ['contractor'],
+    call: () => ({ method: 'GET', path: '/market/order-drafts' }),
+  }),
+  tool({
+    name: 'save_truck_order',
+    title: 'Save an order on the truck',
+    description:
+      'For stores. Saves the whole order for one supplier on the truck, replacing its lines there: read truck_orders first and send the lines that should stay too. It is not placed: the person opens it in HAYDAR, checks it and places it. Show the lines and wait for a yes before you call it.',
+    input: z.object({
+      supplier_id: id('supplier'),
+      lines: z
+        .array(
+          z.object({
+            product_id: id('supplier product (productId in suggested_orders)'),
+            name: z.string().min(1).max(200),
+            quantity: z.number().int().min(1).max(100_000),
+            unit_price: z.number().int().min(0).nullable().default(null),
+            unit: z
+              .enum(['box', 'piece'])
+              .optional()
+              .describe('Only for a Manual supplier, as suggested_orders gave it.'),
+          }),
+        )
+        .min(1)
+        .max(500),
+    }),
+    write: true,
+    scope: 'orders',
+    types: ['contractor'],
+    call: (a) => ({
+      method: 'PUT',
+      path: `/market/order-drafts/${a.supplier_id}`,
+      body: {
+        lines: a.lines.map((l) => ({
+          productId: l.product_id,
+          name: l.name,
+          quantity: l.quantity,
+          unitPrice: l.unit_price,
+          ...(l.unit ? { unit: l.unit } : {}),
+        })),
+      },
+    }),
+  }),
   tool({
     name: 'set_product_selling',
     title: 'Stop selling a product, or sell it again',
