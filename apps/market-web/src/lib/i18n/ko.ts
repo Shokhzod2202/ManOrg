@@ -339,6 +339,12 @@ export const ko: Record<string, string> = {
     '{partnerName}이(가) 미지급금을 확인했습니다: {amount}.',
   'Someone asks to confirm what is owed': '미지급금 확인 요청',
   'What is owed was confirmed': '미지급금이 확인됨',
+  'File them with your AI assistant': 'AI 비서로 등록하기',
+  'It reads your Hometax list and bank statement, and files the invoices and payments after you agree.':
+    '홈택스 목록과 은행 내역을 읽고, 확인 후 세금계산서와 결제를 등록합니다.',
+  'Fill in the details with your AI assistant': 'AI 비서로 정보 채우기',
+  'It reads the business registration and fills in the details, after you agree.':
+    '사업자등록증을 읽고, 확인 후 정보를 채웁니다.',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
