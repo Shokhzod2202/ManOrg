@@ -92,7 +92,7 @@ for (const size of PHONES)
       await mockStore(page, { theme });
       await mockSupplier(page);
       await page.setViewportSize(size);
-      await page.goto('/app/distributors/sup-1');
+      await page.goto('/app/distributors/sup-1/settings');
       await likeIphone(page);
       await page.getByTestId('supplier-to-manual').click();
       const dialog = page.getByTestId('confirm-dialog');
