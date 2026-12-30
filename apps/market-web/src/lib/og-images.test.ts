@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import sharp from 'sharp';
 import { fetchOgImages, sniffImage } from './og-images';
 
 const PNG = Buffer.from(
@@ -36,6 +37,30 @@ describe('catalog card pictures', () => {
         'not a url',
       ]);
       expect(out).toEqual([`data:image/png;base64,${PNG.toString('base64')}`]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('turns a WebP into a PNG, which the card can draw, and leaves out a broken one (issue 69)', async () => {
+    const webp = await sharp({
+      create: { width: 600, height: 600, channels: 3, background: '#cc2200' },
+    })
+      .webp()
+      .toBuffer();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const body = String(url).includes('/broken') ? webp.subarray(0, 40) : webp;
+        return new Response(new Uint8Array(body));
+      }),
+    );
+    try {
+      const out = await fetchOgImages(['https://cdn.example/logo', 'https://cdn.example/broken']);
+      expect(out).toHaveLength(1);
+      expect(out[0]).toMatch(/^data:image\/png;base64,/);
+      const png = await sharp(Buffer.from(out[0]!.split(',')[1]!, 'base64')).metadata();
+      expect(png).toMatchObject({ format: 'png', width: 440, height: 440 });
     } finally {
       vi.unstubAllGlobals();
     }
