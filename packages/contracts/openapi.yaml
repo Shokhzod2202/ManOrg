@@ -18045,6 +18045,8 @@ paths:
         latest 20 closed ones. Only the client's own.
       tags:
         - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
       responses:
         '200':
           description: OK.
@@ -20413,6 +20415,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /checkout/pickup-orders/switch:
     put:
       operationId: turnPickupOrders
@@ -20451,6 +20455,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /checkout/pickup-orders/{id}/answer:
     post:
       operationId: answerPickupOrder
