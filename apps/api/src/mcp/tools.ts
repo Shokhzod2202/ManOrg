@@ -16,6 +16,8 @@ export interface ApiCall {
   body?: unknown;
   /** Sent as If-Match: the version the AI read, so it never overwrites a newer change. */
   ifMatch?: number;
+  /** Sent as Idempotency-Key: the same key saves one record, however often it is sent. */
+  idempotencyKey?: string;
 }
 
 export interface Tool<S extends z.ZodObject = z.ZodObject> {
@@ -77,6 +79,73 @@ export function shortSupplierList(body: unknown): unknown {
       })),
   };
 }
+
+/** Decided 2026-12-29 (issue 167): the comparison without file links and long rows. */
+export function shortTaxInvoices(body: unknown): unknown {
+  const c = body as {
+    from: string;
+    to: string;
+    totals: object;
+    items: {
+      kind: string;
+      supplierId: string;
+      name: string;
+      paid: number;
+      invoiced: number;
+      difference: number;
+      invoices: {
+        id: string;
+        issuedOn: string;
+        supplyAmount: number;
+        vat: number;
+        total: number;
+        approvalNumber: string | null;
+        removed: boolean;
+        fileUrl: string | null;
+      }[];
+    }[];
+  };
+  return {
+    from: c.from,
+    to: c.to,
+    totals: c.totals,
+    suppliers: c.items.map((s) => ({
+      supplier_kind: s.kind,
+      supplier_id: s.supplierId,
+      name: s.name,
+      paid: s.paid,
+      invoiced: s.invoiced,
+      difference: s.difference,
+      invoices: s.invoices
+        .filter((i) => !i.removed)
+        .map((i) => ({
+          id: i.id,
+          issuedOn: i.issuedOn,
+          supplyAmount: i.supplyAmount,
+          vat: i.vat,
+          total: i.total,
+          approvalNumber: i.approvalNumber,
+          hasFile: i.fileUrl !== null,
+        })),
+    })),
+  };
+}
+
+/** The supplier's details and which documents there are; the files are opened in the app. */
+export function shortSupplierDocs(body: unknown): unknown {
+  const d = body as {
+    details: object;
+    version: number;
+    documents: { kind: string; title: string; validUntil: string | null }[];
+  };
+  return {
+    details: d.details,
+    version: d.version,
+    documents: d.documents.map(({ kind, title, validUntil }) => ({ kind, title, validUntil })),
+  };
+}
+
+const paymentMethod = z.enum(['transfer', 'cash', 'card', 'other']).describe('How it was paid.');
 
 const SELLERS: OrgType[] = ['provider', 'distributor'];
 const STORES: OrgType[] = ['contractor'];
@@ -457,6 +526,187 @@ export const TOOLS: Tool[] = [
       method: 'PUT',
       path: `/market/custom-suppliers/${a.supplier_id}/item-categories`,
       body: { categoryId: a.category_id, itemIds: a.item_ids },
+    }),
+  }),
+  // Decided 2026-12-29 (owner, issue 167): payments, tax invoices and details of suppliers.
+  tool({
+    name: 'manual_supplier_balances',
+    title: 'What the store owes its Manual suppliers',
+    description:
+      "What the store owes each of its Manual suppliers, by its own record: the starting balance plus orders taken into stock minus payments. owed is null while the store has not set a starting day and balance (it does that in the app, on the supplier's Finance tab); a negative number means it paid ahead.",
+    input: z.object({}),
+    write: false,
+    scope: 'finance',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/market/custom-suppliers/balances' }),
+  }),
+  tool({
+    name: 'manual_supplier_payments',
+    title: 'Payments and orders of one Manual supplier',
+    description:
+      'What is owed to one Manual supplier, and its orders taken into stock and payments between two days (the last 90 days when left out), newest first. Each payment has its id and version. Check here before logging a payment, so none is logged twice.',
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      from: date.optional(),
+      to: date.optional(),
+    }),
+    write: false,
+    scope: 'finance',
+    types: STORES,
+    call: (a) => ({
+      method: 'GET',
+      path: `/market/custom-suppliers/${a.supplier_id}/finance`,
+      query: { from: a.from, to: a.to },
+    }),
+  }),
+  tool({
+    name: 'log_manual_supplier_payment',
+    title: 'Log a payment to a Manual supplier',
+    description:
+      "Logs a payment the store already made to one of its Manual suppliers, today or on an earlier day (not before the supplier's starting day). It moves no money. Sending the same payment_key again logs nothing new, so a retry is safe.",
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      amount: z.number().int().min(1).describe('The amount paid, in won.'),
+      paid_on: date,
+      method: paymentMethod.default('transfer'),
+      note: z.string().max(500).optional(),
+      payment_key: z
+        .string()
+        .regex(/^[\w.:-]{8,100}$/)
+        .describe(
+          'Your own key for this one payment, 8 to 100 letters, digits or - _ . : such as bank-2026-12-03-458000-1. Use the same key when you send it again.',
+        ),
+    }),
+    write: true,
+    scope: 'finance',
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: `/market/custom-suppliers/${a.supplier_id}/payments`,
+      body: { amount: a.amount, paidOn: a.paid_on, method: a.method, note: a.note },
+      idempotencyKey: a.payment_key,
+    }),
+  }),
+  tool({
+    name: 'change_manual_supplier_payment',
+    title: 'Correct a logged payment',
+    description:
+      'Corrects a payment logged to a Manual supplier. Only the fields you pass change. Read manual_supplier_payments first and pass its version. A payment logged by mistake is taken out by a person in the app.',
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      payment_id: id('payment'),
+      version,
+      amount: z.number().int().min(1).optional().describe('In won.'),
+      paid_on: date.optional(),
+      method: paymentMethod.optional(),
+      note: z.string().max(500).nullable().optional(),
+    }),
+    write: true,
+    scope: 'finance',
+    types: STORES,
+    call: (a) => ({
+      method: 'PATCH',
+      path: `/market/custom-suppliers/${a.supplier_id}/payments/${a.payment_id}`,
+      body: { amount: a.amount, paidOn: a.paid_on, method: a.method, note: a.note },
+      ifMatch: a.version,
+    }),
+  }),
+  tool({
+    name: 'tax_invoices',
+    title: 'Tax invoices compared with payments',
+    description:
+      'Between two days, what the store paid each supplier (Manual and connected) and the tax invoices filed for it, with the difference: more than 0 was paid but is not invoiced yet. Lists every supplier with its supplier_kind and supplier_id for add_tax_invoice.',
+    input: z.object({ from: date, to: date }),
+    write: false,
+    scope: 'finance',
+    types: STORES,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/tax-invoices',
+      query: { from: a.from, to: a.to },
+    }),
+    pick: shortTaxInvoices,
+  }),
+  tool({
+    name: 'add_tax_invoice',
+    title: 'File a tax invoice from a supplier',
+    description:
+      'Files one tax invoice (세금계산서) a supplier issued to the store. Its Hometax approval number is needed, so the same invoice is never filed twice: one that is there already is refused. The file itself is attached in the app. An invoice without that number is added by a person in the app.',
+    input: z.object({
+      supplier_kind: z
+        .enum(['manual', 'connected'])
+        .describe('As tax_invoices shows for this supplier.'),
+      supplier_id: id('supplier'),
+      issued_on: date,
+      supply_amount: z
+        .number()
+        .int()
+        .describe('공급가액: the amount without VAT, in won; negative on a corrected invoice.'),
+      vat: z.number().int().describe('세액: the VAT in won; 0 on a VAT-free invoice (계산서).'),
+      approval_number: z
+        .string()
+        .min(24)
+        .max(30)
+        .describe('승인번호: 24 letters and digits; dashes are fine.'),
+      note: z.string().max(500).optional(),
+    }),
+    write: true,
+    scope: 'finance',
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/tax-invoices',
+      body: {
+        supplierKind: a.supplier_kind,
+        supplierId: a.supplier_id,
+        issuedOn: a.issued_on,
+        supplyAmount: a.supply_amount,
+        vat: a.vat,
+        approvalNumber: a.approval_number,
+        note: a.note,
+      },
+    }),
+  }),
+  tool({
+    name: 'manual_supplier_details',
+    title: "A Manual supplier's business details and documents",
+    description:
+      "One Manual supplier's business number, representative, address, phone and tax-invoice email, with the version to change them, and which documents (such as the business registration or halal certificate) are kept and until when they are valid. The files are opened in the app.",
+    input: z.object({ supplier_id: id('Manual supplier') }),
+    write: false,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({ method: 'GET', path: `/market/custom-suppliers/${a.supplier_id}/documents` }),
+    pick: shortSupplierDocs,
+  }),
+  tool({
+    name: 'set_manual_supplier_details',
+    title: "Fill in a Manual supplier's business details",
+    description:
+      "Saves a Manual supplier's business details, for example read from its business registration (사업자등록증). Only the fields you pass change; an empty text clears one. Read manual_supplier_details first and pass its version.",
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      version,
+      business_number: z.string().max(40).optional().describe('사업자등록번호.'),
+      representative: z.string().max(120).optional().describe('대표자.'),
+      address: z.string().max(300).optional(),
+      phone: z.string().max(40).optional(),
+      invoice_email: z.string().max(254).optional().describe('Where it receives tax invoices.'),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'PATCH',
+      path: `/market/custom-suppliers/${a.supplier_id}/details`,
+      body: {
+        businessNumber: a.business_number,
+        representative: a.representative,
+        address: a.address,
+        phone: a.phone,
+        invoiceEmail: a.invoice_email,
+      },
+      ifMatch: a.version,
     }),
   }),
   tool({

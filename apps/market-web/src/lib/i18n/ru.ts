@@ -340,6 +340,12 @@ export const ru: Record<string, string> = {
   '{partnerName} confirmed what is owed: {amount}.': '{partnerName} подтвердил долг: {amount}.',
   'Someone asks to confirm what is owed': 'Просят подтвердить долг',
   'What is owed was confirmed': 'Долг подтверждён',
+  'File them with your AI assistant': 'Внести с помощью ИИ-помощника',
+  'It reads your Hometax list and bank statement, and files the invoices and payments after you agree.':
+    'Прочитает список Hometax и банковскую выписку и внесёт счета и платежи после вашего согласия.',
+  'Fill in the details with your AI assistant': 'Заполнить данные с помощью ИИ-помощника',
+  'It reads the business registration and fills in the details, after you agree.':
+    'Прочитает свидетельство о регистрации и заполнит данные после вашего согласия.',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
