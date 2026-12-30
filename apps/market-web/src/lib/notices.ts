@@ -177,6 +177,11 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
   }
   // Decided 2026-12-08: chat and shared documents open on the partner's page.
   const partner = typeof n.payload.partnerId === 'string' ? n.payload.partnerId : null;
+  // Decided 2026-12-29 (owner, issue 167): the chat of a page the supplier looks after.
+  if (area === 'chat' && typeof n.payload.customSupplierId === 'string')
+    return `/app/suppliers/own/${n.payload.customSupplierId}/order?tab=chat`;
+  if (area === 'chat' && typeof n.payload.accessId === 'string')
+    return `/app/customers/shared/${n.payload.accessId}?tab=chat`;
   if (partner && (area === 'chat' || area === 'partner')) {
     const tab = area === 'chat' ? 'chat' : 'documents';
     return seller
