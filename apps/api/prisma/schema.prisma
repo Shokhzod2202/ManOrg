@@ -1103,6 +1103,8 @@ model Order {
   expectedTime    String?     @map("expected_time")
   driverId        String?     @map("driver_id") @db.Uuid
   loaderId        String?     @map("loader_id") @db.Uuid
+  /// Decided 2026-12-30: its place in the day's route when a person arranged it; empty: shortest.
+  routePosition   Int?        @map("route_position")
   sellerNote      String?     @map("seller_note")
   /// Decided 2026-12-30: how far over the store's credit limit this order was when placed.
   creditOver      Int?        @map("credit_over")

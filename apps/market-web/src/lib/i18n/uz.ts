@@ -3368,6 +3368,27 @@ export const uz: Record<string, string> = {
   'Running out: {items}. {n} to order in all.':
     'Tugayapti: {items}. Jami {n} ta buyurtma qilinadi.',
   'Items are running out': 'Mahsulotlar tugayapti',
+  // The day's delivery route (2026-12-30)
+  'Delivery route': 'Yetkazish yo‘nalishi',
+  'The day’s deliveries in the order to drive.': 'Kun yetkazmalari haydash tartibida.',
+  'Map of the stops': 'To‘xtash joylari xaritasi',
+  'Nothing is waiting to be delivered.': 'Yetkaziladigan narsa yo‘q.',
+  'Nothing to deliver here.': 'Bu yerda yetkaziladigan narsa yo‘q.',
+  '{n} stops': '{n} ta to‘xtash joyi',
+  'about {km} km in straight lines': 'to‘g‘ri chiziqda taxminan {km} km',
+  'Arrange the stops': 'Tartibini o‘zgartirish',
+  'Open in KakaoMap': 'KakaoMap’da ochish',
+  'KakaoMap: stop {n}': 'KakaoMap: {n}-joy',
+  'KakaoMap: stops {from}–{to}': 'KakaoMap: {from}–{to}-joylar',
+  'Set your own address to start the route from there':
+    'Yo‘nalish o‘zingizdan boshlanishi uchun manzilingizni kiriting',
+  'Move the stops up or down.': 'Joylarni yuqoriga yoki pastga suring.',
+  'In your own order': 'O‘zingiz tuzgan tartibda',
+  'Use the shortest order': 'Eng qisqa tartibga qaytarish',
+  'Not on the map': 'Xaritada yo‘q',
+  'These stores have not set their address in the app yet. Ask them to.':
+    'Bu do‘konlar ilovada manzilini hali kiritmagan. Kiritishlarini so‘rang.',
+  'New, not arranged yet': 'Yangi, tartibga qo‘yilmagan',
   // Membership
   Membership: 'Aʼzolik',
   'Until {date}': '{date}gacha',
