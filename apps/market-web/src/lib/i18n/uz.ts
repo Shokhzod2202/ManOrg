@@ -118,6 +118,48 @@ export const uz: Record<string, string> = {
   'No items yet. Add what you buy here, then order it.':
     'Hali mahsulot yo‘q. Bu yerdan oladiganlaringizni qo‘shing, keyin buyurtma bering.',
   'Add items': 'Mahsulot qo‘shish',
+  'You paid ahead': 'Oldindan toʻlangansiz',
+  '{received} taken into stock, {paid} paid since {date}':
+    '{date} dan beri: omborga olindi {received}, toʻlandi {paid}',
+  'They owed you {amount} at the start': 'Boshida ular sizga {amount} qarz edi',
+  'You owed {amount} at the start': 'Boshida siz {amount} qarz edingiz',
+  '{n} items taken into stock have no price, so they are not counted.':
+    'Omborga olingan {n} ta mahsulotning narxi yoʻq, shuning uchun hisoblanmadi.',
+  'Log a payment': 'Toʻlovni yozish',
+  'In these dates: {received} taken into stock, {paid} paid':
+    'Shu kunlarda: omborga olindi {received}, toʻlandi {paid}',
+  'Bank transfer': 'Bank oʻtkazmasi',
+  Cash: 'Naqd pul',
+  Card: 'Karta',
+  'Another way': 'Boshqa usul',
+  'Paid {date}': 'Toʻlandi: {date}',
+  Receipt: 'Chek',
+  'Removed, not counted': 'Olib tashlangan, hisoblanmaydi',
+  'Before the start, not counted': 'Boshlanishdan oldin, hisoblanmaydi',
+  'Put it back': 'Qaytarish',
+  'Keep what you owe here': 'Qarzingizni shu yerda yuriting',
+  'Pick the day to start from and what was owed that morning. After that, orders you take into stock add to it and payments you log take it down.':
+    'Boshlash kunini va oʻsha kuni ertalab qancha qarz borligini belgilang. Shundan keyin omborga olingan buyurtmalar qoʻshiladi, yozilgan toʻlovlar ayiriladi.',
+  'Start from': 'Boshlash kuni',
+  'Who owed on that day': 'Oʻsha kuni kim qarz edi',
+  'I owed them': 'Men ularga qarz edim',
+  'They owed me': 'Ular menga qarz edi',
+  'Amount owed that morning (₩)': 'Oʻsha kuni ertalabki qarz (₩)',
+  'Start keeping it': 'Yuritishni boshlash',
+  'Paid on': 'Toʻlangan kun',
+  'Paid by': 'Toʻlov usuli',
+  'Receipt: picture or PDF (optional)': 'Chek: rasm yoki PDF (ixtiyoriy)',
+  'Set to how you usually pay.': 'Odatda toʻlaydigan usulingiz tanlandi.',
+  'Save payment': 'Toʻlovni saqlash',
+  'Remove this payment of {amount}?': '{amount} toʻlov olib tashlansinmi?',
+  'It stays in the list, marked, and you can put it back.':
+    'U roʻyxatda belgilangan holda qoladi va uni qaytarishingiz mumkin.',
+  'For what really came': 'Haqiqatda kelgani uchun',
+  'Payments to Manual suppliers are on each supplier’s Finance tab.':
+    'Qo‘lda qo‘shilgan yetkazib beruvchilarga to‘lovlar har birining «Moliya» bo‘limida.',
+  'Payment saved.': 'Toʻlov saqlandi.',
+  'Owed for goods taken into stock': 'Omborga olingan mahsulotlar uchun qarz',
+  'How you pay Manual suppliers': 'Qo‘lda qo‘shilganlarga to‘lov usuli',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
