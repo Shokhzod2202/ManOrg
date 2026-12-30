@@ -470,7 +470,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register the phone for push notifications (Expo push token) */
+        /**
+         * Register the phone for push notifications (Expo push token)
+         * @description Decided 2026-12-29 (owner, native apps plan): there are two phone apps. HayPay gets only what a client hears about their own shopping (transfer, coupon, refund, points, chat); Haydar Systems gets everything else. A push carries ids, so the app opens the right screen, and no amounts or names beyond the message text.
+         */
         post: operations["registerDevice"];
         delete?: never;
         options?: never;
@@ -13828,6 +13831,12 @@ export interface operations {
                     token: string;
                     /** @enum {string} */
                     platform: "ios" | "android";
+                    /**
+                     * @description The phone app this token belongs to.
+                     * @default systems
+                     * @enum {string}
+                     */
+                    app?: "systems" | "haypay";
                 };
             };
         };
