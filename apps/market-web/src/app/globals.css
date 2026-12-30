@@ -6310,6 +6310,56 @@ button.co-need {
   font-weight: 700;
 }
 
+/* Decided 2026-12-30: the day's deliveries in driving order. */
+.route-map {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #eef0f3;
+}
+.route-pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--on-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.route-pin.done {
+  background: var(--muted);
+  color: var(--card);
+}
+.route-pin.home {
+  background: var(--ink);
+  color: var(--card);
+}
+.route-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-list .list-row {
+  gap: 10px;
+  padding: 10px 12px;
+}
+.route-stop {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.route-move {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
 /* Roadmap "Pre-order and pickup": what to prepare, one product a line. */
 .pickup-lines {
   list-style: none;
