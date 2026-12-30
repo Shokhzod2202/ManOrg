@@ -3293,4 +3293,34 @@ export const uz: Record<string, string> = {
   'I give up this money and these points.': 'Bu pul va ballardan voz kechaman.',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  // A price cut suggested for a batch near its expiry
+  'Sale price': 'Chegirmali narx',
+  'On sale for {price}': 'Chegirmada: {price}',
+  'On sale for {price} until {date}': '{date} gacha chegirmada: {price}',
+  'Cut the price': 'Narxni tushirish',
+  'Less than you paid for it': 'Olgan narxingizdan past',
+  'Enter a price below {price}.': '{price} dan past narx kiriting.',
+  'About {n} may not sell in time. Suggested price: {price} (−{percent}%)':
+    'Taxminan {n} tasi muddatida sotilmasligi mumkin. Tavsiya narx: {price} (−{percent}%)',
+  'Every {product} sells at this price until {date}, not only this batch.':
+    'Faqat shu partiya emas, barcha {product} {date} gacha shu narxda sotiladi.',
+  // Margin per product and slow sellers (2026-12-30)
+  'Order of products in the sales report': 'Savdo hisobotidagi mahsulotlar tartibi',
+  'Most sales': 'Eng ko‘p savdo',
+  'Most profit': 'Eng ko‘p foyda',
+  'Lowest margin': 'Eng past marja',
+  'Slow sellers': 'Sekin sotiladiganlar',
+  'Nothing is slow. Items show here when the shelf would last more than 90 days.':
+    'Sekin sotiladigani yo‘q. Zaxirasi 90 kundan ortiq yetadigan mahsulotlar shu yerda chiqadi.',
+  'paid for {n} items that hardly sell': 'deyarli sotilmayotgan {n} ta mahsulotga to‘langan',
+  '{n} sold in {days} days': '{days} kunda {n} ta sotildi',
+  'none sold in {days} days': '{days} kunda sotilmadi',
+  'last sold {date}': 'oxirgi sotuv {date}',
+  'lasts about {n} days': 'taxminan {n} kunga yetadi',
+  'At this pace the shelf lasts more than {days} days. Items first stocked in the last {n} days are left out. A price cut, or asking the supplier to take some back, can free the money.':
+    'Shu sur’atda zaxira {days} kundan ortiq yetadi. Oxirgi {n} kunda birinchi marta kelganlari hisobga olinmaydi. Narxni tushirish yoki yetkazib beruvchiga qaytarish pulni bo‘shatishi mumkin.',
+  'Not in the money, with no bought price: {n}.':
+    '{n} tasining olish narxi yo‘q, shuning uchun pulga kirmagan.',
+  'no bought price': 'olish narxi yo‘q',
+  '{pct}% margin': 'marja {pct}%',
 };

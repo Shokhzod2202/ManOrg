@@ -532,7 +532,7 @@ paths:
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -13362,7 +13362,18 @@ paths:
                         total: { type: integer }
                         units: { type: integer }
                         profit: { type: integer }
-                        share: { type: number, description: By product, percent of the money. }
+                        share: { type: number, description: 'By product, percent of the money.' }
+                        costedTotal:
+                          {
+                            type: integer,
+                            description: 'By product, the part of total whose bought price is known.',
+                          }
+                        margin:
+                          type: number
+                          nullable: true
+                          description: >-
+                            By product, profit as a percent of costedTotal (VAT is taken off the
+                            profit). Null when no bought price is known (2026-12-30).
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -13371,6 +13382,48 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/sales/slow:
+    get:
+      operationId: marketSlowSellers
+      summary: What stands on the shelf and hardly sells, with the money in it (2026-12-30)
+      description: >-
+        For store admins. An item is slow when what is on the shelf lasts longer than 90 days at the
+        pace of the last 90 days, or when nothing was sold. Items first stocked less than 30 days
+        ago, and items the store stopped selling, are left out. Most money first.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [days, newDays, value, uncosted, items]
+                properties:
+                  days: { type: integer }
+                  newDays: { type: integer }
+                  value:
+                    { type: integer, description: 'What the store paid for all of it, in won.' }
+                  uncosted: { type: integer, description: Items with no known bought price. }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, name, onHand, sold, lastSoldOn, daysLeft, value]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        name: { type: string }
+                        onHand: { type: integer }
+                        sold: { type: integer, description: In the last 90 days. }
+                        lastSoldOn: { type: string, format: date, nullable: true }
+                        daysLeft: { type: integer, nullable: true }
+                        value: { type: integer, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/sales/entries:
     get:
       operationId: marketSaleEntries
@@ -14565,6 +14618,13 @@ paths:
         today plus the window, soonest expiry first. Lots already expired are included and
         marked, with daysLeft negative. When `days` is omitted the organization's
         nearExpiryDays is used, or 7 when that is null.
+        Decided 2026-12-30: a lot that would not sell out by its last day, at the pace of the last
+        28 days and with the lots that expire first going first, carries a suggested price cut
+        (`markdown`): half price on the last day or the day before, 30% off within 3 days, 20%
+        before that. It is only a suggestion: nothing goes on sale until a person sets it with
+        PUT /market/products/{id}/sale. `price`, `sale` and `markdown` are null for people who
+        may not manage products, and `belowCost` is null for people who may not see sales or when
+        the cost is not known.
       tags:
         - market
       x-tenant-scoped: true
@@ -14606,6 +14666,9 @@ paths:
                         - expiresOn
                         - daysLeft
                         - expired
+                        - price
+                        - sale
+                        - markdown
                       properties:
                         lotId: *id001
                         product:
@@ -14624,6 +14687,53 @@ paths:
                           description: Whole days until expiry. Negative when the lot has expired.
                         expired:
                           type: boolean
+                        price:
+                          type:
+                            - integer
+                            - 'null'
+                          description: The product's regular price in won.
+                        sale:
+                          type:
+                            - object
+                            - 'null'
+                          description: The sale in force now.
+                          required:
+                            - salePrice
+                            - until
+                          properties:
+                            salePrice:
+                              type: integer
+                            until:
+                              type:
+                                - string
+                                - 'null'
+                              description: Last day of the sale (YYYY-MM-DD), or null for no end.
+                        markdown:
+                          type:
+                            - object
+                            - 'null'
+                          description: The suggested price cut, or null when none is needed.
+                          required:
+                            - leftOver
+                            - percent
+                            - salePrice
+                            - until
+                            - belowCost
+                          properties:
+                            leftOver:
+                              type: integer
+                              description: Units expected to be left on the last day.
+                            percent:
+                              type: integer
+                            salePrice:
+                              type: integer
+                            until:
+                              type: string
+                              description: Last day of the sale, the lot's expiry date.
+                            belowCost:
+                              type:
+                                - boolean
+                                - 'null'
                   nextCursor:
                     $ref: '#/components/schemas/NextCursor'
         '400':

@@ -39,8 +39,9 @@ page is a record, not a plan of work.
 
 - **Expiry and waste alerts with markdown suggestions.** Problem: stock expires on the shelf and
   is thrown away. Idea: warn before expiry and suggest a price cut to sell it in time. Status:
-  **partly built** (near-expiry list: `apps/market-web/src/components/near-expiry.tsx`); markdown
-  suggestions are an idea.
+  **partly built** (near-expiry list and a suggested price cut per batch:
+  [`decisions/2026-12-30-price-cut-near-expiry.md`](decisions/2026-12-30-price-cut-near-expiry.md));
+  learning from how past cuts sold is an idea.
 - **Auto reorder with low-stock alerts.** Problem: shops notice empty shelves too late. Idea:
   alert on low stock and prepare the next order from sales speed. Status: **partly built** (stock
   status, usual-order guess `apps/api/src/market/usual-order.ts`, order automation); alerts and
@@ -51,7 +52,8 @@ page is a record, not a plan of work.
   how this is shown before building.
 - **Profit reports.** Problem: owners don't know which products make money. Idea: sales, margin
   per product, slow sellers, including kiosk and POS data. Status: **partly built** (sales
-  reports); margin per product and kiosk data are ideas.
+  reports; margin per product and slow sellers,
+  [decision](decisions/2026-12-30-margin-and-slow-sellers.md)); kiosk data is an idea.
 - **Kiosk data without an API.** Problem: shops using cloud kiosk providers can't get their own
   sales data out. Idea: a safe way to import it. Status: **idea**.
 - **Loss prevention.** Problem: theft in staffed and unmanned stores. Idea: camera checks and

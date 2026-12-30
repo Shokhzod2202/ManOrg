@@ -3282,4 +3282,34 @@ export const ru: Record<string, string> = {
   'I give up this money and these points.': 'Я отказываюсь от этих денег и баллов.',
   'Keep my account': 'Оставить аккаунт',
   'Delete for good': 'Удалить навсегда',
+  // A price cut suggested for a batch near its expiry
+  'Sale price': 'Цена со скидкой',
+  'On sale for {price}': 'Со скидкой: {price}',
+  'On sale for {price} until {date}': 'Со скидкой до {date}: {price}',
+  'Cut the price': 'Снизить цену',
+  'Less than you paid for it': 'Ниже закупочной цены',
+  'Enter a price below {price}.': 'Введите цену ниже {price}.',
+  'About {n} may not sell in time. Suggested price: {price} (−{percent}%)':
+    'Около {n} шт. могут не продаться в срок. Рекомендуемая цена: {price} (−{percent}%)',
+  'Every {product} sells at this price until {date}, not only this batch.':
+    'Не только эта партия: весь товар «{product}» продаётся по этой цене до {date}.',
+  // Margin per product and slow sellers (2026-12-30)
+  'Order of products in the sales report': 'Порядок товаров в отчёте о продажах',
+  'Most sales': 'Больше продаж',
+  'Most profit': 'Больше прибыли',
+  'Lowest margin': 'Меньше маржа',
+  'Slow sellers': 'Медленно продаются',
+  'Nothing is slow. Items show here when the shelf would last more than 90 days.':
+    'Медленных товаров нет. Здесь появляются товары, запаса которых хватит больше чем на 90 дней.',
+  'paid for {n} items that hardly sell': 'заплачено за {n} товаров, которые почти не продаются',
+  '{n} sold in {days} days': 'продано {n} за {days} дн.',
+  'none sold in {days} days': 'за {days} дн. не продано',
+  'last sold {date}': 'последняя продажа {date}',
+  'lasts about {n} days': 'хватит примерно на {n} дн.',
+  'At this pace the shelf lasts more than {days} days. Items first stocked in the last {n} days are left out. A price cut, or asking the supplier to take some back, can free the money.':
+    'При таком темпе запаса хватит больше чем на {days} дн. Товары, впервые поступившие за последние {n} дн., не учтены. Снизить цену или вернуть часть поставщику — способ освободить деньги.',
+  'Not in the money, with no bought price: {n}.':
+    'У {n} нет закупочной цены, поэтому в сумму они не входят.',
+  'no bought price': 'нет закупочной цены',
+  '{pct}% margin': 'маржа {pct}%',
 };

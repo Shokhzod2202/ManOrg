@@ -259,7 +259,7 @@ export const TOOLS: Tool[] = [
     name: 'expiring_stock',
     title: 'Stock expiring soon',
     description:
-      "Lots that expire within `days` days, and lots already expired, soonest first. Leave `days` out to use this organization's near-expiry window (default 7). Each lot has lotId, product, quantity, expiresOn and daysLeft (negative when expired).",
+      "Lots that expire within `days` days, and lots already expired, soonest first. Leave `days` out to use this organization's near-expiry window (default 7). Each lot has lotId, product, quantity, expiresOn and daysLeft (negative when expired). `markdown` is a suggested price cut when the lot would not sell out in time at the present pace: leftOver, percent, salePrice, until, and belowCost (true when that is less than it was bought for). It is null when none is needed. Show the suggestion and wait for a yes; then set_product_sale puts the product on sale. A sale covers every batch of the product.",
     input: z.object({ days: z.number().int().min(0).max(365).optional() }),
     write: false,
     scope: 'inventory',
@@ -590,7 +590,7 @@ export const TOOLS: Tool[] = [
     name: 'sales_report',
     title: 'Sales by hour, day, month or product',
     description:
-      'What the store sold, in won and units, with profit where the bought price is known, over a date range: by hour of the day (sales with only a day are counted apart as timeUnknown), by day, by month or by product (with each product’s share). Optional product_id for one product. At most a year at a time (five years by month). Default: the last 30 days (by month: the last 12 months).',
+      'What the store sold, in won and units, with profit where the bought price is known, over a date range: by hour of the day (sales with only a day are counted apart as timeUnknown), by day, by month or by product (with each product’s share, and its margin: profit as a percent of its sales, null when the bought price is not known). Optional product_id for one product. At most a year at a time (five years by month). Default: the last 30 days (by month: the last 12 months).',
     input: z.object({
       by: z.enum(['hour', 'day', 'month', 'product']).optional().describe('Default day.'),
       from: date.optional(),
@@ -605,6 +605,18 @@ export const TOOLS: Tool[] = [
       path: '/market/sales/breakdown',
       query: { by: a.by ?? 'day', from: a.from, to: a.to, productId: a.product_id },
     }),
+  }),
+
+  tool({
+    name: 'slow_sellers',
+    title: 'What hardly sells',
+    description:
+      'For stores. Items on the shelf that at the pace of the last 90 days last longer than 90 days, or sold nothing, most money first (value: what the store paid for what is left; null when not known). Items first stocked less than 30 days ago and items the store stopped selling are left out.',
+    input: z.object({}),
+    write: false,
+    scope: 'inventory',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/market/sales/slow' }),
   }),
 
   tool({
