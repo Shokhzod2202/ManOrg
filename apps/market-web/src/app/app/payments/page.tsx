@@ -233,6 +233,19 @@ export default function Payments() {
         </Link>
       ) : null}
 
+      {!seller ? (
+        <Link className="card row between" href="/app/tax-invoices" data-testid="tax-open">
+          <span>
+            <strong>{t('Tax invoices')}</strong>
+            <br />
+            <span className="muted small">
+              {t('Compare what you paid with the tax invoices you got.')}
+            </span>
+          </span>
+          <span aria-hidden>›</span>
+        </Link>
+      ) : null}
+
       {msg ? <div className="notice ok">{msg}</div> : null}
 
       {confirmList.length ? (

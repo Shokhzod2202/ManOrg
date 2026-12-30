@@ -565,6 +565,56 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         categoryId: customCategory.id,
       },
     });
+    await tx.customSupplierDocument.create({
+      data: {
+        ...org,
+        supplierId: customSupplier.id,
+        kind: 'halal_certificate',
+        title: 'Halal certificate',
+        fileKey: `${org.organizationId}.document.11111111-1111-4111-8111-111111111111.pdf`,
+        createdById: admin!.id,
+      },
+    });
+    await tx.sharedItemLink.create({
+      data: {
+        ...org,
+        customSupplierItemId: customItem.id,
+        productId: product.id,
+        createdById: admin!.id,
+      },
+    });
+    const access = await tx.customSupplierAccess.create({
+      data: {
+        ...org,
+        customSupplierId: customSupplier.id,
+        supplierOrgId: org.organizationId,
+        offeredById: admin!.id,
+      },
+    });
+    await tx.supplierBalanceAgreement.create({
+      data: {
+        ...org,
+        accessId: access.id,
+        supplierOrgId: org.organizationId,
+        asOf: new Date('2026-11-14'),
+        amount: 1000,
+        proposedByOrgId: org.organizationId,
+        proposedById: admin!.id,
+      },
+    });
+    await tx.supplierReminder.create({
+      data: { ...org, customSupplierId: customSupplier.id, payOn: true },
+    });
+    await tx.supplierTaxInvoice.create({
+      data: {
+        ...org,
+        customSupplierId: customSupplier.id,
+        issuedOn: new Date('2026-11-14'),
+        supplyAmount: 1000,
+        vat: 100,
+        createdById: admin!.id,
+      },
+    });
     await tx.customSupplierPayment.create({
       data: {
         ...org,
