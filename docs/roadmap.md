@@ -94,7 +94,9 @@ page is a record, not a plan of work.
 - **Payment collection and reminders.** Status: **partly built** (payments, payment requests and
   reminders).
 - **Credit limits per store.** Problem: a store keeps ordering while unpaid. Idea: a limit per
-  store, with a warning or block when it is reached. Status: **idea**.
+  store, with a warning or block when it is reached. Status: **partly built**
+  ([`decisions/2026-12-30-credit-limits.md`](decisions/2026-12-30-credit-limits.md)); a limit
+  suggested from how a store pays is an idea.
 - **Sales analytics.** Status: **partly built** (sales reports; per-store and per-product trends,
   [decision](decisions/2026-12-30-distributor-trends.md)).
 - **Delivery route planning.** Problem: drivers plan routes by memory. Idea: order the day's
