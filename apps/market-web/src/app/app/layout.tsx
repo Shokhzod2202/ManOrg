@@ -16,7 +16,7 @@ import {
   TruckButton,
   useBackTracker,
 } from '../../components/top-bar';
-import { allowedPaths, isUnder, navFor } from '../../lib/nav';
+import { allowedPaths, isUnder, mayOpen, navFor } from '../../lib/nav';
 import {
   BAKERY_APP_URL,
   bakeryAppLink,
@@ -152,18 +152,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     if (ready && !me) router.replace('/login');
   }, [ready, me, router]);
 
-  // A page this role cannot use (for example after being made an employee) goes back to Today.
+  // A page this role cannot use (for example after being made an employee) goes back to Today. Until
+  // then it is not shown, so it asks the server for nothing (issue 141).
+  const open = type && role ? mayOpen(path, type, role, manager) : true;
   useEffect(() => {
-    if (!nav) return;
-    // Notifications are open to everyone (the bell).
-    const allowed = [...allowedPaths(nav), '/app/notifications'];
-    if (allowed.some((h) => isUnder(path, h))) return;
+    if (!nav || open) return;
+    const allowed = allowedPaths(nav);
     // Decided 2026-12-08 (owner): a store's Orders became Invoices; old links and bookmarks
     // open Invoices instead of Today.
     if (isUnder(path, '/app/orders') && allowed.includes('/app/invoices'))
       router.replace('/app/invoices');
     else router.replace('/app');
-  }, [nav, path, router]);
+  }, [nav, open, path, router]);
 
   // Decided 2026-12-06 (owner): a bakery opens in the Bakery app at that bakery. It is saved as
   // the last organization first, so the Bakery app opens it even if the address loses ?org=.
@@ -253,7 +253,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <BellButton />
         </header>
         <main className="content" key={org.organization.id}>
-          {children}
+          {open ? children : <div className="empty">{t('Loading…')}</div>}
         </main>
       </div>
       <nav className="tabbar" aria-label={t('Main')}>
