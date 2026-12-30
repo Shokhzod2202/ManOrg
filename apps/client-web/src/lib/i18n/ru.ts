@@ -535,4 +535,20 @@ export const ru: Record<string, string> = {
   'Search by name': 'Поиск по названию',
   'Close search': 'Закрыть поиск',
   'No place with that name.': 'Места с таким названием нет.',
+  'Delete my account': 'Удалить мой аккаунт',
+  'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
+    'Вы единственный владелец {names}. Сначала передайте владение или удалите организацию.',
+  'A payment, coupon order or refund is not finished yet. Cancel it or wait for the store.':
+    'Есть незавершённая оплата, заказ купона или возврат. Отмените или дождитесь магазина.',
+  'Your name, email, phone number and picture are erased now, and you are signed out everywhere. This cannot be undone.':
+    'Имя, почта, номер телефона и фото стираются сразу, и вы выходите со всех устройств. Отменить это нельзя.',
+  'Payment, purchase, order and shift records stay with the store or organization.':
+    'Записи об оплатах, покупках, заказах и сменах остаются у магазина или организации.',
+  'You leave {names}.': 'Вы покидаете {names}.',
+  '{amount} won in coupons': '{amount} вон купонами',
+  '{amount} points': '{amount} баллов',
+  'I give up this money and these points.': 'Я отказываюсь от этих денег и баллов.',
+  'Your password': 'Ваш пароль',
+  'Keep my account': 'Оставить аккаунт',
+  'Delete for good': 'Удалить навсегда',
 };
