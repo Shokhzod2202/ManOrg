@@ -3,24 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { type ApiError, del, patch, post, type Schemas } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { PLACE_COLORS } from '../../lib/ingredient-list';
 import { refreshApi, useApi } from '../../lib/use-api';
 import { confirmAction } from '../confirm';
 import { ErrorBox } from '../ui';
 
 export type Source = Schemas['IngredientSource'];
-
-/** Decided 2026-11-29: the colours offered for a place (any colour can be picked too). */
-export const PALETTE = [
-  '#2563eb',
-  '#16a34a',
-  '#ea580c',
-  '#9333ea',
-  '#0d9488',
-  '#dc2626',
-  '#ca8a04',
-  '#db2777',
-  '#64748b',
-];
 
 /** A place as a small coloured chip. */
 export function SourceChip({
@@ -239,7 +227,7 @@ function ManagePlaces({ items }: { items: Source[] }) {
           </button>
           {colorFor === s.id ? (
             <div className="src-palette">
-              {PALETTE.map((c) => (
+              {PLACE_COLORS.map((c) => (
                 <button
                   key={c}
                   type="button"

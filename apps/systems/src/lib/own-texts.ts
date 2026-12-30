@@ -18,6 +18,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Vazifani surat bilan yakunlash uchun kameraga ruxsat bering.',
     ru: 'Разрешите камеру, чтобы завершать задачи с фото.',
   },
+  'Asked: 1 pack, not bought yet': {
+    ko: '1팩 요청됨, 아직 구매 전',
+    uz: '1 qadoq soʻralgan, hali olinmagan',
+    ru: 'Запрошена 1 упаковка, ещё не куплена',
+  },
   'Cancel the order': { ko: '주문 취소', uz: 'Buyurtmani bekor qilish', ru: 'Отменить заказ' },
   'Cancel this order?': {
     ko: '이 주문을 취소할까요?',

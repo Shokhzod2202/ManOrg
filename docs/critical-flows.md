@@ -227,3 +227,4 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
 - 2026-12-30: The HAYDAR SYSTEMS phone app draws Output for a producer’s employees: save, correct, end the shift after it (the website’s buttons did not move). Idea: offer yesterday’s products first in the list of boxes.
 - 2026-12-30: The HAYDAR SYSTEMS phone app draws Output for a producer’s admins, with corrections of a person’s day (the website’s buttons did not move). Idea: show on Today who ended a shift without output.
 - 2026-12-30: The HAYDAR SYSTEMS phone app draws Ingredient orders: Bought, Arrived and checked, Remind again (the website’s buttons did not move). Idea: one press for “everything from this place is bought”.
+- 2026-12-30: The HAYDAR SYSTEMS phone app draws Ingredients: Ask to order, Change amount, Edit (the website’s buttons did not move). Idea: offer the amount asked for last time.

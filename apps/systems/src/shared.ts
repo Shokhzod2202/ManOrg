@@ -9,6 +9,8 @@ export {
   type OrgType,
 } from '../../market-web/src/lib/nav';
 export { navFor as producerMenu } from '../../web/src/lib/nav';
+export * from '../../web/src/lib/ingredient-form';
+export * from '../../web/src/lib/ingredient-list';
 export { ingredientBoard, remindFrom } from '../../web/src/lib/ingredient-orders';
 export * from '../../web/src/lib/my-output';
 export * from '../../web/src/lib/order-board';

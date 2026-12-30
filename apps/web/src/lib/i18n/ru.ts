@@ -61,7 +61,7 @@ export const ru: Record<string, string> = {
   'Ask about your bakery or tell the bot what to change. For example:':
     'Спросите о своей пекарне или скажите боту, что изменить. Например:',
   'Ask for a correction': 'Запросить исправление',
-  'Ask to order': 'Попросить заказывать',
+  'Ask to order': 'Попросить заказать',
   'Asked by {name}': 'Запросил(а) {name}',
   'Assign a task; it is done when a photo is taken with the camera.':
     'Назначьте задачу; она выполнена, когда сделано фото камерой.',
@@ -982,7 +982,7 @@ export const ru: Record<string, string> = {
   'Open Shifts': 'Открыть Смены',
   'Close the list': 'Закрыть список',
   pack: 'упаковка',
-  'Ordered by: {names}': 'Заказали: {names}',
+  'Ordered by: {names}': 'Заказывает: {names}',
   'nobody yet': 'пока никто',
   'More for {name}': 'Ещё для {name}',
   packs: 'упаковки',
