@@ -3,11 +3,6 @@
  * wording is changed in one place.
  */
 export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
-  'Choose the screenshot': {
-    ko: '스크린샷 선택',
-    uz: 'Skrinshotni tanlash',
-    ru: 'Выбрать скриншот',
-  },
   'Find me': { ko: '내 위치', uz: 'Joylashuvim', ru: 'Где я' },
   'Get a message when it is approved?': {
     ko: '승인되면 알림을 받을까요?',
@@ -24,7 +19,6 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'HayPay siz turgan doʻkonni topsin',
     ru: 'Пусть HayPay найдёт магазин, в котором вы находитесь',
   },
-  'PDF receipt': { ko: 'PDF 영수증', uz: 'PDF chek', ru: 'PDF-чек' },
   'Paying needs a connection, so the prices and stock are checked first.': {
     ko: '결제 전에 가격과 재고를 확인해야 하므로 인터넷 연결이 필요합니다.',
     uz: 'Toʻlashdan oldin narx va qoldiq tekshiriladi, shuning uchun internet kerak.',

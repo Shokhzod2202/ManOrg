@@ -50,5 +50,6 @@ export * from '../../market-web/src/lib/coupon-lists';
 export { phoneText } from '../../market-web/src/lib/phone-text';
 export * from '../../market-web/src/lib/checkout-clients';
 export * from '../../market-web/src/lib/invoice-rules';
+export * from '../../market-web/src/lib/finance-rules';
 export * from '../../market-web/src/lib/delivery-rules';
 export * from '../../market-web/src/lib/take-in';

@@ -6,6 +6,7 @@ import { Checkout } from './checkout';
 import { Invoices } from './invoices';
 import { More } from './more';
 import type { PageProps } from './props';
+import { Payments } from './payments';
 import { Scan } from './scan';
 import { Stock } from './stock';
 import { NewOrder, SupplierPage } from './supplier';
@@ -26,6 +27,7 @@ const BODY: Record<PageName, PageBody> = {
   supplier: SupplierPage,
   order: NewOrder,
   invoices: Invoices,
+  payments: Payments,
   truck: Truck,
   checkout: Checkout,
 };

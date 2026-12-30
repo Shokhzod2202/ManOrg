@@ -5,33 +5,53 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
-import { Btn, C, Field, Icon, Muted, Row, t, Txt } from '@manorg/app-native';
+import { t } from './i18n';
+import { Icon } from './icon';
+import { Btn, Muted, Row, Txt } from './kit';
+import { C } from './theme';
 
-/** The screenshot or receipt of a transfer. The phone's own picker: no access to other photos. */
-export interface Proof {
+/** A picture or PDF the person picked, as the phone sends it. */
+export interface Picked {
   uri: string;
   name: string;
   type: string;
 }
+/** The screenshot or receipt of a transfer. */
+export type Proof = Picked;
 export const MAX_PROOF_BYTES = 10 * 1024 * 1024;
 const SHRINK_OVER = 3 * 1024 * 1024;
 const LONGEST = 2000;
 
-export function addProof(form: FormData, p: Proof): FormData {
+export function addFile(form: FormData, field: string, p: Picked): FormData {
   // React Native sends a file as { uri, name, type }; the types only know browser files.
-  form.append('proof', { uri: p.uri, name: p.name, type: p.type } as unknown as Blob);
+  form.append(field, { uri: p.uri, name: p.name, type: p.type } as unknown as Blob);
   return form;
 }
+export const addProof = (form: FormData, p: Proof): FormData => addFile(form, 'proof', p);
 
 /** A large or unusual picture (HEIC) becomes a JPEG of at most 2000 px a side. */
-async function asJpeg(uri: string, width?: number, height?: number): Promise<Proof> {
+async function asJpeg(uri: string, name: string, width?: number, height?: number): Promise<Picked> {
   const ctx = ImageManipulator.manipulate(uri);
   if (width && height && Math.max(width, height) > LONGEST)
     ctx.resize(width >= height ? { width: LONGEST } : { height: LONGEST });
   const out = await (
     await ctx.renderAsync()
   ).saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
-  return { uri: out.uri, name: 'transfer-screenshot.jpg', type: 'image/jpeg' };
+  return { uri: out.uri, name: `${name}.jpg`, type: 'image/jpeg' };
+}
+
+/**
+ * One picture from the phone's own picker, which gives the app no access to the others. Null when
+ * the person closed it.
+ */
+export async function pickPicture(name: string): Promise<Picked | null> {
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+  const a = r.canceled ? null : r.assets[0];
+  if (!a) return null;
+  const plain = /^image\/(jpeg|png|webp)$/.test(a.mimeType ?? '');
+  if (plain && a.fileSize && a.fileSize <= SHRINK_OVER)
+    return { uri: a.uri, name: a.fileName ?? name, type: a.mimeType ?? 'image/jpeg' };
+  return asJpeg(a.uri, name, a.width, a.height);
 }
 
 export function ProofPicker({
@@ -59,20 +79,7 @@ export function ProofPicker({
       setBusy(false);
     }
   };
-  const photo = () =>
-    take(async () => {
-      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      const a = r.canceled ? null : r.assets[0];
-      if (!a) return null;
-      const plain = /^image\/(jpeg|png|webp)$/.test(a.mimeType ?? '');
-      if (plain && a.fileSize && a.fileSize <= SHRINK_OVER)
-        return {
-          uri: a.uri,
-          name: a.fileName ?? 'transfer-screenshot',
-          type: a.mimeType ?? 'image/jpeg',
-        };
-      return asJpeg(a.uri, a.width, a.height);
-    });
+  const photo = () => take(() => pickPicture('transfer-screenshot'));
   const paste = () =>
     take(async () => {
       const img = await Clipboard.getImageAsync({ format: 'png' }).catch(() => null);
@@ -80,7 +87,7 @@ export function ProofPicker({
         setError(t('No picture to paste. Take a screenshot in your bank app and copy it first.'));
         return null;
       }
-      return asJpeg(img.data, img.size.width, img.size.height);
+      return asJpeg(img.data, 'transfer-screenshot', img.size.width, img.size.height);
     });
   const pdf = () =>
     take(async () => {
@@ -130,7 +137,7 @@ export function ProofPicker({
       style={{
         borderWidth: 1.5,
         borderStyle: 'dashed',
-        borderColor: '#b5cabf',
+        borderColor: C.fieldLine,
         borderRadius: 16,
         padding: 14,
         gap: 8,
@@ -172,37 +179,5 @@ export function ProofPicker({
         </Txt>
       ) : null}
     </View>
-  );
-}
-
-/** The name the bank shows on the transfer; opens on the one used last and says so. */
-export function SenderName({
-  value,
-  onChange,
-  remembered,
-  disabled,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  remembered: string;
-  disabled?: boolean;
-}) {
-  return (
-    <Field
-      label={t('Name on your transfer')}
-      value={value}
-      maxLength={60}
-      autoComplete="name"
-      autoCorrect={false}
-      placeholder={t('e.g. KIM MINJUN')}
-      editable={!disabled}
-      onChangeText={onChange}
-      testID="sender-name"
-      hint={
-        remembered && value === remembered
-          ? t('From your last transfer. Change it if your bank shows another name.')
-          : t('As your bank shows it to the store. We remember it for next time.')
-      }
-    />
   );
 }

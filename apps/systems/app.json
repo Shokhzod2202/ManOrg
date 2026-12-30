@@ -161,6 +161,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "HAYDAR SYSTEMS reads product barcodes and takes the photo that finishes a task.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",

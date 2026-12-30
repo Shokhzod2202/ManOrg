@@ -272,11 +272,26 @@ const pills = themed(() => ({
   bad: [C.redSoft, C.red],
   grey: [C.greySoft, C.muted],
 }));
-export function Pill({ kind = 'grey', label }: { kind?: string; label: string }) {
+export function Pill({
+  kind = 'grey',
+  label,
+  end,
+}: {
+  kind?: string;
+  label: string;
+  /** Under an amount at the right side of a row. */
+  end?: boolean;
+}) {
   const all = pills();
   const [back, ink] = all[(kind in all ? kind : 'grey') as keyof typeof all] as [string, string];
   return (
-    <View style={[st().pill, { backgroundColor: back }]}>
+    <View
+      style={[
+        st().pill,
+        { backgroundColor: back },
+        end ? { alignSelf: 'flex-end' as const } : null,
+      ]}
+    >
       <Txt size={12} w={700} color={ink}>
         {label}
       </Txt>
