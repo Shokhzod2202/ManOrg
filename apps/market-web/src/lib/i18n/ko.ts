@@ -3311,6 +3311,27 @@ export const ko: Record<string, string> = {
   'Running out: {items}. {n} to order in all.':
     '떨어져 가는 상품: {items}. 주문할 상품은 모두 {n}개입니다.',
   'Items are running out': '상품이 떨어져 감',
+  // The day's delivery route (2026-12-30)
+  'Delivery route': '배송 경로',
+  'The day’s deliveries in the order to drive.': '그날 배송을 운전 순서대로 보여 줍니다.',
+  'Map of the stops': '배송지 지도',
+  'Nothing is waiting to be delivered.': '배송할 것이 없습니다.',
+  'Nothing to deliver here.': '여기에는 배송할 것이 없습니다.',
+  '{n} stops': '{n}곳',
+  'about {km} km in straight lines': '직선거리 약 {km} km',
+  'Arrange the stops': '순서 바꾸기',
+  'Open in KakaoMap': '카카오맵에서 열기',
+  'KakaoMap: stop {n}': '카카오맵: {n}번',
+  'KakaoMap: stops {from}–{to}': '카카오맵: {from}–{to}번',
+  'Set your own address to start the route from there':
+    '내 주소를 저장하면 그곳에서 경로가 시작됩니다',
+  'Move the stops up or down.': '배송지를 위아래로 옮기세요.',
+  'In your own order': '직접 정한 순서',
+  'Use the shortest order': '가장 짧은 순서로',
+  'Not on the map': '지도에 없음',
+  'These stores have not set their address in the app yet. Ask them to.':
+    '아직 앱에 주소를 저장하지 않은 매장입니다. 저장을 부탁하세요.',
+  'New, not arranged yet': '새 주문, 순서 미정',
   // Shelf locations (2026-12-30)
   Shelves: '진열 위치',
   Shelf: '선반',

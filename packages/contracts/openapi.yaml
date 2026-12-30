@@ -6894,6 +6894,74 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /orders/route:
+    get:
+      operationId: getDeliveryRoute
+      summary: A day's deliveries in the order to drive them (2026-12-30)
+      description: >-
+        The stops of one delivery day in the shortest order, measured in straight lines, from the
+        seller's own place and back when it is set. Without a date it is the earliest day that still
+        has something to deliver, so it does not change at midnight. Delivered stops keep their
+        place. A saved order of the stops (PUT) comes before the shortest one. No money in it.
+      tags: [deliveries]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          schema: { type: string, format: date }
+        - name: driver_id
+          in: query
+          description: Only the orders this person drives.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryRoute' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: arrangeDeliveryRoute
+      summary: Save a person's own order of the stops, or go back to the shortest (2026-12-30)
+      description: >-
+        Admins arrange any order of the day, a driver only the orders they drive (403 otherwise).
+        Only where a stop comes in the route changes, not the order itself, so its version stays.
+        Audited.
+      tags: [deliveries]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [date, orderIds, order]
+              properties:
+                date: { type: string, format: date }
+                orderIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: { type: string, format: uuid }
+                order: { type: string, enum: [mine, shortest] }
+      responses:
+        '200':
+          description: The whole day's route.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeliveryRoute' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /employees/{id}/orders/due-next:
     get:
       operationId: getEmployeeOrdersDueNext
@@ -26318,6 +26386,95 @@ components:
               productCode: { type: string, nullable: true }
               shelf: { type: string, nullable: true }
               barcodes: { type: array, items: { type: string } }
+    DeliveryRouteStop:
+      type: object
+      required:
+        [
+          orderId,
+          date,
+          store,
+          time,
+          driverId,
+          delivered,
+          products,
+          units,
+          latitude,
+          longitude,
+          legMetres,
+          addedLater,
+        ]
+      properties:
+        orderId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        store:
+          type: object
+          required: [id, name, address]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            address: { type: string, nullable: true }
+        time: { type: string, nullable: true, description: 'HH:MM it is expected.' }
+        driverId: { type: string, format: uuid, nullable: true }
+        delivered: { type: boolean }
+        products: { type: integer }
+        units: { type: integer }
+        latitude: { type: number }
+        longitude: { type: number }
+        legMetres: { type: integer, description: Straight line from the stop before. }
+        addedLater: { type: boolean, description: Came after a person arranged the stops. }
+    DeliveryRouteUnplaced:
+      type: object
+      required: [orderId, date, store, time, driverId, delivered, products, units]
+      properties:
+        orderId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        store:
+          type: object
+          required: [id, name, address]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            address: { type: string, nullable: true }
+        time: { type: string, nullable: true, description: 'HH:MM it is expected.' }
+        driverId: { type: string, format: uuid, nullable: true }
+        delivered: { type: boolean }
+        products: { type: integer }
+        units: { type: integer }
+    DeliveryRoute:
+      type: object
+      required: [date, days, drivers, start, arranged, metres, stops, unplaced]
+      properties:
+        date: { type: string, format: date, nullable: true, description: Null when nothing waits. }
+        days:
+          type: array
+          description: Every day with something left to deliver.
+          items:
+            type: object
+            required: [date, stops]
+            properties:
+              date: { type: string, format: date }
+              stops: { type: integer }
+        drivers:
+          type: array
+          items:
+            type: object
+            required: [id, name, stops]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              stops: { type: integer }
+        start:
+          type: object
+          nullable: true
+          required: [name, latitude, longitude]
+          properties:
+            name: { type: string }
+            latitude: { type: number }
+            longitude: { type: number }
+        arranged: { type: boolean, description: A person's own order of the stops. }
+        metres: { type: integer }
+        stops: { type: array, items: { $ref: '#/components/schemas/DeliveryRouteStop' } }
+        unplaced: { type: array, items: { $ref: '#/components/schemas/DeliveryRouteUnplaced' } }
     SuggestedOrders:
       type: object
       required: [cover, suppliers, noSupplier, onTheWay]
