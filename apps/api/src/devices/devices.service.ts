@@ -4,6 +4,8 @@ import { TokensService } from '../auth/tokens.service';
 import { type AuthUser } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 
+export type PhoneApp = 'systems' | 'haypay';
+
 /** The Haydar phone app: its own session, and the push token it registers. */
 @Injectable()
 export class DevicesService {
@@ -32,12 +34,17 @@ export class DevicesService {
   }
 
   /** A push token belongs to the person who registered it last on that phone. */
-  register(user: AuthUser, input: { token: string; platform: 'ios' | 'android' }) {
+  register(user: AuthUser, input: { token: string; platform: 'ios' | 'android'; app: PhoneApp }) {
     return this.db.run({ organizationId: null, userId: user.userId }, async (tx) => {
       await tx.deviceToken.upsert({
         where: { token: input.token },
-        create: { userId: user.userId, token: input.token, platform: input.platform },
-        update: { userId: user.userId, platform: input.platform },
+        create: {
+          userId: user.userId,
+          token: input.token,
+          platform: input.platform,
+          app: input.app,
+        },
+        update: { userId: user.userId, platform: input.platform, app: input.app },
       });
     });
   }
