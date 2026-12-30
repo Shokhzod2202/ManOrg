@@ -274,6 +274,7 @@ test('a Manager opens every page of the menu without asking for admin data', asy
     '/app/distributors/sup-1',
     '/app/distributors/sup-1?tab=finance',
     '/app/distributors/sup-1?tab=documents',
+    '/app/distributors/sup-1/settings',
     '/app/scan',
     '/app/inventory',
     '/app/order',
