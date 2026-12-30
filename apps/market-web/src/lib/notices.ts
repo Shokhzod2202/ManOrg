@@ -28,6 +28,11 @@ export const TEXT: Record<string, string> = {
   'application.rejected': mark('Your application was not approved.'),
   'organization.deleted': mark('An organization you belong to was deleted by its owner.'),
   'order.placed': mark('A store placed an order.'),
+  'supplier.access_offered': mark('{storeName} asks you to look after its list of your products.'),
+  'supplier.access_decided': mark('{supplierName} now looks after its list in your Suppliers.'),
+  'supplier.access_ended': mark('{storeName} took back its list. You no longer see it.'),
+  'supplier.price_changed': mark('{supplierName} changed a price: {item}, {from} → {to}.'),
+  'order.shared': mark('{storeName} placed order #{number}.'),
   'supplier.disconnected': mark('A store disconnected from you: {storeName}.'),
   'order.edited': mark('An order was changed.'),
   'order.change_requested': mark('A store asked to change an order.'),
@@ -76,6 +81,11 @@ export const TEXT: Record<string, string> = {
   'order.confirmed': mark('Your order was confirmed.'),
   'order.prompt': mark('Time to order: your usual order is ready to check.'),
   'order.standing_due': mark('Your standing order is ready to check and place.'),
+  'order.reminder': mark('Reminder: order from {supplierName} today.'),
+  'payment.balance_proposed': mark('{partnerName} asks you to confirm what is owed: {amount}.'),
+  'payment.balance_agreed': mark('{partnerName} confirmed what is owed: {amount}.'),
+  'payment.own_reminder': mark('Reminder: you owe {supplierName} {due}.'),
+  'payment.tax_invoice_missing': mark('No tax invoice from {supplierName} for {month} yet.'),
   'order.delivery_today': mark('Your delivery from {sellerName} is today.'),
   'order.expected_time': mark('Your supplier set a delivery time for your order.'),
   'order.assigned': mark('You were given a delivery job.'),
@@ -117,6 +127,22 @@ export function textOf(n: Notice, member: boolean): string {
       paid: typeof n.payload.paid === 'number' ? won(n.payload.paid) : '',
     });
   }
+  // Decided 2026-12-29 (owner, issue 167): a list shared with the real supplier.
+  if (n.type === 'supplier.access_decided' && !n.payload.accepted)
+    return t('{supplierName} did not take over its list. You manage it as before.', {
+      supplierName: String(n.payload.supplierName ?? ''),
+    });
+  if (n.type === 'supplier.access_ended' && n.payload.supplierName)
+    return t('{supplierName} no longer looks after its list. You manage it again.', {
+      supplierName: String(n.payload.supplierName),
+    });
+  if (n.type === 'order.shared' && n.payload.what !== 'placed')
+    return t(
+      n.payload.what === 'cancelled'
+        ? mark('{storeName} cancelled order #{number}.')
+        : mark('{storeName} changed order #{number}.'),
+      { storeName: String(n.payload.storeName ?? ''), number: Number(n.payload.number) },
+    );
   return t(TEXT[n.type] ?? n.type, {
     partnerName: String(n.payload.partnerName ?? ''),
     clientName: String(n.payload.clientName ?? ''),
@@ -124,6 +150,13 @@ export function textOf(n: Notice, member: boolean): string {
     code: String(n.payload.code ?? ''),
     item: String(n.payload.item ?? ''),
     supplier: String(n.payload.supplier ?? ''),
+    supplierName: String(n.payload.supplierName ?? ''),
+    number: typeof n.payload.number === 'number' ? n.payload.number : '',
+    from: typeof n.payload.from === 'number' ? won(n.payload.from) : '-',
+    to: typeof n.payload.to === 'number' ? won(n.payload.to) : '-',
+    amount: typeof n.payload.amount === 'number' ? won(n.payload.amount) : '',
+    due: typeof n.payload.due === 'number' ? won(n.payload.due) : '',
+    month: String(n.payload.month ?? ''),
     near: typeof n.payload.near === 'number' ? n.payload.near : '',
     expired: typeof n.payload.expired === 'number' ? n.payload.expired : '',
     days: typeof n.payload.days === 'number' ? n.payload.days : '',
@@ -142,6 +175,11 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
   }
   // Decided 2026-12-08: chat and shared documents open on the partner's page.
   const partner = typeof n.payload.partnerId === 'string' ? n.payload.partnerId : null;
+  // Decided 2026-12-29 (owner, issue 167): the chat of a page the supplier looks after.
+  if (area === 'chat' && typeof n.payload.customSupplierId === 'string')
+    return `/app/suppliers/own/${n.payload.customSupplierId}/order?tab=chat`;
+  if (area === 'chat' && typeof n.payload.accessId === 'string')
+    return `/app/customers/shared/${n.payload.accessId}?tab=chat`;
   if (partner && (area === 'chat' || area === 'partner')) {
     const tab = area === 'chat' ? 'chat' : 'documents';
     return seller
@@ -179,6 +217,31 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
       ? `/app/order?supplier=${sup}`
       : `/app/order?supplier=${sup}&review=1`;
   }
+  // Decided 2026-12-29 (owner, issue 167): the store's own reminders open where the work is done.
+  if (n.type === 'payment.tax_invoice_missing') return '/app/tax-invoices';
+  if (n.type === 'order.reminder' || n.type === 'payment.own_reminder') {
+    const id = String(n.payload.supplierId ?? '');
+    const manual = n.payload.supplierKind === 'manual';
+    if (n.type === 'order.reminder')
+      return manual ? `/app/suppliers/own/${id}/order` : `/app/order?supplier=${id}`;
+    return manual
+      ? `/app/suppliers/own/${id}/order?tab=finance`
+      : `/app/distributors/${id}?tab=finance`;
+  }
+  // Decided 2026-12-29 (owner, issue 167): each side opens its own view of the shared list.
+  if (n.type.startsWith('supplier.access_') || n.type === 'order.shared') {
+    if (typeof n.payload.customSupplierId === 'string')
+      return `/app/suppliers/own/${n.payload.customSupplierId}`;
+    return n.type === 'supplier.access_ended'
+      ? '/app/customers'
+      : `/app/customers/shared/${String(n.payload.accessId ?? '')}`;
+  }
+  if (n.type.startsWith('payment.balance_'))
+    return typeof n.payload.customSupplierId === 'string'
+      ? `/app/suppliers/own/${n.payload.customSupplierId}/order?tab=finance`
+      : `/app/customers/shared/${String(n.payload.accessId ?? '')}?tab=finance`;
+  if (n.type === 'supplier.price_changed')
+    return `/app/suppliers/own/${String(n.payload.customSupplierId ?? '')}/order`;
   // Decided 2026-12-10 (owner): a seller's order notice opens that order's processing page.
   if (seller && area === 'order' && typeof n.payload.orderId === 'string') {
     return `/app/orders/${n.payload.orderId}`;

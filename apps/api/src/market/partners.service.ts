@@ -40,6 +40,13 @@ interface Pair {
   version: number;
 }
 
+interface ChatPair {
+  sellerId: string;
+  buyerId: string;
+  /** Set when they are not connected: the page the supplier looks after for the store. */
+  access: { id: string; customSupplierId: string } | null;
+}
+
 /**
  * Decided 2026-12-08 (owner): what a store and a supplier share on the store's page for that
  * supplier (and the supplier's page for that store): starred products, chat, documents and the
@@ -82,6 +89,38 @@ export class PartnersService {
       buyerDetails: link.buyerDetails,
       version: link.version,
     };
+  }
+
+  /**
+   * Decided 2026-12-29 (owner, issue 167): who may write to each other. Connected partners, and a
+   * store with the supplier that looks after one of its Manual suppliers. The second pair is not
+   * connected: it shares nothing else here, and stays one page in each other's lists.
+   */
+  private async chatPair(tx: Tx, me: string, partnerId: string): Promise<ChatPair> {
+    const link = await tx.contractorLink.findFirst({
+      where: {
+        status: 'approved',
+        OR: [
+          { organizationId: me, contractorOrgId: partnerId },
+          { organizationId: partnerId, contractorOrgId: me },
+        ],
+      },
+      select: { organizationId: true, contractorOrgId: true },
+    });
+    if (link) return { sellerId: link.organizationId, buyerId: link.contractorOrgId, access: null };
+    const access = await tx.customSupplierAccess.findFirst({
+      where: {
+        status: 'active',
+        OR: [
+          { organizationId: me, supplierOrgId: partnerId },
+          { organizationId: partnerId, supplierOrgId: me },
+        ],
+      },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, organizationId: true, supplierOrgId: true, customSupplierId: true },
+    });
+    if (!access) throw Errors.notFound('Partner');
+    return { sellerId: access.supplierOrgId, buyerId: access.organizationId, access };
   }
 
   /** Runs `fn` inside another organization (RLS) and comes back. */
@@ -205,7 +244,7 @@ export class PartnersService {
   /** The newest messages with a partner (oldest first), or the page before `before`. */
   messages(user: AuthUser, org: OrgContext, partnerId: string, before?: string) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const p = await this.pair(tx, org.organizationId, partnerId);
+      const p = await this.chatPair(tx, org.organizationId, partnerId);
       const rows = await tx.partnerMessage.findMany({
         where: {
           organizationId: p.sellerId,
@@ -235,7 +274,7 @@ export class PartnersService {
 
   send(user: AuthUser, org: OrgContext, partnerId: string, input: SendMessageInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      const p = await this.pair(tx, org.organizationId, partnerId);
+      const p = await this.chatPair(tx, org.organizationId, partnerId);
       if (input.imageKey) await this.assertKey(org, input.imageKey, 'chat', 'imageKey');
       const row = await tx.partnerMessage.create({
         data: {
@@ -256,6 +295,12 @@ export class PartnersService {
         partnerId: org.organizationId,
         partnerName: from.name,
         preview: input.body ? input.body.slice(0, 120) : '📷',
+        // Opens the page the two share, as each of them has it.
+        ...(!p.access
+          ? {}
+          : p.buyerId === partnerId
+            ? { customSupplierId: p.access.customSupplierId }
+            : { accessId: p.access.id }),
       });
       const [item] = await this.presentMessages(tx, org.organizationId, [row]);
       return item;
@@ -272,7 +317,7 @@ export class PartnersService {
 
   read(user: AuthUser, org: OrgContext, partnerId: string) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      await this.pair(tx, org.organizationId, partnerId);
+      await this.chatPair(tx, org.organizationId, partnerId);
       await this.markRead(tx, org.organizationId, partnerId, new Date());
       return { ok: true };
     });
@@ -289,12 +334,38 @@ export class PartnersService {
           contractor: { select: { id: true, name: true } },
         },
       });
+      const pairs = links.map((l) => ({
+        sellerId: l.organizationId,
+        buyerId: l.contractorOrgId,
+        partner: l.organizationId === me ? l.contractor : l.bakery,
+        manualSupplierId: null as string | null,
+        sharedListId: null as string | null,
+      }));
+      const lookedAfter = await tx.customSupplierAccess.findMany({
+        where: { status: 'active', OR: [{ organizationId: me }, { supplierOrgId: me }] },
+        orderBy: { createdAt: 'asc' },
+        include: {
+          organization: { select: { id: true, name: true } },
+          supplierOrg: { select: { id: true, name: true } },
+        },
+      });
+      for (const a of lookedAfter) {
+        const partner = a.organizationId === me ? a.supplierOrg : a.organization;
+        // One chat per partner, also with two pages or a connection beside them.
+        if (pairs.some((p) => p.partner.id === partner.id)) continue;
+        pairs.push({
+          sellerId: a.supplierOrgId,
+          buyerId: a.organizationId,
+          partner,
+          manualSupplierId: a.organizationId === me ? a.customSupplierId : null,
+          sharedListId: a.supplierOrgId === me ? a.id : null,
+        });
+      }
       const reads = await tx.partnerChatRead.findMany({ where: { organizationId: me } });
       const readAt = new Map(reads.map((r) => [r.partnerOrgId, r.lastReadAt]));
       const items = [];
-      for (const l of links) {
-        const partner = l.organizationId === me ? l.contractor : l.bakery;
-        const where = { organizationId: l.organizationId, contractorOrgId: l.contractorOrgId };
+      for (const { partner, ...l } of pairs) {
+        const where = { organizationId: l.sellerId, contractorOrgId: l.buyerId };
         const last = await tx.partnerMessage.findFirst({
           where,
           orderBy: { createdAt: 'desc' },
@@ -311,6 +382,8 @@ export class PartnersService {
           partnerId: partner.id,
           partnerName: partner.name,
           unread,
+          manualSupplierId: l.manualSupplierId,
+          sharedListId: l.sharedListId,
           last: last
             ? {
                 body: last.body,
