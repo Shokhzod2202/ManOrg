@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { MoreMenu } from '../../../components/menu';
 import { SourceChip, SourcePicker } from '../../../components/ingredients/source-picker';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
@@ -10,6 +10,7 @@ import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
+import { missingFields } from '../../../lib/ingredient-form';
 import { toast } from '../../../lib/toast';
 import { Select } from '../../../components/select';
 
@@ -465,7 +466,7 @@ function IngredientCard({
         >
           <div className="grid2">
             <label className="field">
-              {t('Name')}
+              <Required>{t('Name')}</Required>
               <input
                 value={f.name}
                 maxLength={120}
@@ -473,7 +474,7 @@ function IngredientCard({
               />
             </label>
             <div className="field">
-              {t('Where it is bought')}
+              <Required>{t('Where it is bought')}</Required>
               <SourcePicker
                 value={f.sourceIds}
                 onChange={(sourceIds) => setF({ ...f, sourceIds })}
@@ -481,7 +482,7 @@ function IngredientCard({
               />
             </div>
             <label className="field">
-              {t('Pack size')}
+              <Required>{t('Pack size')}</Required>
               <span className="row" style={{ gap: 6 }}>
                 <input
                   type="number"
@@ -566,11 +567,9 @@ function IngredientCard({
                 ))}
             </div>
           </div>
+          <StillNeeded fields={missingFields(f)} />
           <div className="row">
-            <button
-              className="btn"
-              disabled={busy || !f.name.trim() || !f.sourceIds.length || !(f.packQuantity > 0)}
-            >
+            <button className="btn" disabled={busy || missingFields(f).length > 0}>
               {t('Save')}
             </button>
             <button type="button" className="btn ghost" onClick={() => setMode('none')}>
@@ -605,6 +604,29 @@ function IngredientCard({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** A field that must be filled: a star after its name (the browser says "required" too). */
+function Required({ children }: { children: ReactNode }) {
+  return (
+    <span>
+      {children}
+      <span className="required" aria-hidden>
+        {' *'}
+      </span>
+    </span>
+  );
+}
+
+/** Issue 145: why the button below is off, by the names of the fields still empty. */
+function StillNeeded({ fields }: { fields: string[] }) {
+  return (
+    <p className="muted small" role="status" style={{ margin: 0 }} data-testid="still-needed">
+      {fields.length
+        ? t('Still needed: {fields}', { fields: fields.map((k) => t(k)).join(', ') })
+        : null}
+    </p>
   );
 }
 
@@ -672,7 +694,7 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
       <ErrorBox error={err} />
       <div className="grid2">
         <label className="field">
-          {t('Name')}
+          <Required>{t('Name')}</Required>
           <input
             id="new-ingredient-name"
             required
@@ -681,7 +703,7 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
           />
         </label>
         <div className="field">
-          {t('Where it is bought')}
+          <Required>{t('Where it is bought')}</Required>
           <SourcePicker
             value={f.sourceIds}
             onChange={(sourceIds) => setF({ ...f, sourceIds })}
@@ -689,7 +711,7 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
           />
         </div>
         <label className="field">
-          {t('Pack size')}
+          <Required>{t('Pack size')}</Required>
           <input
             type="number"
             min={0.001}
@@ -736,8 +758,9 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
           </Select>
         </label>
       </div>
+      <StillNeeded fields={missingFields(f)} />
       <div className="row">
-        <button className="btn" disabled={busy || !f.name.trim() || !f.sourceIds.length}>
+        <button className="btn" disabled={busy || missingFields(f).length > 0}>
           {busy ? t('Saving…') : t('Add ingredient')}
         </button>
         <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
