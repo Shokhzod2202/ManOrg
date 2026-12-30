@@ -16,7 +16,8 @@ export type HabitKey =
   | 'stock.cover'
   | 'pick.copy'
   | 'shifts.span'
-  | 'supplier.paidBy';
+  | 'supplier.paidBy'
+  | 'taxInvoices.period';
 
 export interface Habit {
   key: HabitKey;

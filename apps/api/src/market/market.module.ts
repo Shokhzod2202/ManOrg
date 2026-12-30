@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FinanceModule } from '../finance/finance.module';
 import { CatalogController } from './catalog.controller';
 import { CatalogService } from './catalog.service';
 import { InventoryController } from './inventory.controller';
@@ -21,6 +22,19 @@ import { PublicSuppliersController } from './public-suppliers.controller';
 import { PublicSuppliersService } from './public-suppliers.service';
 import { SupplierLinksController } from './supplier-links.controller';
 import { SupplierLinksService } from './supplier-links.service';
+import { CustomSupplierDocsController } from './custom-supplier-docs.controller';
+import { CustomSupplierDocsService } from './custom-supplier-docs.service';
+import {
+  SharedListsController,
+  SupplierAccessController,
+  SupplierBalanceController,
+} from './supplier-access.controller';
+import { SupplierBalanceService } from './supplier-balance.service';
+import { SupplierAccessService } from './supplier-access.service';
+import { SupplierRemindersController } from './supplier-reminders.controller';
+import { SupplierRemindersService } from './supplier-reminders.service';
+import { TaxInvoicesController } from './tax-invoices.controller';
+import { TaxInvoicesService } from './tax-invoices.service';
 import { PromotionsController } from './promotions.controller';
 import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
@@ -38,6 +52,7 @@ import { WorkplaceService } from './workplace.service';
 /** Store platform (docs/store/DESIGN.md): the store and distributor app's API under /market. */
 import { GeocodeService } from '../organizations/geocode';
 @Module({
+  imports: [FinanceModule],
   controllers: [
     CatalogController,
     PublicSuppliersController,
@@ -48,6 +63,12 @@ import { GeocodeService } from '../organizations/geocode';
     // Before the suppliers' own routes: /balances is not a supplier id.
     CustomSupplierMoneyController,
     CustomSuppliersController,
+    TaxInvoicesController,
+    SupplierRemindersController,
+    SupplierAccessController,
+    SupplierBalanceController,
+    SharedListsController,
+    CustomSupplierDocsController,
     SupplierLinksController,
     CustomSupplierOrdersController,
     CustomSupplierOrderLinkController,
@@ -67,6 +88,11 @@ import { GeocodeService } from '../organizations/geocode';
     CustomSuppliersService,
     CustomSupplierCategoriesService,
     CustomSupplierMoneyService,
+    TaxInvoicesService,
+    SupplierRemindersService,
+    SupplierAccessService,
+    SupplierBalanceService,
+    CustomSupplierDocsService,
     PublicSuppliersService,
     SupplierLinksService,
     CustomSupplierOrdersService,
