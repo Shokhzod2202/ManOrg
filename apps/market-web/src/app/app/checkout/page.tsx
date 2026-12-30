@@ -6,6 +6,7 @@ import { BankSmsSection } from '../../../components/bank-sms-settings';
 import { CallClient, ClientPhonesProvider } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
 import { DepositDayView } from '../../../components/deposit-day';
+import { ItemRequests } from '../../../components/item-requests';
 import { JoinPoster } from '../../../components/join-poster';
 import { SpeakerSetup } from '../../../components/speaker-setup';
 import { TextChat } from '../../../components/text-chat';
@@ -92,6 +93,7 @@ type Sub =
   | 'sms'
   | 'clients'
   | 'messages'
+  | 'wanted'
   | 'refunds'
   | 'account'
   | 'offers'
@@ -123,6 +125,8 @@ const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
   clients: [
     { id: 'clients', label: mark('Clients'), who: 'manager' },
     { id: 'messages', label: mark('Messages'), who: 'everyone' },
+    // Roadmap "Store AI for shoppers": what clients asked the store to bring in.
+    { id: 'wanted', label: mark('Wanted'), who: 'everyone' },
     { id: 'refunds', label: mark('Refunds'), who: 'admin' },
   ],
   setup: [
@@ -208,6 +212,8 @@ function Checkout() {
         ready: boolean;
         refundRequests?: number;
         unreadMessages?: number;
+        itemRequests?: number;
+        ask?: boolean;
       }>('/checkout/summary'),
     [tab, sub],
   );
@@ -223,11 +229,19 @@ function Checkout() {
   const go = (id: Tab, next?: Sub) =>
     router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
   const s = summary.data;
+  // Staff see what clients ask for once the store turned it on; who runs the store always does.
+  const shownSubs = subs.filter(
+    (x) => x.id !== 'wanted' || may('manager') || s?.ask || x.id === sub,
+  );
   const toGlance = glance.data?.open?.toGlance ?? 0;
   const badge = (id: Tab | Sub): number => {
     if (!s) return 0;
     if (id === 'today') return s.waiting + toGlance;
-    if (id === 'clients') return (s.unreadMessages ?? 0) + (admin ? (s.refundRequests ?? 0) : 0);
+    if (id === 'clients')
+      return (
+        (s.unreadMessages ?? 0) + (s.itemRequests ?? 0) + (admin ? (s.refundRequests ?? 0) : 0)
+      );
+    if (id === 'wanted') return s.itemRequests ?? 0;
     if (id === 'messages') return s.unreadMessages ?? 0;
     if (id === 'refunds') return s.refundRequests ?? 0;
     if (id === 'coupons' || id === 'payments') return toGlance;
@@ -269,9 +283,9 @@ function Checkout() {
             </button>
           ))}
         </div>
-        {subs.length > 1 ? (
+        {shownSubs.length > 1 ? (
           <div className="seg co-sub" role="tablist">
-            {subs.map((x) => (
+            {shownSubs.map((x) => (
               <button
                 key={x.id}
                 type="button"
@@ -282,7 +296,10 @@ function Checkout() {
                 data-testid={`co-sub-${x.id}`}
               >
                 {t(x.label)}
-                {badge(x.id) ? <span className="badge-count">{badge(x.id)}</span> : null}
+                {/* The Clients tab's own number is the whole tab's, already on the tab. */}
+                {x.id !== 'clients' && badge(x.id) ? (
+                  <span className="badge-count">{badge(x.id)}</span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -295,6 +312,7 @@ function Checkout() {
             toGlance={toGlance}
             refunds={admin ? (s?.refundRequests ?? 0) : 0}
             unread={s?.unreadMessages ?? 0}
+            wanted={s?.itemRequests ?? 0}
             go={go}
             onChange={reload}
           />
@@ -304,6 +322,9 @@ function Checkout() {
         {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
         {tab === 'clients' && sub === 'clients' ? <Clients admin={admin} /> : null}
         {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
+        {tab === 'clients' && sub === 'wanted' ? (
+          <ItemRequests admin={admin} onChange={reload} />
+        ) : null}
         {tab === 'clients' && sub === 'refunds' ? <RefundRequests onChange={reload} /> : null}
         {tab === 'setup' && sub === 'account' ? (
           <>
@@ -331,6 +352,7 @@ function TodayTab({
   toGlance,
   refunds,
   unread,
+  wanted,
   go,
   onChange,
 }: {
@@ -341,6 +363,7 @@ function TodayTab({
   toGlance: number;
   refunds: number;
   unread: number;
+  wanted: number;
   go: (tab: Tab, sub?: Sub) => void;
   onChange: () => void;
 }) {
@@ -396,6 +419,12 @@ function TodayTab({
       n: unread,
       label: t('Unread messages'),
       to: () => go('clients', 'messages'),
+    },
+    {
+      key: 'wanted',
+      n: wanted,
+      label: t('Items clients asked for'),
+      to: () => go('clients', 'wanted'),
     },
   ].filter((x) => x.n > 0);
   return (

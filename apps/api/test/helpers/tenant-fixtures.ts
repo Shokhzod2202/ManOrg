@@ -704,6 +704,8 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.unregisteredScanSighting.create({
       data: { ...mine, reportId: unregistered.id, source: 'typed' },
     });
+    // Roadmap "Store AI for shoppers": something a client asked for.
+    await tx.itemRequest.create({ data: { ...mine, text: 'Basmati rice 10 kg' } });
     // Decided 2026-12-10: a refund a client asked for.
     await tx.refundRequest.create({
       data: { ...mine, purchaseId: purchase.id, reason: 'Stale', refundAccount: 'KB 1' },

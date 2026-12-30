@@ -3304,4 +3304,21 @@ export const uz: Record<string, string> = {
     'Taxminan {n} tasi muddatida sotilmasligi mumkin. Tavsiya narx: {price} (−{percent}%)',
   'Every {product} sells at this price until {date}, not only this batch.':
     'Faqat shu partiya emas, barcha {product} {date} gacha shu narxda sotiladi.',
+  // Roadmap: ask the store
+  Wanted: 'Soʻralganlar',
+  'Items clients asked for': 'Mijozlar soʻragan mahsulotlar',
+  Arrived: 'Keldi',
+  'Clients can ask what you have': 'Mijozlar nima borligini soʻrashi mumkin',
+  'On: in HayPay your clients write what they look for and see your products, their prices and whether they are in stock, never how many.':
+    'Yoqilgan: mijozlar HayPayda qidirganini yozadi va mahsulotlaringiz, narxi hamda bor-yoʻqligini koʻradi, sonini emas.',
+  'Off: clients cannot look up products by name.':
+    'Oʻchirilgan: mijozlar mahsulotni nomi boʻyicha qidira olmaydi.',
+  'An admin turns this on or off.': 'Buni administrator yoqadi yoki oʻchiradi.',
+  'Asked for': 'Soʻralgan',
+  Answered: 'Javob berilgan',
+  'Clients have not asked for anything new.': 'Mijozlar yangi narsa soʻramagan.',
+  'Asked since {date}': '{date} dan beri soʻraladi',
+  'This is in stock now.': 'Bu hozir bor.',
+  'Why not? The client sees this. (optional)': 'Nega? Buni mijoz koʻradi. (ixtiyoriy)',
+  'We have it now': 'Endi bizda bor',
 };

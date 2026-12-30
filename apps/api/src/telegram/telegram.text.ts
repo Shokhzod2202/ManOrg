@@ -118,6 +118,12 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
           { amount: won(p.amount), reason: p.reason },
         ]
       : ['Your coupon payment of <b>{amount} won</b> was not approved.', { amount: won(p.amount) }],
+  'client.item_request': (p) =>
+    p.status === 'arrived'
+      ? ['What you asked for is in the store now: {text}', { text: p.text }]
+      : p.note
+        ? ['The store will not bring in {text}: {note}', { text: p.text, note: p.note }]
+        : ['The store will not bring in {text}.', { text: p.text }],
   'client.refund_decided': (p) =>
     p.approved
       ? ['Your refund was approved.']

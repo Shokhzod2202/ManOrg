@@ -626,7 +626,36 @@ export const TOOLS: Tool[] = [
     }),
   }),
 
+  tool({
+    name: 'item_requests',
+    title: 'What clients asked the store to bring in',
+    description:
+      'Things clients asked for in HayPay, the most wanted first: open (default) or done. Each has the text, how many clients asked, ids to answer them together, productId and inStock when the store knows the product. enabled says whether clients can ask.',
+    input: z.object({ filter: z.enum(['open', 'done']).optional() }),
+    write: false,
+    types: STORES,
+    call: (a) => ({ method: 'GET', path: '/checkout/item-requests', query: { filter: a.filter } }),
+  }),
+
   // Write tools: create and change only, never delete.
+  tool({
+    name: 'answer_item_requests',
+    title: 'Answer what clients asked for',
+    description:
+      'For open requests in item_requests (their ids): arrived tells those clients it is in the store now, declined that it will not come, with an optional note they see. Say arrived only when it is on the shelf. It changes no stock. Audited.',
+    input: z.object({
+      request_ids: z.array(id('request')).min(1).max(200).describe('ids from item_requests.'),
+      status: z.enum(['arrived', 'declined']),
+      note: z.string().max(200).optional(),
+    }),
+    write: true,
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: '/checkout/item-requests/answer',
+      body: { ids: a.request_ids, status: a.status, ...(a.note ? { note: a.note } : {}) },
+    }),
+  }),
   tool({
     name: 'glance_coupon',
     title: 'Mark a coupon a bank SMS approved as looked at',

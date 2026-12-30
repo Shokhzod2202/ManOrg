@@ -11,6 +11,11 @@ export function storePageId(path: string): string | null {
   return /^\/app\/stores\/([^/]+)$/.exec(path)?.[1] ?? null;
 }
 
+/** The store id on its ask page, or null. */
+export function storeAskId(path: string): string | null {
+  return /^\/app\/stores\/([^/]+)\/ask$/.exec(path)?.[1] ?? null;
+}
+
 /** A receipt, `/app/purchases/:id`, or null. The list itself is not one. */
 export function purchaseId(path: string): string | null {
   return /^\/app\/purchases\/([^/]+)$/.exec(path)?.[1] ?? null;
@@ -26,6 +31,7 @@ export function insideStore(path: string): boolean {
     path === '/app/basket' ||
     storeChatId(path) !== null ||
     storePageId(path) !== null ||
+    storeAskId(path) !== null ||
     purchaseId(path) !== null
   );
 }
@@ -46,6 +52,7 @@ export function showAppBar(path: string): boolean {
     path === '/app/basket' ||
     storeChatId(path) !== null ||
     storePageId(path) !== null ||
+    storeAskId(path) !== null ||
     purchaseId(path) !== null
   );
 }
@@ -55,6 +62,8 @@ export function barBack(path: string): string | null {
   if (path === '/app/basket') return '/app/scan';
   const chat = storeChatId(path);
   if (chat) return `/app/stores/${chat}`;
+  const ask = storeAskId(path);
+  if (ask) return `/app/stores/${ask}`;
   if (storePageId(path)) return '/app/stores';
   if (purchaseId(path)) return '/app/purchases';
   return null;

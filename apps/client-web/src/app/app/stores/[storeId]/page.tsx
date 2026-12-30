@@ -53,6 +53,17 @@ export default function Store() {
               ) : null}
             </Link>
           </div>
+          {p.ask ? (
+            <Link
+              href={`/app/stores/${storeId}/ask`}
+              className={`btn ghost${guest ? ' locked' : ''}`}
+              aria-haspopup={guest ? 'dialog' : undefined}
+              onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
+              data-testid="ask-store"
+            >
+              {t('Ask what the store has')}
+            </Link>
+          ) : null}
           {typeof p.store.latitude === 'number' && typeof p.store.longitude === 'number' ? (
             <Directions
               place={{

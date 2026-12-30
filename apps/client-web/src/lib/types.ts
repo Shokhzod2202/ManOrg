@@ -48,6 +48,8 @@ export interface StorePage {
   canScan?: boolean;
   /** Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off). */
   transferDiscount?: number;
+  /** Roadmap "Store AI for shoppers": the store answers what it has. */
+  ask?: boolean;
   menu: Card[];
   newProducts: Card[];
   appSales: Card[];
@@ -167,4 +169,28 @@ export interface Coupons {
     purchaseId: string | null;
     at: string;
   }[];
+}
+
+/** Roadmap "Store AI for shoppers": a product in an answer, and what a client asked for. */
+export interface AskedProduct {
+  productId: string;
+  name: string;
+  imageUrl: string | null;
+  price: number | null;
+  was: number | null;
+  availability: 'in_stock' | 'out' | 'ask_staff';
+}
+export interface AskAnswer {
+  match: 'found' | 'close' | 'none';
+  more: number;
+  items: AskedProduct[];
+  instead: AskedProduct[];
+  together: AskedProduct[];
+}
+export interface ItemRequest {
+  id: string;
+  text: string;
+  productId: string | null;
+  status: 'open' | 'arrived' | 'declined';
+  note: string | null;
 }

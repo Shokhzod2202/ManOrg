@@ -30,6 +30,11 @@ import {
   purchasesQuerySchema,
   reapproveSchema,
   type RefundDecisionInput,
+  askSwitchSchema,
+  type ItemRequestAnswerInput,
+  itemRequestAnswerSchema,
+  type ItemRequestListQuery,
+  itemRequestListSchema,
   refundDecisionSchema,
   type RefundRequestsQuery,
   refundRequestsQuerySchema,
@@ -49,6 +54,7 @@ import {
   couponOrdersQuerySchema,
 } from './coupon-orders.schemas';
 import { CouponOrdersService } from './coupon-orders.service';
+import { AskStoreService } from './ask-store.service';
 import { ClientChatService } from './client-chat.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
 
@@ -63,6 +69,7 @@ export class CheckoutController {
   constructor(
     private readonly checkout: CheckoutService,
     private readonly chat: ClientChatService,
+    private readonly ask: AskStoreService,
     private readonly unregistered: UnregisteredScansService,
     private readonly coupons: CouponOrdersService,
   ) {}
@@ -322,6 +329,38 @@ export class CheckoutController {
     @Param('userId', uuid) userId: string,
   ) {
     return this.chat.storeRead(user, org, userId);
+  }
+
+  /** Roadmap "Store AI for shoppers": what clients asked the store to bring in. */
+  @Get('item-requests')
+  @RequireOrg('checkout.chat')
+  itemRequests(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(itemRequestListSchema) q: ItemRequestListQuery,
+  ) {
+    return this.ask.list(user, org, q);
+  }
+
+  @Put('item-requests/switch')
+  @RequireOrg('checkout.manage')
+  turnAsk(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(askSwitchSchema) body: { enabled: boolean },
+  ) {
+    return this.ask.turn(user, org, body.enabled);
+  }
+
+  @Post('item-requests/answer')
+  @HttpCode(200)
+  @RequireOrg('checkout.chat')
+  answerItemRequests(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(itemRequestAnswerSchema) body: ItemRequestAnswerInput,
+  ) {
+    return this.ask.answer(user, org, body);
   }
 
   /** Decided 2026-12-10 (owner): refunds clients asked for. */

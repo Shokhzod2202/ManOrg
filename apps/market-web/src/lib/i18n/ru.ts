@@ -3293,4 +3293,21 @@ export const ru: Record<string, string> = {
     'Около {n} шт. могут не продаться в срок. Рекомендуемая цена: {price} (−{percent}%)',
   'Every {product} sells at this price until {date}, not only this batch.':
     'Не только эта партия: весь товар «{product}» продаётся по этой цене до {date}.',
+  // Roadmap: ask the store
+  Wanted: 'Запросы',
+  'Items clients asked for': 'Товары, которые просят клиенты',
+  Arrived: 'Привезли',
+  'Clients can ask what you have': 'Клиенты могут спросить, что у вас есть',
+  'On: in HayPay your clients write what they look for and see your products, their prices and whether they are in stock, never how many.':
+    'Включено: в HayPay клиенты пишут, что ищут, и видят ваши товары, цены и есть ли они в наличии, но не количество.',
+  'Off: clients cannot look up products by name.':
+    'Выключено: клиенты не могут искать товары по названию.',
+  'An admin turns this on or off.': 'Включает и выключает администратор.',
+  'Asked for': 'Просят',
+  Answered: 'Отвечено',
+  'Clients have not asked for anything new.': 'Новых запросов от клиентов нет.',
+  'Asked since {date}': 'Просят с {date}',
+  'This is in stock now.': 'Сейчас есть в наличии.',
+  'Why not? The client sees this. (optional)': 'Почему нет? Клиент это увидит. (необязательно)',
+  'We have it now': 'Уже есть',
 };

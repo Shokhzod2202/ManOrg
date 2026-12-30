@@ -2750,3 +2750,27 @@ html[data-typing] .order-pill {
 .discount-minus {
   color: var(--green);
 }
+
+/* Roadmap "Store AI for shoppers": the question box and its answers. */
+.ask-form {
+  display: flex;
+  gap: 8px;
+}
+.ask-form input {
+  flex: 1;
+  min-width: 0;
+}
+.ask-more {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.ask-request {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ask-request:last-child {
+  border-bottom: 0;
+}
+.ask-note {
+  display: block;
+}
