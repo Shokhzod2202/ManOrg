@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { get } from '../lib/api';
 import { intl, mark, t } from '../lib/i18n';
-import { useSession } from '../lib/session';
+import { runsStore, useSession } from '../lib/session';
 import { useLoad } from '../lib/use-load';
 import { NOTICE_EVENT } from '../lib/notices';
 import { Icon } from './icons';
@@ -121,16 +121,19 @@ export function TodayInbox() {
   const seller = org?.organization.type === 'distributor';
   const [open, setOpen] = useState<'actions' | 'chat' | null>(null);
   const actions = useLoad(() => get<{ items: Group[]; total: number }>('/actions'));
-  // Either list may be closed to this person (staff, or a supplier with no clients): then empty.
+  // Partner chats are for admins and Managers; staff's screens do not ask for them (issue 141).
+  const partnerChats = runsStore(org);
   const chats = useLoad(async () => {
     const [partners, clients] = await Promise.all([
-      get<{ items: PartnerChat[] }>('/market/chats').catch(() => ({ items: [] })),
+      partnerChats
+        ? get<{ items: PartnerChat[] }>('/market/chats').catch(() => ({ items: [] }))
+        : { items: [] as PartnerChat[] },
       seller
         ? { items: [] as ClientChat[] }
         : get<{ items: ClientChat[] }>('/checkout/chats').catch(() => ({ items: [] })),
     ]);
     return { partners: partners.items, clients: clients.items };
-  }, [seller]);
+  }, [seller, partnerChats]);
   useFresh(actions.reload);
   useFresh(chats.reload);
 
