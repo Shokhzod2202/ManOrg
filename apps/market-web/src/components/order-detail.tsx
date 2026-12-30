@@ -176,6 +176,11 @@ export function OrderDetail({
             </span>
           ) : null}
         </div>
+        {o.creditOver ? (
+          <div className="notice warn small" data-testid="credit-over">
+            {t('{amount} over the credit limit', { amount: won(o.creditOver) })}
+          </div>
+        ) : null}
         {o.sellerNote ? (
           <div className="notice small">
             <b>{t('Your note')}:</b> {o.sellerNote}
