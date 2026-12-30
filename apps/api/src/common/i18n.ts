@@ -49,6 +49,28 @@ const KO: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '내 작업 <b>{title}</b>에 {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b>에 댓글: {text}',
   'A store placed an order.': '매장이 주문했습니다.',
+  '<b>{name}</b> asks you to confirm what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b>이(가) {date} 기준 미지급금 확인을 요청합니다: <b>{amount}원</b>.',
+  '<b>{name}</b> confirmed what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b>이(가) {date} 기준 미지급금을 확인했습니다: <b>{amount}원</b>.',
+  '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
+    '<b>{name}</b>이(가) 귀사 상품 목록의 관리를 요청합니다. 열어서 수락하세요.',
+  '<b>{name}</b> now looks after its list in your Suppliers.':
+    '이제 <b>{name}</b>이(가) 공급업체의 자기 목록을 관리합니다.',
+  '<b>{name}</b> did not take over its list. You manage it as before.':
+    '<b>{name}</b>이(가) 목록 관리를 맡지 않았습니다. 지금처럼 직접 관리합니다.',
+  '<b>{name}</b> took back its list. You no longer see it.':
+    '<b>{name}</b>이(가) 목록을 회수했습니다. 더 이상 보이지 않습니다.',
+  '<b>{name}</b> no longer looks after its list. You manage it again; nothing was removed.':
+    '<b>{name}</b>이(가) 목록 관리를 그만두었습니다. 다시 직접 관리하며, 지워진 것은 없습니다.',
+  '<b>{name}</b> changed a price: {item}, {from} → <b>{to}</b> won.':
+    '<b>{name}</b>이(가) 가격을 바꿨습니다: {item}, {from} → <b>{to}</b>원.',
+  '<b>{store}</b> placed order #{number}, pickup {date}.':
+    '<b>{store}</b>이(가) 주문 #{number}을(를) 넣었습니다. 픽업 {date}.',
+  '<b>{store}</b> changed order #{number}, pickup {date}.':
+    '<b>{store}</b>이(가) 주문 #{number}을(를) 바꿨습니다. 픽업 {date}.',
+  '<b>{store}</b> cancelled order #{number}.':
+    '<b>{store}</b>이(가) 주문 #{number}을(를) 취소했습니다.',
   'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
     '매장이 연결을 해제했습니다: <b>{name}</b>. 이전 주문과 결제는 그대로 남습니다.',
   'Your order was changed by the bakery.': '빵집이 주문을 변경했습니다.',
@@ -77,6 +99,12 @@ const KO: Record<string, string> = {
     '<b>{seller}</b>에 {date} 주문할 시간이에요. 주문 마감은 {time}이고, 평소 주문을 확인할 수 있어요.',
   'Your delivery from <b>{seller}</b> is today, expected at {time}.':
     '오늘 <b>{seller}</b> 배송이 있어요. {time}에 도착할 예정이에요.',
+  'Reminder: order from <b>{supplier}</b> today. Your usual order is ready to check.':
+    '오늘 <b>{supplier}</b>에 주문할 날이에요. 평소 주문이 준비돼 있으니 확인해 주세요.',
+  'Reminder: you owe <b>{supplier}</b> <b>{due} won</b>.':
+    '<b>{supplier}</b>에 갚을 금액이 <b>{due}원</b> 있어요.',
+  'No tax invoice from <b>{supplier}</b> for {month} yet. Ask for it.':
+    '<b>{supplier}</b>의 {month} 세금계산서가 아직 없어요. 요청해 주세요.',
   'Your delivery from <b>{seller}</b> is today.': '오늘 <b>{seller}</b> 배송이 있어요.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b> {date} 정기 주문이 준비됐어요. {time} 전에 확인하고 주문하세요.',
@@ -318,6 +346,27 @@ const UZ: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': 'Vazifangiz <b>{title}</b> uchun {emoji}',
   'Comment on <b>{title}</b>: {text}': '<b>{title}</b> boʻyicha izoh: {text}',
   'A store placed an order.': 'Doʻkon buyurtma berdi.',
+  '<b>{name}</b> asks you to confirm what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> {date} kungi qarzni tasdiqlashingizni so‘rayapti: <b>{amount} von</b>.',
+  '<b>{name}</b> confirmed what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> {date} kungi qarzni tasdiqladi: <b>{amount} von</b>.',
+  '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
+    '<b>{name}</b> mahsulotlaringiz ro‘yxatini yuritishingizni so‘rayapti. Qabul qilish uchun oching.',
+  '<b>{name}</b> now looks after its list in your Suppliers.':
+    '<b>{name}</b> endi o‘z ro‘yxatini yuritadi.',
+  '<b>{name}</b> did not take over its list. You manage it as before.':
+    '<b>{name}</b> ro‘yxatini olmadi. Uni avvalgidek o‘zingiz yuritasiz.',
+  '<b>{name}</b> took back its list. You no longer see it.':
+    '<b>{name}</b> ro‘yxatini qaytarib oldi. U sizga endi ko‘rinmaydi.',
+  '<b>{name}</b> no longer looks after its list. You manage it again; nothing was removed.':
+    '<b>{name}</b> endi ro‘yxatini yuritmaydi. Uni yana o‘zingiz yuritasiz, hech narsa o‘chirilmadi.',
+  '<b>{name}</b> changed a price: {item}, {from} → <b>{to}</b> won.':
+    '<b>{name}</b> narxni o‘zgartirdi: {item}, {from} → <b>{to}</b> von.',
+  '<b>{store}</b> placed order #{number}, pickup {date}.':
+    '<b>{store}</b> #{number} buyurtmani berdi, olib ketish {date}.',
+  '<b>{store}</b> changed order #{number}, pickup {date}.':
+    '<b>{store}</b> #{number} buyurtmani o‘zgartirdi, olib ketish {date}.',
+  '<b>{store}</b> cancelled order #{number}.': '<b>{store}</b> #{number} buyurtmani bekor qildi.',
   'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
     'Doʻkon siz bilan aloqani uzdi: <b>{name}</b>. Eski buyurtmalar va toʻlovlar saqlanadi.',
   'Your order was changed by the bakery.': 'Novvoyxona buyurtmangizni oʻzgartirdi.',
@@ -346,6 +395,12 @@ const UZ: Record<string, string> = {
     '<b>{seller}</b>dan {date} uchun buyurtma berish vaqti. Buyurtmalar soat {time} da yopiladi; odatiy buyurtmangiz tekshirishga tayyor.',
   'Your delivery from <b>{seller}</b> is today, expected at {time}.':
     '<b>{seller}</b>dan yetkazma bugun, soat {time} da kutilmoqda.',
+  'Reminder: order from <b>{supplier}</b> today. Your usual order is ready to check.':
+    'Eslatma: bugun <b>{supplier}</b>dan buyurtma bering. Odatdagi buyurtmangiz tekshirishga tayyor.',
+  'Reminder: you owe <b>{supplier}</b> <b>{due} won</b>.':
+    'Eslatma: <b>{supplier}</b>ga <b>{due} von</b> qarzingiz bor.',
+  'No tax invoice from <b>{supplier}</b> for {month} yet. Ask for it.':
+    '<b>{supplier}</b>dan {month} uchun soliq hisob-fakturasi hali yo‘q. Uni so‘rang.',
   'Your delivery from <b>{seller}</b> is today.': '<b>{seller}</b>dan yetkazma bugun.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     '<b>{seller}</b>dan {date} uchun doimiy buyurtmangiz tayyor. Uni tekshirib, soat {time} dan oldin bering.',
@@ -595,6 +650,27 @@ const RU: Record<string, string> = {
   '{emoji} on your task <b>{title}</b>': '{emoji} к вашей задаче <b>{title}</b>',
   'Comment on <b>{title}</b>: {text}': 'Комментарий к <b>{title}</b>: {text}',
   'A store placed an order.': 'Магазин сделал заказ.',
+  '<b>{name}</b> asks you to confirm what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> просит подтвердить долг на {date}: <b>{amount} вон</b>.',
+  '<b>{name}</b> confirmed what was owed on {date}: <b>{amount} won</b>.':
+    '<b>{name}</b> подтвердил долг на {date}: <b>{amount} вон</b>.',
+  '<b>{name}</b> asks you to look after its list of your products. Open it to accept.':
+    '<b>{name}</b> просит вас вести список ваших товаров. Откройте, чтобы принять.',
+  '<b>{name}</b> now looks after its list in your Suppliers.':
+    '<b>{name}</b> теперь ведёт свой список у вас.',
+  '<b>{name}</b> did not take over its list. You manage it as before.':
+    '<b>{name}</b> не взял список. Вы ведёте его как раньше.',
+  '<b>{name}</b> took back its list. You no longer see it.':
+    '<b>{name}</b> забрал свой список. Вы его больше не видите.',
+  '<b>{name}</b> no longer looks after its list. You manage it again; nothing was removed.':
+    '<b>{name}</b> больше не ведёт свой список. Вы снова ведёте его сами, ничего не удалено.',
+  '<b>{name}</b> changed a price: {item}, {from} → <b>{to}</b> won.':
+    '<b>{name}</b> изменил цену: {item}, {from} → <b>{to}</b> вон.',
+  '<b>{store}</b> placed order #{number}, pickup {date}.':
+    '<b>{store}</b> сделал заказ №{number}, самовывоз {date}.',
+  '<b>{store}</b> changed order #{number}, pickup {date}.':
+    '<b>{store}</b> изменил заказ №{number}, самовывоз {date}.',
+  '<b>{store}</b> cancelled order #{number}.': '<b>{store}</b> отменил заказ №{number}.',
   'A store disconnected from you: <b>{name}</b>. Old orders and payments stay.':
     'Магазин отключился от вас: <b>{name}</b>. Старые заказы и платежи сохраняются.',
   'Your order was changed by the bakery.': 'Пекарня изменила ваш заказ.',
@@ -623,6 +699,12 @@ const RU: Record<string, string> = {
     'Пора заказать у <b>{seller}</b> на {date}. Приём заказов закрывается в {time}; ваш обычный заказ готов к проверке.',
   'Your delivery from <b>{seller}</b> is today, expected at {time}.':
     'Ваша доставка от <b>{seller}</b> сегодня, ожидается в {time}.',
+  'Reminder: order from <b>{supplier}</b> today. Your usual order is ready to check.':
+    'Напоминание: сегодня закажите у <b>{supplier}</b>. Ваш обычный заказ готов к проверке.',
+  'Reminder: you owe <b>{supplier}</b> <b>{due} won</b>.':
+    'Напоминание: вы должны <b>{supplier}</b> <b>{due} вон</b>.',
+  'No tax invoice from <b>{supplier}</b> for {month} yet. Ask for it.':
+    'Налогового счёта от <b>{supplier}</b> за {month} ещё нет. Запросите его.',
   'Your delivery from <b>{seller}</b> is today.': 'Ваша доставка от <b>{seller}</b> сегодня.',
   'Your standing order from <b>{seller}</b> for {date} is ready. Check it and place it before {time}.':
     'Ваш постоянный заказ у <b>{seller}</b> на {date} готов. Проверьте и оформите его до {time}.',

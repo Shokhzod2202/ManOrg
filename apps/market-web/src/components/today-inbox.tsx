@@ -39,8 +39,19 @@ interface PartnerChat {
   partnerId: string;
   partnerName: string;
   unread: number;
+  /** Not connected: the store's page, or the shared list, this chat is on. */
+  manualSupplierId?: string | null;
+  sharedListId?: string | null;
   last: { body: string; photo: boolean; mine: boolean; createdAt: string } | null;
 }
+const chatHref = (c: PartnerChat, seller: boolean) =>
+  c.manualSupplierId
+    ? `/app/suppliers/own/${c.manualSupplierId}/order?tab=chat`
+    : c.sharedListId
+      ? `/app/customers/shared/${c.sharedListId}?tab=chat`
+      : seller
+        ? `/app/customers/${c.partnerId}?tab=chat`
+        : `/app/distributors/${c.partnerId}?tab=chat`;
 interface ClientChat {
   userId: string;
   clientName: string;
@@ -232,11 +243,7 @@ export function TodayInbox() {
             {chats.data.partners.map((c, i) => (
               <Link
                 key={c.partnerId}
-                href={
-                  seller
-                    ? `/app/customers/${c.partnerId}?tab=chat`
-                    : `/app/distributors/${c.partnerId}?tab=chat`
-                }
+                href={chatHref(c, seller)}
                 className="inbox-row"
                 style={{ animationDelay: `${i * 40}ms` }}
               >

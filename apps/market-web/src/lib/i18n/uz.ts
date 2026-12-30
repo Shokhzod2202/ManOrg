@@ -160,6 +160,189 @@ export const uz: Record<string, string> = {
   'Payment saved.': 'Toʻlov saqlandi.',
   'Owed for goods taken into stock': 'Omborga olingan mahsulotlar uchun qarz',
   'How you pay Manual suppliers': 'Qo‘lda qo‘shilganlarga to‘lov usuli',
+  'Tax invoices': 'Soliq hisob-fakturalari',
+  'Add a tax invoice': 'Soliq hisob-fakturasini qoʻshish',
+  'Tax period': 'Soliq davri',
+  Quarter: 'Chorak',
+  'Half year': 'Yarim yil',
+  'Set to the period you usually pick.': 'Odatda tanlaydigan davringiz qoʻyildi.',
+  'Invoiced more than you paid': 'Toʻlaganingizdan koʻproq hisob-faktura yozilgan',
+  'Paid, but no tax invoice yet': 'Toʻlangan, lekin soliq hisob-fakturasi hali yoʻq',
+  'You paid': 'Siz toʻladingiz',
+  'Tax invoices, VAT included': 'Soliq hisob-fakturalari (QQS bilan)',
+  'VAT on them': 'Ulardagi QQS',
+  'No payments or tax invoices in these dates.':
+    'Bu sanalarda toʻlov ham, soliq hisob-fakturasi ham yoʻq.',
+  '{amount} not invoiced': '{amount} uchun hisob-faktura yoʻq',
+  '{amount} more invoiced': '{amount} ortiqcha yozilgan',
+  Matches: 'Mos keladi',
+  'Paid {paid}, tax invoices {invoiced}': 'Toʻlangan {paid}, soliq hisob-fakturalari {invoiced}',
+  'No tax invoice filed in these dates.': 'Bu sanalarda soliq hisob-fakturasi kiritilmagan.',
+  'Issued {date}': '{date} yozilgan',
+  'VAT {amount}': 'QQS {amount}',
+  'VAT-free': 'QQSsiz',
+  'With VAT': 'QQS bilan',
+  'For your own records. Your supplier issues it on Hometax; nothing is sent from here.':
+    'Faqat oʻzingiz uchun yozuv. Uni yetkazib beruvchi Hometaxʼda yozadi; bu yerdan hech narsa yuborilmaydi.',
+  'Issued on': 'Yozilgan sana',
+  'Amount without VAT (₩)': 'QQSsiz summa (₩)',
+  'VAT (₩)': 'QQS (₩)',
+  'Total {amount}': 'Jami {amount}',
+  'Hometax approval number (optional)': 'Hometax tasdiq raqami (ixtiyoriy)',
+  'Tax invoice: picture or PDF (optional)': 'Soliq hisob-fakturasi: rasm yoki PDF (ixtiyoriy)',
+  'Remove this tax invoice of {amount}?': '{amount} soliq hisob-fakturasi olib tashlansinmi?',
+  'Tax invoice period': 'Soliq hisob-fakturasi davri',
+  'Compare what you paid with the tax invoices you got.':
+    'Toʻlaganingizni olgan soliq hisob-fakturalari bilan solishtiring.',
+  VAT: 'QQS',
+  File: 'Fayl',
+  Year: 'Yil',
+  'No file': 'Fayl yoʻq',
+  'Only your store sees these.': 'Bularni faqat doʻkoningiz koʻradi.',
+  'No documents yet. Add a halal certificate or business registration.':
+    'Hali hujjat yoʻq. Halol sertifikati yoki biznes guvohnomasini qoʻshing.',
+  'Take {title} off this supplier?': '{title} bu yetkazib beruvchidan olib tashlansinmi?',
+  'The file is kept, but it no longer shows here.':
+    'Fayl saqlanadi, lekin bu yerda endi koʻrinmaydi.',
+  'Save document': 'Hujjatni saqlash',
+  'Remind me to order': 'Buyurtma berishni eslatish',
+  'Remind me to pay': 'To‘lovni eslatish',
+  'Ask for the tax invoice': 'Soliq hisob-fakturasini so‘rash',
+  'Only you are told. Nothing is ordered or paid by itself.':
+    'Faqat sizga xabar beriladi. Hech narsa o‘z-o‘zidan buyurtma qilinmaydi yoki to‘lanmaydi.',
+  'Starts on the day you usually order. Change it if you like.':
+    'Odatda buyurtma beradigan kuningiz tanlangan. Xohlasangiz o‘zgartiring.',
+  'Not sent on a day you already ordered here.': 'Bu yerdan buyurtma bergan kuningiz yuborilmaydi.',
+  'Only when you owe something.': 'Faqat qarzingiz bo‘lsa.',
+  'Only when last month’s is not under Tax invoices yet.':
+    'Faqat o‘tgan oyniki Soliq hisob-fakturalarida hali bo‘lmasa.',
+  'Day of the month': 'Oyning kuni',
+  'Sent in the app and on Telegram.': 'Ilovada va Telegramda yuboriladi.',
+  'Choose who gets them': 'Kim olishini tanlash',
+  'Reminder: order from {supplierName} today.': 'Eslatma: bugun {supplierName}dan buyurtma bering.',
+  'Reminder: you owe {supplierName} {due}.': 'Eslatma: {supplierName}ga {due} qarzingiz bor.',
+  'No tax invoice from {supplierName} for {month} yet.':
+    '{supplierName}dan {month} uchun soliq hisob-fakturasi hali yo‘q.',
+  'Our reminder to order from a supplier': 'Yetkazib beruvchidan buyurtma berish eslatmamiz',
+  'Our reminder to pay a supplier': 'Yetkazib beruvchiga to‘lash eslatmamiz',
+  'A supplier’s tax invoice is missing': 'Yetkazib beruvchining soliq hisob-fakturasi yo‘q',
+  'Let the supplier look after this page': 'Bu sahifani yetkazib beruvchi yuritsin',
+  'Take the access back from {name}? The page stays as it is.':
+    '{name}dan ruxsatni qaytarib olasizmi? Sahifa shu holicha qoladi.',
+  'Now looked after by {name}. Everything you had is still here.':
+    'Endi {name} yuritadi. Bor narsalaringizning hammasi joyida.',
+  'Waiting for {name} to accept. You keep ordering as before.':
+    '{name} qabul qilishini kutyapmiz. Buyurtmani avvalgidek berasiz.',
+  'Take the access back': 'Ruxsatni qaytarib olish',
+  'You moved to {name} before. Bring this page back with everything it had, and let them look after it.':
+    'Avval {name}ga o‘tgansiz. Bu sahifani hamma narsasi bilan qaytaring, uni ular yuritsin.',
+  'Bring it back and give {name} access': 'Qaytarish va {name}ga ruxsat berish',
+  'If this supplier uses Haydar, they can keep the items and prices right for you. Nothing is moved or removed.':
+    'Bu yetkazib beruvchi Haydar ishlatsa, mahsulot va narxlarni o‘zi to‘g‘rilab turadi. Hech narsa ko‘chirilmaydi va o‘chirilmaydi.',
+  'Give the supplier access': 'Yetkazib beruvchiga ruxsat berish',
+  'What {name} gets': '{name} nimalarni oladi',
+  'They see and change the items, their names and prices.':
+    'Mahsulotlarni, nomlari va narxlarini ko‘radi va o‘zgartiradi.',
+  'They see your past orders, and get new ones in their Haydar app.':
+    'Oldingi buyurtmalaringizni ko‘radi, yangilarini Haydar ilovasida oladi.',
+  'A new price counts at once. You are told the old and the new one.':
+    'Yangi narx darrov kuchga kiradi. Sizga eski va yangi narx aytiladi.',
+  'They never see your note, files, payments or tax invoices.':
+    'Eslatmangiz, fayllar, to‘lovlar va soliq hisob-fakturalarini ko‘rmaydi.',
+  'You can take the access back at any time.': 'Ruxsatni istalgan payt qaytarib olasiz.',
+  'Give {name} access': '{name}ga ruxsat berish',
+  'Pick another account': 'Boshqa hisobni tanlash',
+  'Find the Haydar account of {name}': '{name}ning Haydar hisobini toping',
+  'No account found. Ask them to list themselves in Find suppliers, or connect first.':
+    'Hisob topilmadi. Ulardan o‘zini ro‘yxatga qo‘yishni so‘rang yoki avval ulaning.',
+  'Looked after by {name}': '{name} yuritadi',
+  'Lists you look after': 'Siz yuritadigan ro‘yxatlar',
+  Answer: 'Javob berish',
+  'Stop looking after this list? The store keeps it as it is.':
+    'Bu ro‘yxatni yuritishni to‘xtatasizmi? U do‘konda shu holicha qoladi.',
+  'Its list of your products': 'Mahsulotlaringizning do‘kondagi ro‘yxati',
+  '{name} asks you to look after this list': '{name} bu ro‘yxatni yuritishingizni so‘rayapti',
+  'You keep the names and prices of your products right.':
+    'Mahsulotlaringiz nomi va narxini o‘zingiz to‘g‘rilab turasiz.',
+  'New orders come to your Haydar app.': 'Yangi buyurtmalar Haydar ilovangizga keladi.',
+  'The store is told when you change a price.': 'Narxni o‘zgartirsangiz, do‘konga xabar beriladi.',
+  'You can stop at any time. The store keeps the list.':
+    'Istalgan payt to‘xtatasiz. Ro‘yxat do‘konda qoladi.',
+  'Start looking after it': 'Yuritishni boshlash',
+  'Stop looking after this list': 'Bu ro‘yxatni yuritishni to‘xtatish',
+  'No items on this list yet.': 'Bu ro‘yxatda hali mahsulot yo‘q.',
+  'Not sold': 'Sotilmaydi',
+  'Price per box': 'Quti narxi',
+  'Price per piece': 'Dona narxi',
+  'Your name for it': 'Sizdagi nomi',
+  'Sell it again': 'Yana sotish',
+  'I no longer sell this': 'Buni endi sotmayman',
+  '{storeName} asks you to look after its list of your products.':
+    '{storeName} mahsulotlaringiz ro‘yxatini yuritishingizni so‘rayapti.',
+  '{supplierName} now looks after its list in your Suppliers.':
+    '{supplierName} endi o‘z ro‘yxatini yuritadi.',
+  '{supplierName} did not take over its list. You manage it as before.':
+    '{supplierName} ro‘yxatini olmadi. Uni avvalgidek o‘zingiz yuritasiz.',
+  '{storeName} took back its list. You no longer see it.':
+    '{storeName} ro‘yxatini qaytarib oldi. U sizga endi ko‘rinmaydi.',
+  '{supplierName} no longer looks after its list. You manage it again.':
+    '{supplierName} endi ro‘yxatini yuritmaydi. Uni yana o‘zingiz yuritasiz.',
+  '{supplierName} changed a price: {item}, {from} → {to}.':
+    '{supplierName} narxni o‘zgartirdi: {item}, {from} → {to}.',
+  '{storeName} placed order #{number}.': '{storeName} #{number} buyurtmani berdi.',
+  '{storeName} changed order #{number}.': '{storeName} #{number} buyurtmani o‘zgartirdi.',
+  '{storeName} cancelled order #{number}.': '{storeName} #{number} buyurtmani bekor qildi.',
+  'A store asks you to look after its list': 'Do‘kon ro‘yxatini yuritishni so‘radi',
+  'A supplier accepted or declined our list':
+    'Yetkazib beruvchi ro‘yxatni qabul qildi yoki rad etdi',
+  'A shared list ended': 'Umumiy ro‘yxat tugadi',
+  'A supplier changed a price on our list': 'Yetkazib beruvchi ro‘yxatimizda narxni o‘zgartirdi',
+  'An order on a list you look after': 'Siz yuritadigan ro‘yxatdagi buyurtma',
+  'No orders yet.': 'Hali buyurtma yo‘q.',
+  '{n} of {total} are linked to your products':
+    '{total} tadan {n} tasi mahsulotlaringizga bog‘langan',
+  'The same barcode links by itself. Check the rest once.':
+    'Shtrix-kodi bir xil bo‘lsa, o‘zi bog‘lanadi. Qolganini bir marta tekshiring.',
+  'Use your price: {price}': 'O‘z narxingizni qo‘yish: {price}',
+  'It is not {name}': 'Bu {name} emas',
+  'Your product: {name}': 'Sizning mahsulotingiz: {name}',
+  'Is this your {name}?': 'Bu sizning {name} mahsulotingizmi?',
+  'Same item': 'Xuddi shu',
+  'Not this': 'Bu emas',
+  'Which of your products is this?': 'Bu qaysi mahsulotingiz?',
+  Link: 'Bog‘lash',
+  'Add as new': 'Yangi qo‘shish',
+  'A new one stays hidden from stores until you set its price and show it.':
+    'Yangisi narx qo‘yib ko‘rsatmaguningizcha do‘konlarga ko‘rinmaydi.',
+  'Search your products': 'Mahsulotlaringizdan qidirish',
+  'What is owed, agreed by both': 'Qarz, ikki tomon tasdiqlagan',
+  '{amount} paid ahead': '{amount} oldindan to‘langan',
+  'Waiting for {name} to confirm the amount at the end of {date}:':
+    '{date} oxiridagi summani {name} tasdiqlashini kutyapmiz:',
+  '{name} asks you to confirm the amount owed at the end of {date}:':
+    '{name} {date} oxiridagi qarzni tasdiqlashingizni so‘rayapti:',
+  'Your own record comes to the same.': 'O‘z hisobingiz ham shuncha.',
+  'Your own record comes to {amount}. If you confirm, it starts from their amount.':
+    'O‘z hisobingizda {amount}. Tasdiqlasangiz, hisob ularning summasidan boshlanadi.',
+  'Yes, this is right': 'Ha, to‘g‘ri',
+  'Change it': 'O‘zgartirish',
+  'Another amount': 'Boshqa summa',
+  'Both agreed at the end of {date}:': '{date} oxirida ikki tomon tasdiqlagan:',
+  'Agree on it once, so {name} and you start from the same number.':
+    'Bir marta kelishib oling, shunda {name} bilan bir xil summadan boshlaysiz.',
+  'Agree on a new amount': 'Yangi summani kelishish',
+  'Name the amount': 'Summani yozish',
+  'At the end of': 'Kun oxirida',
+  'Starts from your own record. Change it if needed.':
+    'O‘z hisobingizdan boshlanadi. Kerak bo‘lsa, o‘zgartiring.',
+  'Ask them to confirm': 'Tasdiqlashni so‘rash',
+  'The payments the store logs are its own and are not shown here.':
+    'Do‘kon yozgan to‘lovlar uning o‘ziniki, bu yerda ko‘rinmaydi.',
+  '{partnerName} asks you to confirm what is owed: {amount}.':
+    '{partnerName} qarzni tasdiqlashingizni so‘rayapti: {amount}.',
+  '{partnerName} confirmed what is owed: {amount}.': '{partnerName} qarzni tasdiqladi: {amount}.',
+  'Someone asks to confirm what is owed': 'Qarzni tasdiqlash so‘raldi',
+  'What is owed was confirmed': 'Qarz tasdiqlandi',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
@@ -1354,14 +1537,9 @@ export const uz: Record<string, string> = {
   'Your changes go on this invoice now. {name} is not asked.':
     'O‘zgarishlar hisob-fakturaga darhol yoziladi. {name}dan so‘ralmaydi.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
-  'Connect with them under suppliers first.':
-    'Avval yetkazib beruvchilar bo‘limida ular bilan bog‘laning.',
-  'Joined Haydar Store?': 'Haydar Store’ga qo‘shildimi?',
-  'Move over': 'O‘tkazish',
   'Now on Haydar Store as {name}.': 'Endi Haydar Store’da {name} sifatida.',
   'On Haydar Store': 'Haydar Store’da',
   'Order from them': 'Ulardan buyurtma berish',
-  'Their Haydar Store account': 'Ularning Haydar Store hisobi',
   'Undo move': 'O‘tkazishni bekor qilish',
   'Note to them (optional)': 'Ularga izoh (ixtiyoriy)',
   'Nothing added yet': 'Hali hech narsa qo‘shilmagan',
@@ -3116,6 +3294,17 @@ export const uz: Record<string, string> = {
   'I give up this money and these points.': 'Bu pul va ballardan voz kechaman.',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  // A price cut suggested for a batch near its expiry
+  'Sale price': 'Chegirmali narx',
+  'On sale for {price}': 'Chegirmada: {price}',
+  'On sale for {price} until {date}': '{date} gacha chegirmada: {price}',
+  'Cut the price': 'Narxni tushirish',
+  'Less than you paid for it': 'Olgan narxingizdan past',
+  'Enter a price below {price}.': '{price} dan past narx kiriting.',
+  'About {n} may not sell in time. Suggested price: {price} (−{percent}%)':
+    'Taxminan {n} tasi muddatida sotilmasligi mumkin. Tavsiya narx: {price} (−{percent}%)',
+  'Every {product} sells at this price until {date}, not only this batch.':
+    'Faqat shu partiya emas, barcha {product} {date} gacha shu narxda sotiladi.',
   Accepted: 'Qabul qilindi',
   Unpaid: 'To‘lanmagan',
   Increase: 'Ko‘paytirish',
