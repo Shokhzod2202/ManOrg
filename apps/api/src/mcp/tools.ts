@@ -298,6 +298,35 @@ export const TOOLS: Tool[] = [
     call: (a) => ({ method: 'GET', path: '/market/stock', query: { q: a.query } }),
   }),
   tool({
+    name: 'shelves',
+    title: 'Which shelf each product is on',
+    description:
+      'For a store that turned shelf locations on: every shelf label (A1, A2, ...) and each product with its shelf (null: not on a shelf yet). on false: the store does not record shelves, so never say where something is.',
+    input: z.object({}),
+    write: false,
+    scope: 'inventory',
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/market/shelves' }),
+  }),
+  tool({
+    name: 'put_on_shelf',
+    title: 'Put products on a shelf',
+    description:
+      'Records that these products are on a shelf (a letter and a number, like A1). A product has one shelf, so this moves it; shelf null takes it off. The answer says where each one was before.',
+    input: z.object({
+      shelf: z.string().trim().max(5).nullable(),
+      product_ids: z.array(id('product')).min(1).max(200),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: STORES,
+    call: (a) => ({
+      method: 'PUT',
+      path: '/market/shelves/products',
+      body: { shelf: a.shelf, productIds: a.product_ids },
+    }),
+  }),
+  tool({
     name: 'stock_status',
     title: 'Stock worth, running out and what to order',
     description:
