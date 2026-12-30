@@ -68,6 +68,22 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
           'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.',
           { amount: won(p.amount), depositor: p.depositor, sender: p.sender },
         ],
+  // Decided 2026-12-30: Pay later.
+  'checkout.pay_later': (p) => [
+    'A client took <b>{amount} won</b> of items to pay later, by {day}.',
+    { amount: won(p.amount), day: p.payBy },
+  ],
+  'client.pay_later_due': (p) => [
+    'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.',
+    { amount: won(p.amount), store: p.store },
+  ],
+  'client.pay_later_settled': (p) =>
+    p.paid
+      ? ['The store marked your <b>{amount} won</b> as paid. Thank you.', { amount: won(p.amount) }]
+      : [
+          'The store closed your Pay later purchase of <b>{amount} won</b>. You owe nothing for it.',
+          { amount: won(p.amount) },
+        ],
   'checkout.refund_request': () => ['A client asked for a refund.'],
   // Decided 2026-12-24 (owner): a coupon confirmed by a bank SMS without a clean match.
   'checkout.coupon_glance': (p) =>

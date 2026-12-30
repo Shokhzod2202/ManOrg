@@ -63,3 +63,12 @@ export function weekday(i: number): string {
     timeZone: 'UTC',
   });
 }
+
+/** A day soon, without the year: "31 Dec" (Pay later, decided 2026-12-30). */
+export function dayMonth(day: string): string {
+  return localDate(new Date(`${day}T00:00:00Z`), intl(), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+}

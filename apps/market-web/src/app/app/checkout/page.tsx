@@ -5,6 +5,7 @@ import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { BankSmsSection } from '../../../components/bank-sms-settings';
 import { CallClient, ClientPhonesProvider } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
+import { PayLaterList } from '../../../components/pay-later';
 import { DepositDayView } from '../../../components/deposit-day';
 import { JoinPoster } from '../../../components/join-poster';
 import { SpeakerSetup } from '../../../components/speaker-setup';
@@ -89,6 +90,7 @@ type Tab = 'today' | 'payments' | 'clients' | 'setup';
 type Sub =
   | 'purchases'
   | 'coupons'
+  | 'later'
   | 'sms'
   | 'clients'
   | 'messages'
@@ -118,6 +120,7 @@ const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
   payments: [
     { id: 'purchases', label: mark('Purchases'), who: 'everyone' },
     { id: 'coupons', label: mark('Coupons'), who: 'manager' },
+    { id: 'later', label: mark('Pay later'), who: 'admin' },
     { id: 'sms', label: mark('Bank SMS'), who: 'admin' },
   ],
   clients: [
@@ -208,6 +211,7 @@ function Checkout() {
         ready: boolean;
         refundRequests?: number;
         unreadMessages?: number;
+        payLater?: { on: boolean; owing: number; overdue: number };
       }>('/checkout/summary'),
     [tab, sub],
   );
@@ -223,6 +227,11 @@ function Checkout() {
   const go = (id: Tab, next?: Sub) =>
     router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
   const s = summary.data;
+  // Decided 2026-12-30: Pay later has its place once the store turned it on, or while someone owes.
+  const later = s?.payLater;
+  const shownSubs = subs.filter(
+    (x) => x.id !== 'later' || sub === 'later' || !!later?.on || !!later?.owing,
+  );
   const toGlance = glance.data?.open?.toGlance ?? 0;
   const badge = (id: Tab | Sub): number => {
     if (!s) return 0;
@@ -230,7 +239,9 @@ function Checkout() {
     if (id === 'clients') return (s.unreadMessages ?? 0) + (admin ? (s.refundRequests ?? 0) : 0);
     if (id === 'messages') return s.unreadMessages ?? 0;
     if (id === 'refunds') return s.refundRequests ?? 0;
-    if (id === 'coupons' || id === 'payments') return toGlance;
+    if (id === 'later') return admin ? (later?.overdue ?? 0) : 0;
+    if (id === 'payments') return toGlance + (admin ? (later?.overdue ?? 0) : 0);
+    if (id === 'coupons') return toGlance;
     return 0;
   };
   const reload = () => {
@@ -269,9 +280,9 @@ function Checkout() {
             </button>
           ))}
         </div>
-        {subs.length > 1 ? (
+        {shownSubs.length > 1 ? (
           <div className="seg co-sub" role="tablist">
-            {subs.map((x) => (
+            {shownSubs.map((x) => (
               <button
                 key={x.id}
                 type="button"
@@ -295,12 +306,16 @@ function Checkout() {
             toGlance={toGlance}
             refunds={admin ? (s?.refundRequests ?? 0) : 0}
             unread={s?.unreadMessages ?? 0}
+            overdue={admin ? (later?.overdue ?? 0) : 0}
             go={go}
             onChange={reload}
           />
         ) : null}
         {tab === 'payments' && sub === 'purchases' ? <Purchases admin={admin} /> : null}
         {tab === 'payments' && sub === 'coupons' ? <CouponPurchases onChange={reload} /> : null}
+        {tab === 'payments' && sub === 'later' ? (
+          <PayLaterList onChange={reload} onToCheck={() => go('today')} />
+        ) : null}
         {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
         {tab === 'clients' && sub === 'clients' ? <Clients admin={admin} /> : null}
         {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
@@ -331,6 +346,7 @@ function TodayTab({
   toGlance,
   refunds,
   unread,
+  overdue,
   go,
   onChange,
 }: {
@@ -341,6 +357,8 @@ function TodayTab({
   toGlance: number;
   refunds: number;
   unread: number;
+  /** Pay later purchases past their day (admins). */
+  overdue: number;
   go: (tab: Tab, sub?: Sub) => void;
   onChange: () => void;
 }) {
@@ -388,6 +406,12 @@ function TodayTab({
             n: refunds,
             label: t('Refund requests'),
             to: () => go('clients', 'refunds'),
+          },
+          {
+            key: 'later',
+            n: overdue,
+            label: t('Pay later, past their day'),
+            to: () => go('payments', 'later'),
           },
         ]
       : []),
@@ -2172,6 +2196,10 @@ interface Settings {
   joinRadiusM: number;
   /** Decided 2026-12-18 (owner): percent off the part clients pay by transfer (0 = off). */
   transferDiscount: number;
+  /** Decided 2026-12-30: known clients may take the items now and pay by a date. */
+  payLater: boolean;
+  payLaterMax: number;
+  payLaterDays: number;
   ready: boolean;
   /** Issue 146: the store has a saved place, so HayPay can find clients inside. */
   located?: boolean;
@@ -2202,6 +2230,8 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         scanAnywhere: f.scanAnywhere,
         joinRadiusM: f.joinRadiusM,
         transferDiscount: f.transferDiscount,
+        payLater: f.payLater,
+        ...(f.payLater ? { payLaterMax: f.payLaterMax, payLaterDays: f.payLaterDays } : {}),
       }),
     );
     if (ok) {
@@ -2372,6 +2402,58 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                     </span>
                     <FieldError fields={act.fields} name="transferDiscount" />
                   </label>
+                  {/* Decided 2026-12-30: off until an admin turns it on. */}
+                  <label className="switch-row">
+                    <span>
+                      {t('Let clients pay later')}
+                      <span className="muted small co-switch-sub">
+                        {t(
+                          'A client who already paid for a purchase here can take items now and send the transfer by a date. One at a time. You see who owes in Payments → Pay later.',
+                        )}
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={f.payLater}
+                      onChange={(e) => setF({ ...f, payLater: e.target.checked })}
+                      data-testid="pay-later-on"
+                    />
+                  </label>
+                  {f.payLater ? (
+                    <div className="row wrap">
+                      <label>
+                        {t('Up to (won)')}
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1000}
+                          max={1000000}
+                          step={1}
+                          value={f.payLaterMax}
+                          onChange={(e) => setF({ ...f, payLaterMax: Number(e.target.value) })}
+                          style={{ width: 130 }}
+                          data-testid="pay-later-max"
+                        />
+                        <FieldError fields={act.fields} name="payLaterMax" />
+                      </label>
+                      <label>
+                        {t('Days to pay')}
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={14}
+                          step={1}
+                          value={f.payLaterDays}
+                          onChange={(e) => setF({ ...f, payLaterDays: Number(e.target.value) })}
+                          style={{ width: 100 }}
+                          data-testid="pay-later-days"
+                        />
+                        <FieldError fields={act.fields} name="payLaterDays" />
+                      </label>
+                    </div>
+                  ) : null}
                   {/* Decided 2026-12-16 (owner): off by default, clients scan only in the store. */}
                   <label className="switch-row">
                     <span>

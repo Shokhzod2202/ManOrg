@@ -102,6 +102,9 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       scanAnywhere: false,
       joinRadiusM: JOIN_RADIUS_DEFAULT_M,
       transferDiscountBp: 0,
+      payLaterEnabled: false,
+      payLaterMax: 30_000,
+      payLaterDays: 1,
       version: 0,
     }
   );

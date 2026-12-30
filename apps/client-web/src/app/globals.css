@@ -2750,3 +2750,16 @@ html[data-typing] .order-pill {
 .discount-minus {
   color: var(--green);
 }
+/* Decided 2026-12-30: Pay later sits under Pay, quieter than it. */
+.pay-later {
+  align-self: center;
+  min-height: 44px;
+  text-align: center;
+}
+div.pay-later {
+  min-height: 0;
+}
+.pay-later-ask {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

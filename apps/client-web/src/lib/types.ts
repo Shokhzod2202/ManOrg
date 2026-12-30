@@ -48,6 +48,13 @@ export interface StorePage {
   canScan?: boolean;
   /** Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off). */
   transferDiscount?: number;
+  /** Decided 2026-12-30: take the items now and pay by a date; null while the store has it off. */
+  payLater?: {
+    max: number;
+    payBy: string;
+    blocked: 'first' | 'owing' | null;
+    owingId: string | null;
+  } | null;
   menu: Card[];
   newProducts: Card[];
   appSales: Card[];
@@ -115,6 +122,9 @@ export interface Purchase {
   senderName?: string | null;
   /** Decided 2026-12-16 (owner): the client asked the store to check the transfer by hand. */
   manualCheckAt?: string | null;
+  /** Decided 2026-12-30: taken to pay later, and the last day to pay (Seoul). */
+  payLaterAt?: string | null;
+  payBy?: string | null;
   rejectReason: string | null;
   refundedAt: string | null;
   refundReason: string | null;

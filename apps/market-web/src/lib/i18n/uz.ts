@@ -3323,4 +3323,33 @@ export const uz: Record<string, string> = {
     '{n} tasining olish narxi yo‘q, shuning uchun pulga kirmagan.',
   'no bought price': 'olish narxi yo‘q',
   '{pct}% margin': 'marja {pct}%',
+  // Decided 2026-12-30: Pay later.
+  'Pay later': 'Keyin toʻlash',
+  'Nobody owes anything. Purchases clients take to pay later show here.':
+    'Hech kim qarzdor emas. Mijozlar keyin toʻlash sharti bilan olgan xaridlar shu yerda chiqadi.',
+  'Still owed': 'Qarz',
+  'Past their day': 'Muddati oʻtgan',
+  'Pay by {day}': '{day}gacha toʻlash',
+  'They sent a transfer. Check it': 'Oʻtkazma yubordi. Tekshirish',
+  'Did you get {amount} from {name}?': '{name}dan {amount} oldingizmi?',
+  'Did all the items come back? {name} will owe nothing.':
+    'Barcha mahsulot qaytdimi? {name}ning qarzi qolmaydi.',
+  'What happened': 'Nima boʻldi',
+  'For example: cash': 'Masalan: naqd pul',
+  'Yes, paid': 'Ha, toʻlandi',
+  'Yes, they came back': 'Ha, qaytdi',
+  'Paid another way': 'Boshqa yoʻl bilan toʻlandi',
+  'Items came back': 'Mahsulot qaytdi',
+  'Pay later, past their day': 'Keyin toʻlash, muddati oʻtgan',
+  'Let clients pay later': 'Mijozlarga keyin toʻlashga ruxsat berish',
+  'A client who already paid for a purchase here can take items now and send the transfer by a date. One at a time. You see who owes in Payments → Pay later.':
+    'Bu yerda avval xarid uchun toʻlagan mijoz mahsulotni hozir olib, pulni belgilangan kungacha yuborishi mumkin. Bir vaqtda bitta. Kim qarzdorligini Toʻlovlar → Keyin toʻlashda koʻrasiz.',
+  'Up to (won)': 'Eng koʻpi (von)',
+  'Days to pay': 'Toʻlash muddati (kun)',
+  'Pays later': 'Keyin toʻlaydi',
+  'They may leave with the items and send {amount} by {day}.':
+    'Mahsulot bilan chiqishi mumkin, {day}gacha {amount} yuboradi.',
+  'A client took {amount} of items to pay later.':
+    'Mijoz {amount}lik mahsulotni keyin toʻlash sharti bilan oldi.',
+  'A client took items to pay later': 'Mijoz keyin toʻlash sharti bilan mahsulot oldi',
 };

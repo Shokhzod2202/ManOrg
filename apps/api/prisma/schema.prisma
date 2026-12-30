@@ -3391,6 +3391,11 @@ model CheckoutSettings {
   /// Decided 2026-12-18 (owner): percent off the transfer part of a purchase, in hundredths of a
   /// percent (500 = 5%). 0 = off. Coupons are not discounted again.
   transferDiscountBp   Int      @default(0) @map("transfer_discount_bp")
+  /// Decided 2026-12-30: known clients may take the items now and transfer by a date. Off until an
+  /// admin turns it on; the most one client may owe, and how many days they have.
+  payLaterEnabled      Boolean  @default(false) @map("pay_later_enabled")
+  payLaterMax          Int      @default(30000) @map("pay_later_max")
+  payLaterDays         Int      @default(1) @map("pay_later_days")
   /// Decided 2026-12-11: which bank's deposit SMS to read. Null until the store picks one.
   bankSmsBank          String?  @map("bank_sms_bank")
   /// Off until the store turns it on. A message is stored either way and never rejects a transfer.
@@ -3632,6 +3637,10 @@ model ClientPurchase {
   smsAmountDiffers  Boolean   @default(false) @map("sms_amount_differs")
   /// The deposit amount from that SMS, so the screen can show it next to the order total.
   smsDepositAmount  Int?      @map("sms_deposit_amount")
+  /// Decided 2026-12-30: the client left with the items to pay by payBy (Seoul day).
+  payLaterAt        DateTime? @map("pay_later_at") @db.Timestamptz(3)
+  payBy             DateTime? @map("pay_by") @db.Date
+  payLaterRemindedAt DateTime? @map("pay_later_reminded_at") @db.Timestamptz(3)
   version           Int       @default(1)
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -3644,6 +3653,7 @@ model ClientPurchase {
 
   @@index([organizationId, status, createdAt])
   @@index([userId, createdAt])
+  @@index([organizationId, payBy])
   @@map("client_purchases")
 }
 

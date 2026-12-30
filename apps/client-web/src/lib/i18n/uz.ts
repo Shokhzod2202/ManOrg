@@ -542,4 +542,25 @@ export const uz: Record<string, string> = {
   'Your password': 'Parolingiz',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  // Decided 2026-12-30: Pay later.
+  'You still have a purchase to pay here.': 'Bu yerda hali toʻlanmagan xaridingiz bor.',
+  'See it': 'Koʻrish',
+  'Pay later is for up to {amount}.': 'Keyin toʻlash {amount}gacha mumkin.',
+  'In a hurry? Pay later': 'Shoshyapsizmi? Keyin toʻlang',
+  'Take the items now and send {amount} by {day}.':
+    'Mahsulotlarni hozir oling va {day}gacha {amount} yuboring.',
+  'You owe the store until then. If you bring the items back, tell the store: only they can close it.':
+    'Shu paytgacha doʻkondan qarzdorsiz. Mahsulotni qaytarsangiz, doʻkonga ayting: uni faqat doʻkon yopa oladi.',
+  'Take now, pay by {day}': 'Hozir olish, {day}gacha toʻlash',
+  'This was due on {day}. Please send {amount} now, or message the store.':
+    'Muddat {day} edi. Hozir {amount} yuboring yoki doʻkonga yozing.',
+  'You can leave with the items. Send {amount} by {day}, from anywhere.':
+    'Mahsulotlar bilan chiqishingiz mumkin. {day}gacha istalgan joydan {amount} yuboring.',
+  'Show the pass at the door': 'Eshikda ruxsatnomani koʻrsatish',
+  'Message the store': 'Doʻkonga yozish',
+  'Pay by {day}': '{day}gacha toʻlang',
+  'Pays by {day}': '{day}gacha toʻlaydi',
+  'This page updates by itself.': 'Bu sahifa oʻzi yangilanadi.',
+  'We are matching your transfer with the bank’s message. This takes up to a minute.':
+    'Oʻtkazmangizni bank xabari bilan solishtiryapmiz. Bu bir daqiqagacha davom etadi.',
 };

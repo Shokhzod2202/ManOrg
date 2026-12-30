@@ -235,6 +235,14 @@ const KO: Record<string, string> = {
     '<b>{amount}원</b> 송금이 승인되었지만 입금자 {depositor} 이름이 {sender}와 다릅니다.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     '<b>{amount}원</b> 송금이 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}, 주문자 이름 {sender}).',
+  'A client took <b>{amount} won</b> of items to pay later, by {day}.':
+    '고객이 <b>{amount}원</b>어치 상품을 가져가고 {day}까지 결제하기로 했습니다.',
+  'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
+    '알림: 가져가신 상품 값 <b>{amount}원</b>을 오늘 {store}에 보내 주세요.',
+  'The store marked your <b>{amount} won</b> as paid. Thank you.':
+    '매장이 <b>{amount}원</b>을 결제 완료로 표시했습니다. 감사합니다.',
+  'The store closed your Pay later purchase of <b>{amount} won</b>. You owe nothing for it.':
+    '매장이 <b>{amount}원</b> 나중에 결제 건을 종료했습니다. 내실 금액이 없습니다.',
   'A client asked for a refund.': '고객이 환불을 요청했습니다.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     '<b>{amount}원</b> 쿠폰이 은행 문자로 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}). 입금 → 쿠폰에서 확인하세요.',
@@ -537,6 +545,14 @@ const UZ: Record<string, string> = {
     '<b>{amount} von</b> oʻtkazma tasdiqlandi, lekin yuboruvchi {depositor} {sender} dan farq qiladi.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     '<b>{amount} von</b> o‘tkazma tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}, buyurtma nomi {sender}).',
+  'A client took <b>{amount} won</b> of items to pay later, by {day}.':
+    'Mijoz <b>{amount} von</b>lik mahsulotni {day}gacha toʻlash sharti bilan oldi.',
+  'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
+    'Eslatma: olgan mahsulotlaringiz uchun bugun {store}ga <b>{amount} von</b> yuboring.',
+  'The store marked your <b>{amount} won</b> as paid. Thank you.':
+    'Doʻkon <b>{amount} von</b>ni toʻlangan deb belgiladi. Rahmat.',
+  'The store closed your Pay later purchase of <b>{amount} won</b>. You owe nothing for it.':
+    'Doʻkon <b>{amount} von</b>lik keyin toʻlash xaridingizni yopdi. U uchun qarzingiz yoʻq.',
   'A client asked for a refund.': 'Mijoz pulni qaytarishni soʻradi.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     '<b>{amount} von</b> kupon bank SMS orqali tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}). Toʻlovlar → Kuponlar boʻlimida koʻrib chiqing.',
@@ -833,6 +849,14 @@ const RU: Record<string, string> = {
     'Перевод на <b>{amount} вон</b> одобрен, но отправитель {depositor} отличается от {sender}.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     'Перевод на <b>{amount} вон</b> одобрен, но поступило <b>{paid} вон</b> (отправитель {depositor}, имя в заказе {sender}).',
+  'A client took <b>{amount} won</b> of items to pay later, by {day}.':
+    'Клиент взял товары на <b>{amount} вон</b> с оплатой позже, до {day}.',
+  'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
+    'Напоминание: отправьте сегодня <b>{amount} вон</b> в {store} за взятые товары.',
+  'The store marked your <b>{amount} won</b> as paid. Thank you.':
+    'Магазин отметил ваши <b>{amount} вон</b> как оплаченные. Спасибо.',
+  'The store closed your Pay later purchase of <b>{amount} won</b>. You owe nothing for it.':
+    'Магазин закрыл вашу покупку «Оплатить позже» на <b>{amount} вон</b>. Вы за неё ничего не должны.',
   'A client asked for a refund.': 'Клиент попросил возврат.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     'Купон на <b>{amount} вон</b> одобрен по банковскому SMS, но поступило <b>{paid} вон</b> (отправитель {depositor}). Проверьте в разделе Платежи → Купоны.',

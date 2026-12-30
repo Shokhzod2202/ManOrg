@@ -193,6 +193,8 @@ const MATRIX = {
   'checkout.refund': { employee: false, org_admin: false, contractor_admin: 'any' },
   // Decided 2026-12-10 (owner): approving a rejected transfer moves money, so admins only.
   'checkout.transfers.reapprove': { employee: false, org_admin: false, contractor_admin: 'any' },
+  // Decided 2026-12-30: who owes for Pay later, and marking one paid or returned. Money, so admins.
+  'checkout.pay_later': { employee: false, org_admin: false, contractor_admin: 'any' },
   // Decided 2026-12-10 (owner): points are money-like, so admins change them.
   'checkout.points.adjust': { employee: false, org_admin: false, contractor_admin: 'any' },
   // Decided 2026-12-10 (owner): staff who check transfers also answer clients' messages.

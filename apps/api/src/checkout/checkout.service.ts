@@ -97,6 +97,9 @@ export class CheckoutService {
         ...(input.transferDiscount !== undefined
           ? { transferDiscountBp: Math.round(input.transferDiscount * 100) }
           : {}),
+        ...(input.payLater !== undefined ? { payLaterEnabled: input.payLater } : {}),
+        ...(input.payLaterMax !== undefined ? { payLaterMax: input.payLaterMax } : {}),
+        ...(input.payLaterDays !== undefined ? { payLaterDays: input.payLaterDays } : {}),
       };
       const row = before
         ? await tx.checkoutSettings.update({
@@ -146,7 +149,21 @@ export class CheckoutService {
         tx.refundRequest.count({ where: { organizationId: id, status: 'pending' } }),
       ]);
       const settings = await settingsFor(tx, id);
+      const owing = await tx.clientPurchase.count({
+        where: { organizationId: id, status: 'pending_payment', payLaterAt: { not: null } },
+      });
+      const overdue = await tx.clientPurchase.count({
+        where: {
+          organizationId: id,
+          status: 'pending_payment',
+          payLaterAt: { not: null },
+          sentAt: null,
+          payBy: { lt: new Date(`${localDate(TZ)}T00:00:00Z`) },
+        },
+      });
       return {
+        // Decided 2026-12-30: purchases taken to pay later, and those past their day.
+        payLater: { on: settings.payLaterEnabled, owing, overdue },
         waiting: p + c,
         notChecked: np + nc,
         refundRequests: rr,
@@ -739,7 +756,9 @@ export class CheckoutService {
           const done = await tx.clientPurchase.updateMany({
             where: { id, status: 'pending_payment' },
             data: {
-              status: 'rejected',
+              // Decided 2026-12-30: the items of a Pay later purchase are gone already, so a
+              // transfer that did not arrive leaves it owed and the client sends it again.
+              ...(p.payLaterAt ? { sentAt: null, manualCheckAt: null } : { status: 'rejected' }),
               rejectReason: input.reason!,
               reviewedById: user.userId,
               reviewedAt: now,
@@ -748,7 +767,7 @@ export class CheckoutService {
           });
           if (done.count !== 1)
             throw Errors.conflict('ALREADY_DECIDED', 'This purchase was decided.');
-          await releaseHold(tx, p, user.userId);
+          if (!p.payLaterAt) await releaseHold(tx, p, user.userId);
         }
       }
       await this.audit.record(tx, {
@@ -763,7 +782,9 @@ export class CheckoutService {
             input.decision === 'approve'
               ? 'paid'
               : input.decision === 'reject'
-                ? 'rejected'
+                ? p.payLaterAt
+                  ? 'pending_payment'
+                  : 'rejected'
                 : p.status,
           reason: input.reason ?? null,
           transferAmount: p.transferAmount,
@@ -1575,6 +1596,7 @@ export class CheckoutService {
       // Decided 2026-12-16 (owner): a waiting pass (the store checks the transfer by hand) lets
       // the client leave; the purchase stays waiting for payment until the store decides.
       const waiting = !reason && waitingCheck(p);
+      const payLater = waiting && p?.payLaterAt ? p : null;
       if (!reason && pass) {
         const used = await tx.purchasePass.updateMany({
           where: { id: pass.id, usedAt: null, cancelledAt: null },
@@ -1603,6 +1625,7 @@ export class CheckoutService {
           valid,
           reason,
           ...(waiting && valid ? { waiting: true } : {}),
+          ...(payLater && valid ? { payLater: true } : {}),
           ...(staff ? { staff } : {}),
           ...(ownPass ? { ownPass } : {}),
         },
@@ -1620,6 +1643,8 @@ export class CheckoutService {
         reason,
         /** Valid, but the transfer is still being checked by hand (the store decides later). */
         waiting: valid && waiting,
+        /** Decided 2026-12-30: valid, and the client pays by this day. */
+        payBy: valid && payLater ? (payLater.payBy?.toISOString().slice(0, 10) ?? null) : null,
         usedAt: usedPass?.usedAt ?? null,
         ownPass,
         purchase: p
@@ -1845,6 +1870,8 @@ export class CheckoutService {
       cancelledAt: p.cancelledAt,
       pass: pass ? { usedAt: pass.usedAt, usedBy: usedBy ?? null } : null,
       senderName: p.senderName,
+      payLaterAt: p.payLaterAt,
+      payBy: p.payBy?.toISOString().slice(0, 10) ?? null,
       smsReceived: p.smsReceivedAt !== null,
       nameMismatch: p.smsNameMismatch,
       amountDiffers: p.smsAmountDiffers,
@@ -1882,6 +1909,9 @@ function present(s: {
   scanAnywhere: boolean;
   joinRadiusM: number;
   transferDiscountBp: number;
+  payLaterEnabled: boolean;
+  payLaterMax: number;
+  payLaterDays: number;
   version: number;
 }) {
   return {
@@ -1899,6 +1929,10 @@ function present(s: {
     joinRadiusM: s.joinRadiusM,
     /** Percent off the transfer part of each purchase; 0 = off. */
     transferDiscount: s.transferDiscountBp / 100,
+    /** Decided 2026-12-30: known clients may take the items now and transfer by a date. */
+    payLater: s.payLaterEnabled,
+    payLaterMax: s.payLaterMax,
+    payLaterDays: s.payLaterDays,
     passMinutes: s.passMinutes,
     ready: hasBankAccount(s),
     version: s.version,
@@ -1958,6 +1992,9 @@ function presentOrder(o: {
 }
 
 /** Decided 2026-12-16 (owner): waiting for payment, with a manual transfer check asked for. */
-function waitingCheck(p: { status: string; manualCheckAt: Date | null } | null): boolean {
-  return p?.status === 'pending_payment' && p.manualCheckAt !== null;
+function waitingCheck(
+  p: { status: string; manualCheckAt: Date | null; payLaterAt: Date | null } | null,
+): boolean {
+  // Decided 2026-12-30: a purchase taken to pay later may leave too.
+  return p?.status === 'pending_payment' && (p.manualCheckAt !== null || p.payLaterAt !== null);
 }

@@ -62,6 +62,7 @@ export const TEXT: Record<string, string> = {
   'checkout.transfer': mark('A client sent a transfer to check.'),
   'checkout.name_mismatch': mark('A transfer was approved, but the depositor name differs.'),
   'checkout.refund_request': mark('A client asked for a refund.'),
+  'checkout.pay_later': mark('A client took {amount} of items to pay later.'),
   'checkout.coupon_glance': mark(
     'A coupon was approved by a bank SMS, but the depositor name differs. Glance at it.',
   ),
@@ -195,6 +196,7 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
     if (n.type === 'checkout.unregistered_scan') return '/app/checkout?tab=unregistered';
     // Decided 2026-12-24 (owner): a coupon to glance at opens Payments → Coupons.
     if (n.type === 'checkout.coupon_glance') return '/app/checkout?tab=payments&sub=coupons';
+    if (n.type === 'checkout.pay_later') return '/app/checkout?tab=payments&sub=later';
     return n.type === 'checkout.refund_request'
       ? '/app/checkout?tab=refunds'
       : '/app/checkout?tab=transfers';
