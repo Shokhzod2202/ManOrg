@@ -8,6 +8,7 @@ import { PlacedOrderCard, sentNote, usePlacedOrder } from './placed-order';
 import { ProductCard } from './product-card';
 import { useGoBack } from './top-bar';
 import { Scanner } from './scanner';
+import { CreditLine } from './store-credit';
 import { ErrorNote, Loaded } from './ui';
 import { get, post, put } from '../lib/api';
 import { seoulDate, won } from '../lib/format';
@@ -827,6 +828,9 @@ export function OrderForm({
                       })
                     : t('Over the {min} minimum.', { min: won(min) })}
                 </div>
+              ) : null}
+              {distributor && !placed.order ? (
+                <CreditLine supplierId={supplierId} total={total} />
               ) : null}
               {placed.order ? null : (
                 <>
