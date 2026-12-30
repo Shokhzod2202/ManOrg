@@ -4642,6 +4642,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/order-drafts/suggested": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What to order next, by supplier, from what is running out (2026-12-30)
+         * @description For a store's admins and managers. Each item on To order (`cover` days of sales, less what is on the shelf), less what is already coming in placed orders or on the caller's truck, from the supplier it was last ordered from; else the cheapest per piece. Whole boxes where the supplier sells by the box. Reading only: the person checks the amounts and saves them on the truck with PUT /market/order-drafts/{supplierId}. Nothing is ordered.
+         */
+        get: operations["suggestOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/order-drafts/{supplierId}": {
         parameters: {
             query?: never;
@@ -12528,6 +12548,52 @@ export interface components {
              * @description The newest delivery.
              */
             lastOn: string | null;
+        };
+        SuggestedOrders: {
+            cover: number;
+            suppliers: {
+                supplier: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    manual: boolean;
+                };
+                lines: {
+                    /**
+                     * Format: uuid
+                     * @description The supplier's product, or the item on a Manual supplier's list.
+                     */
+                    productId: string;
+                    name: string;
+                    /** Format: uuid */
+                    storeProductId: string;
+                    storeName: string;
+                    onHand: number;
+                    /** @description In pieces. */
+                    need: number;
+                    /** @description What to save on the truck: boxes when unit is box, else pieces. */
+                    quantity: number;
+                    /**
+                     * @description Only for a Manual supplier.
+                     * @enum {string|null}
+                     */
+                    unit: "box" | "piece" | null;
+                    /** @description The quantity goes up in steps of this many. */
+                    step: number;
+                    unitsPerBox: number;
+                    unitPrice: number | null;
+                    /** @enum {string} */
+                    why: "last" | "cheapest" | "only";
+                }[];
+            }[];
+            noSupplier: {
+                /** Format: uuid */
+                productId: string;
+                name: string;
+                need: number;
+            }[];
+            /** @description Items whose need is met by what is coming. */
+            onTheWay: number;
         };
         StoreCredit: {
             /** @description Whole won; null is no limit. */
@@ -22524,6 +22590,36 @@ export interface operations {
                     };
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    suggestOrders: {
+        parameters: {
+            query?: {
+                /** @description How many days of sales the orders should last (default 14). */
+                cover?: number;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestedOrders"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
