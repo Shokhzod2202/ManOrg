@@ -477,7 +477,7 @@ function OrderForm() {
       {tab === 'invoices' ? <OwnSupplierOrders supplierId={id} /> : null}
       {tab === 'finance' ? <OwnSupplierMoney supplierId={id} /> : null}
       {tab === 'chat' && keeperId ? <Chat partnerId={keeperId} partnerName={keeper!} /> : null}
-      {tab === 'documents' ? <OwnSupplierDocs supplierId={id} /> : null}
+      {tab === 'documents' ? <OwnSupplierDocs supplierId={id} name={supplierName} /> : null}
       {closed ? (
         <div className="notice row between" data-testid="supplier-closed">
           <span>
