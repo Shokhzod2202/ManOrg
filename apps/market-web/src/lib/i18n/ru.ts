@@ -113,6 +113,11 @@ export const ru: Record<string, string> = {
   'Asking to join': 'Заявка на вступление',
   Back: 'Назад',
   'Back from break': 'Вернулся с перерыва',
+  'Supplier settings': 'Настройки поставщика',
+  'No invoices in these dates.': 'За эти даты счетов нет.',
+  'No items yet. Add what you buy here, then order it.':
+    'Товаров пока нет. Добавьте то, что покупаете здесь, и сделайте заказ.',
+  'Add items': 'Добавить товары',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
