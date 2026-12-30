@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BalanceAgreement } from '../../../../../components/balance-agreement';
+import { Chat, useChatUnread } from '../../../../../components/chat';
 import { ShowMore, useParts } from '../../../../../components/show-more';
 import { type SharedList } from '../../../../../components/shared-lists';
 import { type SupplierTab, SupplierTabs } from '../../../../../components/supplier-page';
@@ -54,11 +55,12 @@ interface Detail extends SharedList {
   items: Item[];
   orders: Order[];
 }
-type Tab = 'items' | 'orders' | 'finance';
+type Tab = 'items' | 'orders' | 'finance' | 'chat';
 const TABS: SupplierTab<Tab>[] = [
   ['items', mark('Items'), 'tag'],
   ['orders', mark('Orders'), 'receipt'],
   ['finance', mark('Finance'), 'wallet'],
+  ['chat', mark('Chat'), 'chat'],
 ];
 const PART = 40;
 const STATUS = {
@@ -79,7 +81,9 @@ export default function SharedListPage() {
   const state = useLoad(() => get<Detail>(path), [path]);
   const act = useAction();
   const wanted = useSearchParams().get('tab');
-  const [tab, setTab] = useState<Tab>(wanted === 'finance' ? 'finance' : 'items');
+  const [tab, setTab] = useState<Tab>(TABS.find(([k]) => k === wanted)?.[0] ?? 'items');
+  const active = state.data?.status === 'active' ? state.data.store.id : null;
+  const chat = useChatUnread(active);
 
   const decide = async (accept: boolean) => {
     const r = await act.run(() => post(`${path}/decide`, { accept }));
@@ -136,11 +140,14 @@ export default function SharedListPage() {
             <ErrorNote error={act.error} />
             <SupplierTabs
               label={d.store.name}
-              // What is owed is agreed on once the list is accepted.
+              // Money and chat come once the list is accepted.
               tabs={d.status === 'active' ? TABS : TABS.slice(0, 2)}
               tab={tab}
-              onPick={setTab}
-              badges={{ orders: d.openOrders }}
+              onPick={(k) => {
+                setTab(k);
+                if (k === 'chat') chat.reload();
+              }}
+              badges={{ orders: d.openOrders, chat: chat.unread }}
             />
             {tab === 'items' ? (
               <Items
@@ -156,10 +163,12 @@ export default function SharedListPage() {
                   {t('The payments the store logs are its own and are not shown here.')}
                 </span>
               </>
+            ) : tab === 'chat' && d.status === 'active' ? (
+              <Chat partnerId={d.store.id} partnerName={d.store.name} />
             ) : (
               <Orders orders={d.orders} canOpen={d.status === 'active'} />
             )}
-            {d.status === 'active' ? (
+            {d.status === 'active' && tab !== 'chat' ? (
               <button
                 type="button"
                 className="ghost"
