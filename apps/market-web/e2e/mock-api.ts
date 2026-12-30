@@ -80,6 +80,8 @@ export interface MockOptions {
   orgType?: 'contractor' | 'distributor';
   /** The signed-in person's role. A manager is an employee with the manager mark. */
   role?: 'admin' | 'manager' | 'employee';
+  /** The person's language. */
+  locale?: 'en' | 'ko' | 'uz' | 'ru';
 }
 
 export async function mockStore(
@@ -89,6 +91,7 @@ export async function mockStore(
     todayTotal = 268_000,
     orgType = 'contractor',
     role = 'admin',
+    locale = 'en',
   }: MockOptions = {},
 ) {
   const org = {
@@ -120,7 +123,7 @@ export async function mockStore(
         name: 'Shokhzod Test',
         email: 'owner@example.test',
         hasPassword: true,
-        locale: 'en',
+        locale,
         memberships: [
           {
             id: 'm1',
