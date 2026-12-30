@@ -533,6 +533,7 @@ export function MyOutput({ path, bottom, inTab, meId }: PageProps & { meId: stri
             kind="ghost"
             icon="edit"
             label={t('Correct saved numbers')}
+            disabled={!fresh}
             onPress={() => {
               setBoxes(savedTotals(day, meId));
               setCleaning(day?.cleaningMinutes ?? 0);
