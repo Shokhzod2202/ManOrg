@@ -3,7 +3,6 @@ import { countPromotedOrder } from '../market/promotions.service';
 import { isSeller } from '../common/org-types';
 import { dayProblem, localNow } from '../market/order-terms';
 import { priceForTier, tierForBuyer } from '../market/tier-pricing';
-import { unitPriceAt } from '../finance/pricing';
 import { byProductOrder, productOrder, RUNS_STORE } from '../common/memberships';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
@@ -14,6 +13,7 @@ import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
+import { orderValueNow, StoreCreditService } from './store-credit.service';
 import { defaultDeliveryDate, diffLines } from './order-dates';
 import {
   type ChangeRequestInput,
@@ -34,6 +34,7 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly storage: StorageService,
+    private readonly credit: StoreCreditService,
   ) {}
 
   // ------------------------------------------------------------ contractor side
@@ -133,12 +134,30 @@ export class OrdersService {
         input.lines,
       );
       await this.assertSellUnits(tx, provider.id, input.lines);
+      // Decided 2026-12-30: past the store's credit limit the order is not taken, or waits for the
+      // seller, as the seller chose.
+      const creditOver =
+        provider.type === 'distributor' && provider.link.creditLimit !== null
+          ? await this.credit.over(
+              tx,
+              provider.id,
+              org.organizationId,
+              provider.link.creditLimit,
+              await this.orderValue(tx, provider.id, org.organizationId, input.lines),
+            )
+          : 0;
+      if (creditOver && provider.link.creditBlock)
+        throw Errors.conflict(
+          'CREDIT_LIMIT',
+          'This order goes over the credit limit this supplier gave you. Pay something first, or order less.',
+        );
       const order = await tx.order.create({
         data: {
           organizationId: provider.id,
           contractorOrgId: org.organizationId,
           deliveryDate: dateOf(input.deliveryDate),
           placedById: user.userId,
+          creditOver: creditOver || null,
           // organization_id and contractor_org_id come from the order through the composite key.
           lines: {
             create: input.lines.map((l) => ({
@@ -155,7 +174,11 @@ export class OrdersService {
         action: 'order.place',
         entity: 'order',
         entityId: order.id,
-        after: { deliveryDate: input.deliveryDate, lines: input.lines },
+        after: {
+          deliveryDate: input.deliveryDate,
+          lines: input.lines,
+          ...(creditOver ? { creditOver } : {}),
+        },
       });
       // PRM-6: lines from a promotion the store sees count as ordered from it.
       await countPromotedOrder(tx, provider.id, org.organizationId, input.lines);
@@ -163,7 +186,8 @@ export class OrdersService {
         orderId: order.id,
         deliveryDate: input.deliveryDate,
       });
-      await this.autoConfirm(tx, user, provider, org.organizationId, order.id, input.lines);
+      if (!creditOver)
+        await this.autoConfirm(tx, user, provider, org.organizationId, order.id, input.lines);
       return this.present(tx, order.id);
     });
   }
@@ -241,7 +265,8 @@ export class OrdersService {
         where: { id: order.organizationId },
         select: { orderChangesAutoAccept: true },
       });
-      if (provider.orderChangesAutoAccept) {
+      // Decided 2026-12-30: a change that takes the store past its credit limit waits for a person.
+      if (provider.orderChangesAutoAccept && !(await this.changeOverCredit(tx, order, input))) {
         const wanted = input.lines.filter((l) => l.quantity > 0);
         await this.replaceLines(tx, order, wanted, names);
         await tx.order.update({
@@ -314,8 +339,16 @@ export class OrdersService {
       const items = [];
       for (const r of rows) items.push(await this.present(tx, r.id));
       const money = !contractorSide && orgCan(org, 'finance.view');
+      if (!money) return { items, nextCursor: null };
+      const over = await this.creditOvers(
+        tx,
+        items.map((o) => o.id),
+      );
       return {
-        items: money ? await this.withValues(tx, org.organizationId, items) : items,
+        items: (await this.withValues(tx, org.organizationId, items)).map((o) => ({
+          ...o,
+          creditOver: over.get(o.id) ?? null,
+        })),
         nextCursor: null,
       };
     });
@@ -331,8 +364,21 @@ export class OrdersService {
         select: { id: true },
       });
       if (!order) throw Errors.notFound('Order');
-      return this.present(tx, id);
+      const shown = await this.present(tx, id);
+      const money = isSeller(org.organizationType) && orgCan(org, 'finance.view');
+      return money
+        ? { ...shown, creditOver: (await this.creditOvers(tx, [id])).get(id) ?? null }
+        : shown;
     });
+  }
+
+  /** Decided 2026-12-30: how far over the store's credit limit each order was when placed. */
+  private async creditOvers(tx: Tx, ids: string[]): Promise<Map<string, number | null>> {
+    const rows = await tx.order.findMany({
+      where: { id: { in: ids }, creditOver: { not: null } },
+      select: { id: true, creditOver: true },
+    });
+    return new Map(rows.map((r) => [r.id, r.creditOver]));
   }
 
   /**
@@ -731,6 +777,8 @@ export class OrdersService {
         minOrderValue: true,
         autoConfirm: true,
         autoConfirmMax: true,
+        creditLimit: true,
+        creditBlock: true,
       },
     });
     if (!link) throw Errors.notFound('Provider');
@@ -774,20 +822,36 @@ export class OrdersService {
   }
 
   /** The order's value at the store's prices now (tier price, else the anchor price). */
-  private async orderValue(
+  private orderValue(
     tx: Tx,
     providerId: string,
     buyerId: string,
     lines: { productId: string; quantity: number }[],
   ): Promise<number> {
-    const tier = await tierForBuyer(tx, providerId, buyerId);
-    const at = new Date();
-    let total = 0;
-    for (const l of lines) {
-      const anchor = await unitPriceAt(tx, l.productId, at);
-      total += ((await priceForTier(tx, tier, l.productId, anchor, at)) ?? 0) * l.quantity;
-    }
-    return total;
+    return orderValueNow(tx, providerId, buyerId, lines);
+  }
+
+  /** Whether a store's change adds to the order and takes it past its credit limit. */
+  private async changeOverCredit(
+    tx: Tx,
+    order: {
+      organizationId: string;
+      contractorOrgId: string;
+      lines: { productId: string; quantity: number }[];
+    },
+    input: ChangeRequestInput,
+  ): Promise<boolean> {
+    const { organizationId: seller, contractorOrgId: buyer } = order;
+    const link = await tx.contractorLink.findFirst({
+      where: { organizationId: seller, contractorOrgId: buyer, status: 'approved' },
+      select: { creditLimit: true },
+    });
+    if (link?.creditLimit == null) return false;
+    const wanted = input.lines.filter((l) => l.quantity > 0);
+    const more =
+      (await this.orderValue(tx, seller, buyer, wanted)) -
+      (await this.orderValue(tx, seller, buyer, order.lines));
+    return more > 0 && (await this.credit.over(tx, seller, buyer, link.creditLimit, more)) > 0;
   }
 
   /**
