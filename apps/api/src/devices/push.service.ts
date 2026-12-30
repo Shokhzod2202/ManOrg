@@ -37,6 +37,7 @@ export const PUSH_TYPES = new Set([
   // Store platform M3.
   'stock.expiring',
   'stock.expired',
+  'stock.low',
   // Decided 2026-12-11 (owner): a delivery could not go into stock by itself.
   'stock.receive_needed',
   // Decided 2026-12-29 (owner, native apps plan): what a client hears about their shopping.
