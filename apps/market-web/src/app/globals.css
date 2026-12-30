@@ -769,6 +769,36 @@ main.content {
 .near-lot input {
   width: 88px;
 }
+/* Decided 2026-12-30: one suggested item in Prepare the orders: name, amount, leave out. */
+.prepare-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.prepare-line .grow {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.prepare-line label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.prepare-line input {
+  width: 64px;
+  text-align: center;
+}
+.prepare-line .ghost {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.prepare-line.out .grow {
+  opacity: 0.5;
+}
 /* Decided 2026-12-19: each batch in a stock item's details has its own Fix date. */
 .item-lot {
   display: grid;
