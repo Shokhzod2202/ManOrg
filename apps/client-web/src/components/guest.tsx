@@ -5,12 +5,12 @@ import { useEffect, useState } from 'react';
 import { BASE_PATH } from '../lib/base';
 import { savedJoin, SIGN_IN_EVENT } from '../lib/guest';
 import { LanguagePicker, t } from '../lib/i18n';
+import { joinTarget } from '../lib/join-target';
 import { nextQuery } from '../lib/next-page';
 import { useSession } from '../lib/session';
 import { barBack, showAppBar } from '../lib/tabs';
 import { Icon } from './icons';
 import { Scanner } from './scanner';
-import { joinTarget } from './welcome';
 
 /**
  * Create an account and Sign in, coming back to `next` (the screen the guest was on). A guest who

@@ -177,3 +177,54 @@ describe('punch correction decided (spec section 9)', () => {
     });
   });
 });
+
+/** Decided 2026-12-29 (owner, native apps plan): two phone apps, each with its own messages. */
+describe('HayPay and Haydar Systems on one phone', () => {
+  const HAYPAY = 'ExponentPushToken[haypay-phone-1]';
+  const SYSTEMS = 'ExponentPushToken[systems-phone-1]';
+  const PURCHASE = '11111111-1111-4111-8111-111111111111';
+  const notice = (type: string, payload: Record<string, string | number>) =>
+    asOwner({ organizationId: w.a.id, userId: w.a.admin.userId }, (tx) =>
+      tx.notification.create({
+        data: { organizationId: w.a.id, userId: w.a.admin.userId, type, payload },
+      }),
+    );
+
+  it('refuses an unknown app', async () => {
+    await api
+      .as(w.a.admin)
+      .post('/me/devices')
+      .send({ token: HAYPAY, platform: 'ios', app: 'other' })
+      .expect(400);
+  });
+
+  it('sends a client’s messages to HayPay only and work messages to Haydar Systems only', async () => {
+    const register = (token: string, app?: string) =>
+      api
+        .as(w.a.admin)
+        .post('/me/devices')
+        .send({ token, platform: 'ios', ...(app ? { app } : {}) })
+        .expect(204);
+    await register(HAYPAY, 'haypay');
+    await register(SYSTEMS);
+    await push.sendPending();
+    pushes = [];
+    await notice('client.transfer_approved', { purchaseId: PURCHASE, amount: 5000, points: 0 });
+    await notice('order.placed', { orderId: PURCHASE, contractorName: 'Test Store' });
+    await push.sendPending();
+    const sent = pushes.flat();
+    expect(sent.map((m) => [m.to, m.data.type])).toEqual([
+      [HAYPAY, 'client.transfer_approved'],
+      [SYSTEMS, 'order.placed'],
+    ]);
+    // Ids open the right screen; the amount is only in the text the person reads.
+    expect(sent[0]!.data).toEqual({
+      type: 'client.transfer_approved',
+      notificationId: expect.any(String),
+      organizationId: w.a.id,
+      purchaseId: PURCHASE,
+    });
+    await push.sendPending();
+    expect(pushes.flat()).toHaveLength(2);
+  });
+});
