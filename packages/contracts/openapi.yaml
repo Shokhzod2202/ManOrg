@@ -767,6 +767,89 @@ paths:
         '204': { description: Signed out everywhere. }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /me/deletion:
+    get:
+      operationId: checkAccountDeletion
+      summary: What deleting my account would end
+      description: >-
+        Decided 2026-12-29 (owner, native apps plan): read before the account is deleted, so the
+        screen can say what stops it (organizations this person is the only owner of, payments
+        that are not finished) and what would be given up (coupons and points at each store).
+      tags: [account]
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: What would end.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hasPassword, ownedAlone, leaving, balances, unfinished]
+                properties:
+                  hasPassword: { type: boolean }
+                  ownedAlone:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeletionOrganization' }
+                  leaving:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeletionOrganization' }
+                  balances:
+                    type: array
+                    items:
+                      type: object
+                      required: [storeId, storeName, coupons, points]
+                      properties:
+                        storeId: { type: string, format: uuid }
+                        storeName: { type: string }
+                        coupons: { type: integer, description: Won left to spend. }
+                        points: { type: integer }
+                  unfinished: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /me/delete:
+    post:
+      operationId: deleteMyAccount
+      summary: Delete my own account
+      description: >-
+        Decided 2026-12-29 (owner, native apps plan): the App Store and Google Play require it. The
+        name, email, phone number, picture, sign-ins, phone notifications, Telegram links and AI
+        connections are erased or ended at once; it cannot be undone. Payment, purchase, order and
+        shift records stay with the organization. 409 LAST_OWNER, UNFINISHED_PAYMENTS, or
+        BALANCE_LEFT without giveUpBalance, so money is never lost silently. Refused to the AI bot.
+        Audited.
+      tags: [account]
+      x-tenant-scoped: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: Required when the account has a password.
+                giveUpBalance:
+                  type: boolean
+                  default: false
+                  description: Confirms that coupons and points left at stores are given up.
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted]
+                properties:
+                  deleted: { type: boolean, enum: [true] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
   /me/devices:
     post:
       operationId: registerDevice
@@ -20949,6 +21032,12 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    DeletionOrganization:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
     SpeakerNotice:
       type: object
       additionalProperties: false

@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { DeleteAccount } from '../../../components/delete-account';
 import { AuthButtons } from '../../../components/guest';
 import { InstallCard } from '../../../components/install';
 import { TelegramCard } from '../../../components/telegram';
@@ -166,6 +167,7 @@ function MemberSettings() {
       >
         {t('Sign out')}
       </button>
+      <DeleteAccount onDeleted={() => void signOut().then(() => router.replace('/signin'))} />
     </div>
   );
 }
