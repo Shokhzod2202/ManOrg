@@ -113,6 +113,11 @@ export const uz: Record<string, string> = {
   'Asking to join': 'Qo‘shilish so‘ralmoqda',
   Back: 'Orqaga',
   'Back from break': 'Tanaffusdan qaytish',
+  'Supplier settings': 'Yetkazib beruvchi sozlamalari',
+  'No invoices in these dates.': 'Bu sanalarda hisob-faktura yo‘q.',
+  'No items yet. Add what you buy here, then order it.':
+    'Hali mahsulot yo‘q. Bu yerdan oladiganlaringizni qo‘shing, keyin buyurtma bering.',
+  'Add items': 'Mahsulot qo‘shish',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
