@@ -11,26 +11,17 @@ import { count, shortDate, won } from '../lib/format';
 import { useHabit } from '../lib/habits';
 import { getLocale, mark, t } from '../lib/i18n';
 import { COPY_TYPES, type CopyType, pickCopy } from '../lib/pick-copy';
+import {
+  forJob,
+  hasJob,
+  nextStep,
+  ORDER_STEPS,
+  type OrderPerson,
+  personName,
+  type PickItem,
+  reached,
+} from '../lib/seller-rules';
 import { useAction, useLoad } from '../lib/use-load';
-
-interface PickItem {
-  productId: string;
-  code: string | null;
-  barcode: string | null;
-  name: string;
-  quantity: number;
-  caseQuantity: number | null;
-  boxes: number | null;
-  loose: number | null;
-}
-interface Member {
-  id: string;
-  role: string;
-  status: string;
-  displayName: string | null;
-  workRoles?: string[];
-  user: { id: string; name: string };
-}
 
 /** Ticks from picking, kept on this phone only (a convenience; nothing is saved on the server). */
 const pickedKey = (id: string) => `haydar.store.picked.${id}`;
@@ -51,14 +42,7 @@ function writePicked(id: string, ids: string[]) {
   }
 }
 
-const STEPS = [mark('Placed'), mark('Processing'), mark('Confirmed'), mark('Delivered')];
-
-/** The last step done: 0 placed, 1 processing, 2 confirmed, 3 delivered. */
-export function reached(o: Order): number {
-  if (delivered(o)) return 3;
-  if (o.confirmedAt) return 2;
-  return o.processingAt ? 1 : 0;
-}
+export { reached };
 
 /**
  * Decided 2026-12-10 (owner): everything about one store's order in one card: the lines, the pick
@@ -113,14 +97,7 @@ export function OrderDetail({
   const pieces = o.lines.reduce((n, l) => n + l.quantity, 0);
   const boxes = (pick.data?.items ?? []).reduce((n, i) => n + (i.boxes ?? 0), 0);
   // The one next step (goal gradient): start, then check and confirm, then complete.
-  const next =
-    o.status !== 'placed' || done
-      ? null
-      : !o.processingAt
-        ? 'process'
-        : !o.confirmedAt
-          ? 'confirm'
-          : 'complete';
+  const next = nextStep(o);
   const when = o.expectedTime
     ? ` · ${o.expectedTime}`
     : o.approxTime
@@ -148,7 +125,7 @@ export function OrderDetail({
         </div>
         {o.status === 'placed' ? (
           <ol className="order-steps" aria-label={t('Order progress')} data-testid="order-steps">
-            {STEPS.map((s, i) => (
+            {ORDER_STEPS.map((s, i) => (
               <li
                 key={s}
                 className={i <= step ? 'done' : i === step + 1 ? 'now' : ''}
@@ -434,7 +411,7 @@ function PickCopy({ items }: { items: PickItem[] }) {
 
 /** Expected time, driver and loader for this order. */
 function Handling({ o, onSaved }: { o: Order; onSaved: (o: Order) => void }) {
-  const members = useLoad(() => get<{ items: Member[] }>('/members?status=active'));
+  const members = useLoad(() => get<{ items: OrderPerson[] }>('/members?status=active'));
   const [time, setTime] = useState(o.expectedTime ?? '');
   const [driverId, setDriver] = useState(o.driver?.id ?? '');
   const [loaderId, setLoader] = useState(o.loader?.id ?? '');
@@ -443,23 +420,15 @@ function Handling({ o, onSaved }: { o: Order; onSaved: (o: Order) => void }) {
     time !== (o.expectedTime ?? '') ||
     driverId !== (o.driver?.id ?? '') ||
     loaderId !== (o.loader?.id ?? '');
-  const people = (job: string) =>
-    [...(members.data?.items ?? [])].sort(
-      (a, b) =>
-        Number((b.workRoles ?? []).includes(job)) - Number((a.workRoles ?? []).includes(job)) ||
-        (a.displayName || a.user.name).localeCompare(b.displayName || b.user.name),
-    );
   const pick = (job: 'driver' | 'loader', value: string, setValue: (v: string) => void) => (
     <label>
       {job === 'driver' ? t('Driver') : t('Loader')}
       <select value={value} onChange={(e) => setValue(e.target.value)} data-testid={`pick-${job}`}>
         <option value="">{t('Nobody yet')}</option>
-        {people(job).map((m) => (
+        {forJob(members.data?.items ?? [], job).map((m) => (
           <option key={m.user.id} value={m.user.id}>
-            {m.displayName || m.user.name}
-            {(m.workRoles ?? []).includes(job)
-              ? ` · ${job === 'driver' ? t('Driver') : t('Loader')}`
-              : ''}
+            {personName(m)}
+            {hasJob(m, job) ? ` · ${job === 'driver' ? t('Driver') : t('Loader')}` : ''}
           </option>
         ))}
       </select>

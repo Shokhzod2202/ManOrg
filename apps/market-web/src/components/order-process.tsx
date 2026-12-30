@@ -5,34 +5,19 @@ import { post, put } from '../lib/api';
 import { t } from '../lib/i18n';
 import { useAction } from '../lib/use-load';
 import { OnBody } from './on-body';
+import {
+  type SellerDelivery as Delivery,
+  type SellerOrder as Order,
+  sellerStage,
+} from '../lib/seller-rules';
 
-export interface Order {
-  id: string;
-  provider: { id: string; name: string };
-  contractor: { id: string; name: string };
-  deliveryDate: string;
-  status: 'placed' | 'cancelled';
-  lines: { productId: string; productName: string; quantity: number }[];
-  value?: { kind: 'estimate' | 'actual'; amount: number } | null;
-  confirmedAt?: string | null;
-  sellerNote?: string | null;
-  openChangeRequestIds?: string[];
-  approxTime?: { start: string; end: string } | null;
-  processingAt?: string | null;
-  expectedTime?: string | null;
-  driver?: { id: string; name: string } | null;
-  loader?: { id: string; name: string } | null;
-  delivery?: { id: string; status: string } | null;
-  version: number;
-}
-export interface Delivery {
-  id: string | null;
-  provider: { id: string; name: string };
-  contractor: { id: string; name: string };
-  deliveryDate: string;
-  status: string;
-  lines: { productId: string; productName: string; deliveredQuantity: number }[];
-  totalValue?: number | null;
+export { delivered } from '../lib/seller-rules';
+export type { Order, Delivery };
+
+/** Where an order is, in the person's language, and the pill's colour. */
+export function stage(o: Order): [string, string] {
+  const [label, tone] = sellerStage(o);
+  return [t(label), tone];
 }
 
 /** A − amount + stepper; the field stays typeable. A changed amount shows what was ordered. */
@@ -205,18 +190,6 @@ export function Confirm({ o, onDone }: { o: Order; onDone: () => void }) {
       </button>
     </div>
   );
-}
-
-/** Deliveries in these states are done by the distributor (F-001 rule 1). */
-const DONE = ['completed', 'confirmed', 'change_requested'];
-export const delivered = (o: Order) => !!o.delivery && DONE.includes(o.delivery.status);
-
-/** Sent, Confirmed, Delivered: where an order is (decided 2026-12-06, store plan). */
-export function stage(o: Order): [string, string] {
-  if (o.status === 'cancelled') return [t('Cancelled'), 'grey'];
-  if (delivered(o)) return [t('Delivered'), 'ok'];
-  if (o.confirmedAt) return [t('Confirmed'), ''];
-  return o.processingAt ? [t('Processing'), 'warn'] : [t('New'), 'warn'];
 }
 
 /**

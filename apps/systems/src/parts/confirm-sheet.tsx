@@ -8,6 +8,7 @@ export function ConfirmSheet({
   text,
   detail,
   ok,
+  no,
   danger,
   busy,
   error,
@@ -20,6 +21,8 @@ export function ConfirmSheet({
   text: string;
   detail?: string;
   ok?: string;
+  /** The other answer, when it is not Cancel. */
+  no?: string;
   danger?: boolean;
   busy?: boolean;
   error?: string | null;
@@ -41,7 +44,7 @@ export function ConfirmSheet({
         onPress={onConfirm}
         testID="confirm-ok"
       />
-      <Btn kind="ghost" label={t('Cancel')} disabled={busy} onPress={onCancel} />
+      <Btn kind="ghost" label={no ?? t('Cancel')} disabled={busy} onPress={onCancel} />
     </Sheet>
   );
 }

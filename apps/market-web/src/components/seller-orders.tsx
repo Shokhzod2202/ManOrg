@@ -7,18 +7,12 @@ import { get, post } from '../lib/api';
 import { seoulDate, shortDate, won } from '../lib/format';
 import { CorrectionsWaiting } from './delivery-changes';
 import { ChangeHistory, ChangesWaiting } from './order-changes';
-import { delivered, type Order, stage } from './order-process';
+import { type Order, stage } from './order-process';
 
 import { useAction, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
-
-const addDays = (iso: string, n: number) =>
-  new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-/** Monday of the week holding `iso`. */
-function monday(iso: string): string {
-  const wd = new Date(`${iso}T00:00:00Z`).getUTCDay();
-  return addDays(iso, wd === 0 ? -6 : 1 - wd);
-}
+import { historyByStore, isOpen, mondayOf, openRange } from '../lib/seller-rules';
+import { addDays } from '../lib/shift-rules';
 
 /**
  * Decided 2026-12-10 (owner): a distributor's work list. New orders (not yet processed) sit at the
@@ -28,11 +22,9 @@ function monday(iso: string): string {
 export function SellerOrders({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const today = seoulDate();
-  // Every order not yet delivered, whatever its day, so nothing new is ever off screen.
-  const open = useLoad(() =>
-    get<{ items: Order[] }>(`/orders?from=${addDays(today, -21)}&to=${addDays(today, 41)}`),
-  );
-  const [week, setWeek] = useState(monday(today));
+  const reach = openRange(today);
+  const open = useLoad(() => get<{ items: Order[] }>(`/orders?from=${reach.from}&to=${reach.to}`));
+  const [week, setWeek] = useState(mondayOf(today));
   const history = useLoad(
     () => get<{ items: Order[] }>(`/orders?from=${week}&to=${addDays(week, 6)}`),
     [week],
@@ -50,18 +42,11 @@ export function SellerOrders({ embedded = false }: { embedded?: boolean }) {
       router.push(`/app/orders/${o.id}`);
     });
 
-  const waiting = (open.data?.items ?? []).filter((o) => o.status === 'placed' && !delivered(o));
+  const waiting = (open.data?.items ?? []).filter(isOpen);
   const fresh = waiting.filter((o) => !o.processingAt);
   const working = waiting.filter((o) => o.processingAt);
-  const byStore = useMemo(() => {
-    const done = (history.data?.items ?? []).filter(
-      (o) => o.status === 'cancelled' || delivered(o),
-    );
-    const m = new Map<string, Order[]>();
-    for (const o of done) m.set(o.contractor.name, [...(m.get(o.contractor.name) ?? []), o]);
-    return [...m].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [history.data]);
-  const thisWeek = week === monday(today);
+  const byStore = useMemo(() => historyByStore(history.data?.items ?? []), [history.data]);
+  const thisWeek = week === mondayOf(today);
 
   return (
     <div className="stack">
@@ -193,7 +178,11 @@ export function SellerOrders({ embedded = false }: { embedded?: boolean }) {
           </button>
         </div>
         {!thisWeek ? (
-          <button type="button" className="ghost small-btn" onClick={() => setWeek(monday(today))}>
+          <button
+            type="button"
+            className="ghost small-btn"
+            onClick={() => setWeek(mondayOf(today))}
+          >
             {t('Back to this week')}
           </button>
         ) : null}

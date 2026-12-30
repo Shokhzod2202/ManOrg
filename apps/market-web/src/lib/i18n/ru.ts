@@ -1986,6 +1986,7 @@ export const ru: Record<string, string> = {
   'per box of {n}': 'за коробку по {n}',
   'per item': 'за штуку',
   '{n} orders': '{n} заказов',
+  'few: {n} orders': '{n} заказа',
   '{n} products in your basket': 'Товаров в корзине: {n}',
   '{n} stores asked to buy': 'Хотят покупать: {n} магазинов',
   '{n} views': 'Просмотров: {n}',
