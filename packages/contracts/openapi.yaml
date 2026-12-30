@@ -14605,6 +14605,13 @@ paths:
         today plus the window, soonest expiry first. Lots already expired are included and
         marked, with daysLeft negative. When `days` is omitted the organization's
         nearExpiryDays is used, or 7 when that is null.
+        Decided 2026-12-30: a lot that would not sell out by its last day, at the pace of the last
+        28 days and with the lots that expire first going first, carries a suggested price cut
+        (`markdown`): half price on the last day or the day before, 30% off within 3 days, 20%
+        before that. It is only a suggestion: nothing goes on sale until a person sets it with
+        PUT /market/products/{id}/sale. `price`, `sale` and `markdown` are null for people who
+        may not manage products, and `belowCost` is null for people who may not see sales or when
+        the cost is not known.
       tags:
         - market
       x-tenant-scoped: true
@@ -14646,6 +14653,9 @@ paths:
                         - expiresOn
                         - daysLeft
                         - expired
+                        - price
+                        - sale
+                        - markdown
                       properties:
                         lotId: *id001
                         product:
@@ -14664,6 +14674,53 @@ paths:
                           description: Whole days until expiry. Negative when the lot has expired.
                         expired:
                           type: boolean
+                        price:
+                          type:
+                            - integer
+                            - 'null'
+                          description: The product's regular price in won.
+                        sale:
+                          type:
+                            - object
+                            - 'null'
+                          description: The sale in force now.
+                          required:
+                            - salePrice
+                            - until
+                          properties:
+                            salePrice:
+                              type: integer
+                            until:
+                              type:
+                                - string
+                                - 'null'
+                              description: Last day of the sale (YYYY-MM-DD), or null for no end.
+                        markdown:
+                          type:
+                            - object
+                            - 'null'
+                          description: The suggested price cut, or null when none is needed.
+                          required:
+                            - leftOver
+                            - percent
+                            - salePrice
+                            - until
+                            - belowCost
+                          properties:
+                            leftOver:
+                              type: integer
+                              description: Units expected to be left on the last day.
+                            percent:
+                              type: integer
+                            salePrice:
+                              type: integer
+                            until:
+                              type: string
+                              description: Last day of the sale, the lot's expiry date.
+                            belowCost:
+                              type:
+                                - boolean
+                                - 'null'
                   nextCursor:
                     $ref: '#/components/schemas/NextCursor'
         '400':
