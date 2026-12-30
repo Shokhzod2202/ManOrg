@@ -418,6 +418,40 @@ export const TOOLS: Tool[] = [
     call: () => ({ method: 'GET', path: '/orders/due-next' }),
   }),
   tool({
+    name: 'delivery_route',
+    title: 'Deliveries in driving order',
+    description:
+      'A day’s deliveries in the order to drive them (straight lines, not roads), with expected times, drivers and distances. Leave date out for the earliest day with something left to deliver; days lists the others. unplaced: stores that have not set their place.',
+    input: z.object({ date: date.optional(), driver_id: z.uuid().optional() }),
+    write: false,
+    scope: 'orders',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'GET',
+      path: '/orders/route',
+      query: { date: a.date, driver_id: a.driver_id },
+    }),
+  }),
+  tool({
+    name: 'arrange_delivery_route',
+    title: 'Put a day’s deliveries in your own order',
+    description:
+      'Saves the order of the stops for a delivery day, first stop first (order ids from delivery_route). order "shortest" forgets it and goes back to the shortest. Changes only where the stops come in the route.',
+    input: z.object({
+      date,
+      order_ids: z.array(id('order')).min(1).max(100),
+      order: z.enum(['mine', 'shortest']).default('mine'),
+    }),
+    write: true,
+    scope: 'orders',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'PUT',
+      path: '/orders/route',
+      body: { date: a.date, orderIds: a.order_ids, order: a.order },
+    }),
+  }),
+  tool({
     name: 'list_deliveries',
     title: 'List deliveries',
     description:

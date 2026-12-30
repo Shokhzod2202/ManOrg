@@ -100,7 +100,7 @@ page is a record, not a plan of work.
 - **Sales analytics.** Status: **partly built** (sales reports; per-store and per-product trends,
   [decision](decisions/2026-12-30-distributor-trends.md)).
 - **Delivery route planning.** Problem: drivers plan routes by memory. Idea: order the day's
-  deliveries on the map. Status: **idea** (the Map tab exists).
+  deliveries on the map. Status: **built (base version)**, [decision](decisions/2026-12-30-delivery-route.md).
 
 ## Shoppers (HayPay client app)
 
