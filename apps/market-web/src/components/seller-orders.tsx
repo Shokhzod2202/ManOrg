@@ -77,9 +77,14 @@ export function SellerOrders({ embedded = false }: { embedded?: boolean }) {
         <PageHead
           title={t('Orders')}
           actions={
-            <Link href="/app/orders/automation" className="small" data-testid="oa-open">
-              {t('Order automation')}
-            </Link>
+            <>
+              <Link href="/app/route" className="small" data-testid="route-open">
+                {t('Delivery route')}
+              </Link>
+              <Link href="/app/orders/automation" className="small" data-testid="oa-open">
+                {t('Order automation')}
+              </Link>
+            </>
           }
         />
       )}
