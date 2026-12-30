@@ -2,21 +2,22 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { Icon } from '../../../../../components/icons';
 import { LogoField } from '../../../../../components/logo-field';
 import { Scanner } from '../../../../../components/scanner';
 import { SupplierForm } from '../../../../../components/own-supplier-form';
 import { ShareSupplier } from '../../../../../components/public-suppliers';
+import { SupplierHead } from '../../../../../components/supplier-page';
 import {
   CategoryChips,
   CategoryOptions,
   SupplierCategories,
 } from '../../../../../components/supplier-categories';
-import { SupplierLogo } from '../../../../../components/supplier-logo';
 import { SupplierTelegram } from '../../../../../components/supplier-telegram';
 import { ShowMore, useParts } from '../../../../../components/show-more';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../../../lib/api';
-import { shortDate, won } from '../../../../../lib/format';
+import { won } from '../../../../../lib/format';
 import { t } from '../../../../../lib/i18n';
 import {
   type CatFilter,
@@ -77,6 +78,8 @@ interface ProductHit {
  * Decided 2026-12-13 (owner): one of the store's own suppliers (no Haydar account) and the list of
  * the store's items it buys there. An item is found by scanning or typing its barcode, or by name;
  * the store adds its own photo of the supplier's product, box or piece, and a price if it knows one.
+ * Decided 2026-12-29 (owner, issue 167): these are the supplier's settings, opened by the gear on
+ * its Order page; the Suppliers list opens Order.
  */
 export default function OwnSupplier() {
   const { id } = useParams<{ id: string }>();
@@ -111,17 +114,11 @@ export default function OwnSupplier() {
 
   return (
     <div className="stack">
-      <div className="sup-head-row">
-        {d ? (
-          <SupplierLogo key={d.logoUrl} org={{ type: 'store', logoUrl: d.logoUrl }} size={52} />
-        ) : null}
-        <div className="sup-head">
-          <h1>{d?.name ?? t('Manual supplier')}</h1>
-          {d?.phone || d?.note ? (
-            <span className="muted small">{[d.phone, d.note].filter(Boolean).join(' · ')}</span>
-          ) : null}
-        </div>
-      </div>
+      <SupplierHead
+        org={{ type: 'store', logoUrl: d?.logoUrl }}
+        name={d?.name ?? t('Manual supplier')}
+        sub={[t('Supplier settings'), d?.phone, d?.note].filter(Boolean).join(' · ')}
+      />
       <ErrorNote error={act.error} />
       <Loaded state={state}>
         {(d) => (
@@ -221,7 +218,17 @@ export default function OwnSupplier() {
                 {t('Order')}
               </Link>
             ) : null}
-            <RecentOrders supplierId={d.id} />
+            <div className="list">
+              <Link
+                className="list-row"
+                href={`/app/suppliers/own/${d.id}/order?tab=invoices`}
+                data-testid="own-invoices"
+              >
+                <Icon name="receipt" size={20} />
+                <b className="grow">{t('Orders and invoices')}</b>
+                <Icon name="right" size={20} />
+              </Link>
+            </div>
             {!d.archived && !d.mergedInto ? (
               <ShareSupplier supplier={d} onChanged={() => void state.reload()} />
             ) : null}
@@ -314,55 +321,6 @@ function MoveOver({
         {t('Cancel')}
       </button>
     </div>
-  );
-}
-
-interface OrderRow {
-  id: string;
-  number: number;
-  pickupOn: string;
-  status: 'placed' | 'cancelled' | 'received';
-  lineCount: number;
-  total: number;
-  supplierUpdatedAt: string | null;
-}
-
-/** The last few orders to this supplier, each opening its invoice. */
-function RecentOrders({ supplierId }: { supplierId: string }) {
-  const orders = useLoad(
-    () => get<{ items: OrderRow[] }>(`/market/custom-suppliers/${supplierId}/orders`),
-    [supplierId],
-  );
-  const rows = orders.data?.items.slice(0, 5) ?? [];
-  if (!rows.length) return null;
-  return (
-    <>
-      <h2>{t('Orders')}</h2>
-      <div className="stack" style={{ gap: 6 }}>
-        {rows.map((o) => (
-          <Link
-            key={o.id}
-            className="card row between"
-            href={`/app/suppliers/own/${supplierId}/orders/${o.id}`}
-          >
-            <span>
-              {t('Order #{n}', { n: o.number })} ·{' '}
-              {t('Pickup {date}', { date: shortDate(o.pickupOn) })}
-            </span>
-            <span className="row" style={{ gap: 6 }}>
-              {o.total ? <b>{won(o.total)}</b> : null}
-              {o.status === 'cancelled' ? (
-                <span className="pill bad">{t('Cancelled')}</span>
-              ) : o.status === 'received' ? (
-                <span className="pill grey">{t('Taken into stock')}</span>
-              ) : o.supplierUpdatedAt ? (
-                <span className="pill">{t('Checked by supplier')}</span>
-              ) : null}
-            </span>
-          </Link>
-        ))}
-      </div>
-    </>
   );
 }
 
