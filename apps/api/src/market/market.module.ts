@@ -45,6 +45,8 @@ import { ProductOffersController } from './product-offers.controller';
 import { ProductOffersService } from './product-offers.service';
 import { PartnersController } from './partners.controller';
 import { PartnersService } from './partners.service';
+import { ShelvesController } from './shelves.controller';
+import { ShelvesService } from './shelves.service';
 import { SalesController } from './sales.controller';
 import { StockStatusService } from './stock-status.service';
 import { SalesService } from './sales.service';
@@ -80,6 +82,7 @@ import { GeocodeService } from '../organizations/geocode';
     OrderDraftsController,
     ProductOffersController,
     SalesController,
+    ShelvesController,
   ],
   providers: [
     CatalogService,
@@ -107,6 +110,7 @@ import { GeocodeService } from '../organizations/geocode';
     ProductOffersService,
     SalesService,
     SlowSellersService,
+    ShelvesService,
     StockStatusService,
   ],
   exports: [InventoryService, PromotionsService],
