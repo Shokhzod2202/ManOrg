@@ -104,3 +104,39 @@ export const manualSupplierCategoriesPrompt = (
 These categories are only for this supplier. Do not change my store's own product categories.
 
 If you are not connected to HAYDAR, give me a table with the columns category and item name instead.`;
+
+/**
+ * Decided 2026-12-29 (owner, issue 167): Tax invoices. The owner logs every payment and files the
+ * Hometax invoices at the end of the tax period; an assistant can do both from the exports.
+ */
+export const taxInvoicesPrompt = (
+  from: string,
+  to: string,
+) => `Attached are my Hometax tax invoices (the purchase list as a spreadsheet, or the invoices as PDF or photos), my bank statement, or both. Bring them into HAYDAR for ${from} to ${to} and show me what is missing.
+
+1. Call whoami, then tax_invoices with from ${from} and to ${to}. You get every supplier with its supplier_kind and supplier_id, what I paid it and the invoices filed already.
+2. Tax invoices: match each one to a supplier by its business name. manual_supplier_details shows a Manual supplier's business number (사업자등록번호), which is the safest match. Never guess; list the ones you cannot match and leave them out.
+3. Bank statement: these are payments to my Manual suppliers only (supplier_kind "manual"). Call manual_supplier_payments for the supplier and those days first, and leave out every payment that is there already. When it says startedOn is null, I have to set the starting balance on that supplier's Finance tab first; tell me and leave its payments out. Payments to connected suppliers (supplier_kind "connected") are not logged with these tools; list them for me.
+4. Show me two tables, invoices to file (supplier, date, supply amount, VAT, approval number) and payments to log (supplier, date, amount, method), and wait for my OK.
+5. Call add_tax_invoice once per invoice with supplier_kind, supplier_id, issued_on, supply_amount (공급가액), vat (세액, 0 for a VAT-free 계산서) and approval_number (승인번호, 24 letters and digits). One filed before is refused as ALREADY_FILED; that is fine, go on.
+6. Call log_manual_supplier_payment once per payment with supplier_id, amount, paid_on, method (transfer, cash, card or other) and payment_key: your own key for that payment, such as bank-2026-12-03-458000-1. When you send a payment again, use the same key, so it is never logged twice.
+7. Call tax_invoices again and tell me, per supplier, what I paid, what was invoiced and the difference, and whom to ask for an invoice.
+
+The connector cannot upload files; I attach the PDFs in the app under Tax invoices. An invoice without an approval number I add in the app too.
+
+If you are not connected to HAYDAR, give me the two tables of step 4 instead.`;
+
+/** Decided 2026-12-29 (owner, issue 167): a Manual supplier's Documents tab. */
+export const supplierDetailsPrompt = (
+  supplier: string,
+) => `Attached is the business registration (사업자등록증), a business card or an invoice of my Manual supplier "${supplier}". Fill in its business details in HAYDAR.
+
+1. Call whoami, then list_manual_suppliers to find the supplier's id, then manual_supplier_details with it. You get what is saved now, and its version.
+2. Read from the attachment: business number (사업자등록번호), representative (대표자), address, phone, and the email for tax invoices. Leave out what it does not show; never guess.
+3. Show me the old and the new value of each, and wait for my OK.
+4. Call set_manual_supplier_details with supplier_id, version and only the fields that change: business_number, representative, address, phone, invoice_email.
+5. Tell me which documents are kept for this supplier and which end soon or are over (validUntil).
+
+The connector cannot upload files; I add the document itself in the app under Documents.
+
+If you are not connected to HAYDAR, give me the details as a list instead.`;
