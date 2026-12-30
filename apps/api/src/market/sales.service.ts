@@ -514,10 +514,25 @@ function detail(rows: SoldRow[]) {
   };
 }
 
+/**
+ * Decided 2026-12-30: the margin, as a percent of what the sales brought in (VAT included), like
+ * the profit line on Today. Null when no sale of it has both a price and a bought price.
+ */
+export function marginOf(profit: number, costedTotal: number): number | null {
+  return costedTotal > 0 ? Math.round((profit / costedTotal) * 1000) / 10 : null;
+}
+
 function byProduct(rows: SoldRow[]) {
   const map = new Map<
     string,
-    { productId: string; name: string; units: number; total: number; profit: number }
+    {
+      productId: string;
+      name: string;
+      units: number;
+      total: number;
+      profit: number;
+      costedTotal: number;
+    }
   >();
   for (const s of rows) {
     const p = map.get(s.productId) ?? {
@@ -526,15 +541,17 @@ function byProduct(rows: SoldRow[]) {
       units: 0,
       total: 0,
       profit: 0,
+      costedTotal: 0,
     };
     p.units += s.units;
     p.total += s.value ?? 0;
     p.profit += s.profit ?? 0;
+    if (s.profit !== null) p.costedTotal += s.value!;
     map.set(s.productId, p);
   }
-  return [...map.values()].sort(
-    (a, b) => b.total - a.total || b.units - a.units || a.name.localeCompare(b.name),
-  );
+  return [...map.values()]
+    .map((p) => ({ ...p, margin: marginOf(p.profit, p.costedTotal) }))
+    .sort((a, b) => b.total - a.total || b.units - a.units || a.name.localeCompare(b.name));
 }
 
 /** Lines of one old stock-out (no reference) are at most this far apart. */

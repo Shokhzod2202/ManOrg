@@ -6744,6 +6744,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/sales/slow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What stands on the shelf and hardly sells, with the money in it (2026-12-30)
+         * @description For store admins. An item is slow when what is on the shelf lasts longer than 90 days at the pace of the last 90 days, or when nothing was sold. Items first stocked less than 30 days ago, and items the store stopped selling, are left out. Most money first.
+         */
+        get: operations["marketSlowSellers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/sales/entries": {
         parameters: {
             query?: never;
@@ -13620,7 +13640,7 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
                     value: string;
                 };
             };
@@ -27415,13 +27435,62 @@ export interface operations {
                             total: number;
                             units: number;
                             profit: number;
-                            /** @description By product */
+                            /** @description By product, percent of the money. */
                             share?: number;
+                            /** @description By product, the part of total whose bought price is known. */
+                            costedTotal?: number;
+                            /** @description By product, profit as a percent of costedTotal (VAT is taken off the profit). Null when no bought price is known (2026-12-30). */
+                            margin?: number | null;
                         }[];
                     };
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketSlowSellers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        days: number;
+                        newDays: number;
+                        /** @description What the store paid for all of it, in won. */
+                        value: number;
+                        /** @description Items with no known bought price. */
+                        uncosted: number;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            onHand: number;
+                            /** @description In the last 90 days. */
+                            sold: number;
+                            /** Format: date */
+                            lastSoldOn: string | null;
+                            daysLeft: number | null;
+                            value: number | null;
+                        }[];
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
