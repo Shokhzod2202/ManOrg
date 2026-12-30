@@ -3318,4 +3318,72 @@ export const ru: Record<string, string> = {
     'У {n} нет закупочной цены, поэтому в сумму они не входят.',
   'no bought price': 'нет закупочной цены',
   '{pct}% margin': 'маржа {pct}%',
+  // Decided 2026-12-30: a sales file from a kiosk or POS.
+  'Bring in a sales file': 'Загрузить файл продаж',
+  'From a kiosk or POS that cannot connect': 'Из киоска или кассы без подключения',
+  'For a kiosk or POS that cannot connect. You see every day before it is recorded.':
+    'Для киоска или кассы без подключения. Вы видите каждый день до записи.',
+  'In your POS back office, export sales by product with the date, the barcode or name, the units sold and the money.':
+    'В кабинете кассы выгрузите продажи по товарам: дата, штрихкод или название, количество и сумма.',
+  'Choose the sales file': 'Выбрать файл продаж',
+  'Or paste the cells from a spreadsheet, with the headings':
+    'Или вставьте ячейки из таблицы вместе с заголовками',
+  'Read these cells': 'Прочитать эти ячейки',
+  'Pasted cells': 'Вставленные ячейки',
+  'The file stays on this device. Only the sales you record are saved.':
+    'Файл остаётся на этом устройстве. Сохраняются только записанные продажи.',
+  'This is an old Excel file (.xls). Open it and save it as .xlsx or CSV, or copy its cells and paste them below.':
+    'Это старый файл Excel (.xls). Откройте его и сохраните как .xlsx или CSV либо скопируйте ячейки и вставьте ниже.',
+  'This file could not be read. Try a CSV or .xlsx file, or paste the cells below.':
+    'Не удалось прочитать файл. Попробуйте CSV или .xlsx либо вставьте ячейки ниже.',
+  'There is nothing in this file.': 'В этом файле ничего нет.',
+  'Not in your products': 'Нет среди ваших товаров',
+  'More than one product has this name': 'Несколько товаров с таким названием',
+  'Returned as much as was sold': 'Возвращено столько же, сколько продано',
+  'Money received': 'Полученная сумма',
+  'Price of one': 'Цена за штуку',
+  'Units sold': 'Продано штук',
+  'Which column is which': 'Что в каком столбце',
+  'Found by their headings. Change any that is wrong.':
+    'Определено по заголовкам. Неверное можно изменить.',
+  'Not in the file': 'Нет в файле',
+  'Column {n}': 'Столбец {n}',
+  'The file has no dates. Which day are these sales from?':
+    'В файле нет дат. За какой день эти продажи?',
+  'Day of these sales': 'День этих продаж',
+  'Other file': 'Другой файл',
+  'Choose the column with the units sold, and one that names the product.':
+    'Выберите столбец с количеством и столбец, по которому виден товар.',
+  'This file has more than {n} days. Bring it in by the year.':
+    'В файле больше {n} дней. Загружайте по одному году.',
+  'No sales were found with these columns.': 'С этими столбцами продажи не найдены.',
+  '{n} rows have no date or no whole number of units, so they are left out.':
+    'Строк без даты или целого количества: {n}. Они пропущены.',
+  'Already in': 'Уже записано',
+  'Not over yet. Bring it in tomorrow.': 'День ещё не закончился. Загрузите завтра.',
+  'None of its items are in your products': 'Этих товаров нет среди ваших',
+  'Partly in: these are the items that were left out':
+    'Записано частично: здесь то, что было пропущено',
+  '{n} have no money in the file: your own price is used':
+    'Без суммы в файле: {n}. Берётся ваша цена',
+  'Add the product, or its barcode or code, and choose the same file again: only what was left out is recorded.':
+    'Добавьте товар, его штрихкод или код и выберите тот же файл снова: запишется только пропущенное.',
+  'Recording {done} of {of} days…': 'Записано дней: {done} из {of}…',
+  'The items leave your stock too. After bringing in older days, count your stock once.':
+    'Товары спишутся и с остатка. После загрузки старых дней пересчитайте остатки один раз.',
+  'There is nothing new to record in this file.': 'В этом файле нет ничего нового.',
+  Recorded: 'Записано',
+  'See the sales report': 'Открыть отчёт о продажах',
+  'Bring in another file': 'Загрузить другой файл',
+  // Decided 2026-12-30: a column of the sales file.
+  'Product name': 'Название товара',
+  // Decided 2026-12-30: a sales file, the days.
+  '{n} sold are recorded that day already. Tick it only if they are not in this file.':
+    'За этот день уже записано {n} шт. Отметьте его, только если их нет в этом файле.',
+  '{n} sold in HayPay that day are counted on their own':
+    'Проданные в HayPay за этот день ({n}) учтены отдельно',
+  'Items left out: {n}': 'Пропущено товаров: {n}',
+  'Record {days} · {amount}': 'Записать: {days} · {amount}',
+  '{days}, {units} sold, {amount}. Compare the total with your POS.':
+    '{days}, {units} шт., {amount}. Сравните итог с кассой.',
 };

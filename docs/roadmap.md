@@ -53,9 +53,13 @@ page is a record, not a plan of work.
 - **Profit reports.** Problem: owners don't know which products make money. Idea: sales, margin
   per product, slow sellers, including kiosk and POS data. Status: **partly built** (sales
   reports; margin per product and slow sellers,
-  [decision](decisions/2026-12-30-margin-and-slow-sellers.md)); kiosk data is an idea.
+  [decision](decisions/2026-12-30-margin-and-slow-sellers.md)); kiosk sales come in as a file
+  (next item).
 - **Kiosk data without an API.** Problem: shops using cloud kiosk providers can't get their own
-  sales data out. Idea: a safe way to import it. Status: **idea**.
+  sales data out. Idea: a safe way to import it. Status: **partly built** (the sales file from the
+  back office, checked day by day:
+  [`decisions/2026-12-30-pos-sales-file.md`](decisions/2026-12-30-pos-sales-file.md)); fetching it
+  without a person is an idea.
 - **Loss prevention.** Problem: theft in staffed and unmanned stores. Idea: camera checks and
   unmanned-store security: free Frigate object detection, quiet alerts to the admin, matching
   visits with POS sales and the POS screen, and a store speaker that confirms bank transfers out

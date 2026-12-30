@@ -3329,4 +3329,72 @@ export const uz: Record<string, string> = {
     '{n} tasining olish narxi yo‘q, shuning uchun pulga kirmagan.',
   'no bought price': 'olish narxi yo‘q',
   '{pct}% margin': 'marja {pct}%',
+  // Decided 2026-12-30: a sales file from a kiosk or POS.
+  'Bring in a sales file': 'Sotuv faylini kiritish',
+  'From a kiosk or POS that cannot connect': 'Ulanmaydigan kiosk yoki kassadan',
+  'For a kiosk or POS that cannot connect. You see every day before it is recorded.':
+    'Ulanmaydigan kiosk yoki kassa uchun. Yozishdan oldin har bir kunni koʻrasiz.',
+  'In your POS back office, export sales by product with the date, the barcode or name, the units sold and the money.':
+    'Kassangiz boshqaruvida mahsulotlar boʻyicha sotuvni sana, shtrix-kod yoki nom, soni va summasi bilan eksport qiling.',
+  'Choose the sales file': 'Sotuv faylini tanlash',
+  'Or paste the cells from a spreadsheet, with the headings':
+    'Yoki jadvaldagi kataklarni sarlavhalari bilan qoʻying',
+  'Read these cells': 'Bu kataklarni oʻqish',
+  'Pasted cells': 'Qoʻyilgan kataklar',
+  'The file stays on this device. Only the sales you record are saved.':
+    'Fayl shu qurilmada qoladi. Faqat siz yozgan sotuvlar saqlanadi.',
+  'This is an old Excel file (.xls). Open it and save it as .xlsx or CSV, or copy its cells and paste them below.':
+    'Bu eski Excel fayli (.xls). Uni ochib .xlsx yoki CSV qilib saqlang yoki kataklarni nusxalab pastga qoʻying.',
+  'This file could not be read. Try a CSV or .xlsx file, or paste the cells below.':
+    'Bu faylni oʻqib boʻlmadi. CSV yoki .xlsx faylni sinang yoki kataklarni pastga qoʻying.',
+  'There is nothing in this file.': 'Bu faylda hech narsa yoʻq.',
+  'Not in your products': 'Mahsulotlaringizda yoʻq',
+  'More than one product has this name': 'Bu nomda bir nechta mahsulot bor',
+  'Returned as much as was sold': 'Sotilganicha qaytarilgan',
+  'Money received': 'Tushgan pul',
+  'Price of one': 'Bittasining narxi',
+  'Units sold': 'Sotilgan soni',
+  'Which column is which': 'Qaysi ustun nima',
+  'Found by their headings. Change any that is wrong.':
+    'Sarlavhalar boʻyicha topildi. Notoʻgʻrisini oʻzgartiring.',
+  'Not in the file': 'Faylda yoʻq',
+  'Column {n}': '{n}-ustun',
+  'The file has no dates. Which day are these sales from?':
+    'Faylda sana yoʻq. Bu qaysi kungi sotuvlar?',
+  'Day of these sales': 'Bu sotuvlar kuni',
+  'Other file': 'Boshqa fayl',
+  'Choose the column with the units sold, and one that names the product.':
+    'Sotilgan soni va mahsulotni bildiradigan ustunni tanlang.',
+  'This file has more than {n} days. Bring it in by the year.':
+    'Bu faylda {n} kundan koʻp bor. Yil boʻyicha boʻlib kiriting.',
+  'No sales were found with these columns.': 'Bu ustunlar bilan sotuv topilmadi.',
+  '{n} rows have no date or no whole number of units, so they are left out.':
+    '{n} ta qatorda sana yoki butun son yoʻq, shuning uchun ular olinmadi.',
+  'Already in': 'Allaqachon kiritilgan',
+  'Not over yet. Bring it in tomorrow.': 'Hali tugamagan. Ertaga kiriting.',
+  'None of its items are in your products': 'Bu kundagi mahsulotlar sizda yoʻq',
+  'Partly in: these are the items that were left out':
+    'Qisman kiritilgan: bular oʻshanda qolib ketganlari',
+  '{n} have no money in the file: your own price is used':
+    '{n} tasining faylda summasi yoʻq: oʻz narxingiz olinadi',
+  'Add the product, or its barcode or code, and choose the same file again: only what was left out is recorded.':
+    'Mahsulotni yoki uning shtrix-kodi yoki kodini qoʻshib, shu faylni qayta tanlang: faqat qolib ketgani yoziladi.',
+  'Recording {done} of {of} days…': '{of} kundan {done} tasi yozildi…',
+  'The items leave your stock too. After bringing in older days, count your stock once.':
+    'Mahsulotlar zaxirangizdan ham ayriladi. Eski kunlarni kiritgach, zaxirani bir marta sanang.',
+  'There is nothing new to record in this file.': 'Bu faylda yangi yoziladigan narsa yoʻq.',
+  Recorded: 'Yozildi',
+  'See the sales report': 'Sotuv hisobotini koʻrish',
+  'Bring in another file': 'Boshqa fayl kiritish',
+  // Decided 2026-12-30: a column of the sales file.
+  'Product name': 'Mahsulot nomi',
+  // Decided 2026-12-30: a sales file, the days.
+  '{n} sold are recorded that day already. Tick it only if they are not in this file.':
+    'Oʻsha kuni {n} ta sotuv allaqachon yozilgan. Ular bu faylda boʻlmasagina belgilang.',
+  '{n} sold in HayPay that day are counted on their own':
+    'Oʻsha kuni HayPayda sotilgan {n} tasi alohida hisoblanadi',
+  'Items left out: {n}': 'Olinmagan mahsulotlar: {n}',
+  'Record {days} · {amount}': '{days}ni yozish · {amount}',
+  '{days}, {units} sold, {amount}. Compare the total with your POS.':
+    '{days}, {units} ta, {amount}. Jami summani kassangiz bilan solishtiring.',
 };

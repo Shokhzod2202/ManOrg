@@ -218,3 +218,4 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
 - 2026-12-30: Stock → Near expiry: a batch that may not sell in time has a suggested price and Cut the price below its Write off and Fix date, which did not move. Idea: a printed price tag for the shelf after a cut.
 - 2026-12-30: Sales reports → By product has a second row of choices (Most sales, Most profit, Lowest margin, Slow sellers). By day, hour and month are unchanged. Idea: put a slow seller on a price cut straight from its line.
 - 2026-12-29: Tax invoices and the Documents tab of a Manual supplier have a folded AI prompt card at the bottom; no button moved. Idea: a prompt that reads a supplier message and fills in the new prices, after the owner agrees.
+- 2026-12-30: Sales reports has a new line, Bring in a sales file, above the AI prompt; it opens its own page. No Tier 1/2 button moved. Idea: remind the owner on Today when the kiosk's sales have not come in for some days.

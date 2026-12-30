@@ -1414,6 +1414,32 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'check_pos_sales',
+    title: 'Check a POS sales file before recording it',
+    description:
+      'Reads only. Give the items in a kiosk or POS sales file (barcode, code or name, as the file has them) and its days. For each item, in the same order: the product it is and how many units one barcode counts, or why not (unknown, several). For each day: parts (how many imports it has under keys "pos-YYYY-MM-DD", then "-2", "-3"), the product_ids already in them, other_units recorded in another way, so perhaps the same sales (ask before adding to them), and app_units sold in the client app, which the POS never saw. Then record with record_stock_out, leaving out products a day already has, with import_key "pos-YYYY-MM-DD", or "pos-YYYY-MM-DD-N" with N = parts + 1. Leave today out until it is over. Admin only.',
+    input: z.object({
+      items: z
+        .array(
+          z.object({
+            barcode: z.string().max(64).optional(),
+            code: z.string().max(64).optional(),
+            name: z.string().max(200).optional(),
+          }),
+        )
+        .max(2000),
+      days: z.array(date).max(400),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'POST',
+      path: '/market/sales/pos-check',
+      body: { items: a.items, days: a.days },
+    }),
+  }),
+  tool({
     name: 'list_sale_entries',
     title: 'List recorded sales by entry',
     description:

@@ -33,10 +33,10 @@ If you are not connected to HAYDAR, give me a table with the columns name, produ
 /** Reports → bring POS sales in. */
 export const SALES_PROMPT = `Attached is a sales export from my POS (back office). Record these sales in HAYDAR on the days and hours they really happened.
 
-1. Call whoami, then list_products, to match each POS item to my product by barcode first, then product code, then exact name. List the items you cannot match and leave them out; never guess.
+1. Call whoami, then check_pos_sales with the items (barcode, code or name, as the export has them) and the days. It tells you which product each item is and what is in already. List the items it cannot match and leave them out; never guess. Leave today out until it is over.
 2. Call record_stock_out with kind "sale" and, for each line: the product (barcode, product_code or product_id), quantity in items, and unit_price as charged in won.
 3. Give sold_at for when the sale happened: "YYYY-MM-DD HH:MM" in Seoul time when the export has the hour, or just YYYY-MM-DD for a daily total.
-4. Give one import_key per day of sales, e.g. "pos-2026-12-01". Sending the same key again does nothing, so a repeat never counts sales twice. At most 1000 lines per call.
+4. Give one import_key per day of sales, e.g. "pos-2026-12-01". Sending the same key again does nothing, so a repeat never counts sales twice. For a day that is partly in, record only the products it does not have yet, with "pos-2026-12-01-N" where N is its parts + 1. Send at most 250 lines per call.
 5. When done, tell me the totals per day you recorded, so I can compare them with the POS.
 
 If sales went in on the wrong day before, find them with list_sale_entries and move them with move_sales_to_date (with a reason). Never record the same day twice under different keys.`;
