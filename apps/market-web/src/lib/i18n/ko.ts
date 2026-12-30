@@ -159,6 +159,186 @@ export const ko: Record<string, string> = {
   'Payment saved.': '지급을 저장했습니다.',
   'Owed for goods taken into stock': '입고한 상품 대금',
   'How you pay Manual suppliers': '수동 공급업체 지급 방법',
+  'Tax invoices': '세금계산서',
+  'Add a tax invoice': '세금계산서 추가',
+  'Tax period': '과세 기간',
+  Quarter: '분기',
+  'Half year': '반기',
+  'Set to the period you usually pick.': '자주 고르는 기간으로 맞췄습니다.',
+  'Invoiced more than you paid': '결제한 금액보다 더 발행됨',
+  'Paid, but no tax invoice yet': '결제했지만 세금계산서가 아직 없음',
+  'You paid': '결제한 금액',
+  'Tax invoices, VAT included': '세금계산서 (부가세 포함)',
+  'VAT on them': '부가세 합계',
+  'No payments or tax invoices in these dates.': '이 기간에는 결제나 세금계산서가 없습니다.',
+  '{amount} not invoiced': '{amount} 미발행',
+  '{amount} more invoiced': '{amount} 초과 발행',
+  Matches: '일치',
+  'Paid {paid}, tax invoices {invoiced}': '결제 {paid}, 세금계산서 {invoiced}',
+  'No tax invoice filed in these dates.': '이 기간에 등록된 세금계산서가 없습니다.',
+  'Issued {date}': '{date} 발행',
+  'VAT {amount}': '부가세 {amount}',
+  'VAT-free': '면세',
+  'With VAT': '과세',
+  'For your own records. Your supplier issues it on Hometax; nothing is sent from here.':
+    '내 기록용입니다. 발행은 공급업체가 홈택스에서 하며, 여기서는 아무것도 전송되지 않습니다.',
+  'Issued on': '발행일',
+  'Amount without VAT (₩)': '공급가액 (₩)',
+  'VAT (₩)': '부가세 (₩)',
+  'Total {amount}': '합계 {amount}',
+  'Hometax approval number (optional)': '홈택스 승인번호 (선택)',
+  'Tax invoice: picture or PDF (optional)': '세금계산서: 사진 또는 PDF (선택)',
+  'Remove this tax invoice of {amount}?': '이 {amount} 세금계산서를 삭제할까요?',
+  'Tax invoice period': '세금계산서 기간',
+  'Compare what you paid with the tax invoices you got.':
+    '결제한 금액과 받은 세금계산서를 비교합니다.',
+  VAT: '부가세',
+  File: '파일',
+  Year: '연도',
+  'No file': '파일 없음',
+  'Only your store sees these.': '우리 매장에서만 볼 수 있습니다.',
+  'No documents yet. Add a halal certificate or business registration.':
+    '아직 서류가 없습니다. 할랄 인증서나 사업자등록증을 추가하세요.',
+  'Take {title} off this supplier?': '이 공급업체에서 {title}을(를) 뺄까요?',
+  'The file is kept, but it no longer shows here.':
+    '파일은 보관되지만 여기에는 더 이상 표시되지 않습니다.',
+  'Save document': '서류 저장',
+  'Remind me to order': '주문 알림',
+  'Remind me to pay': '결제 알림',
+  'Ask for the tax invoice': '세금계산서 요청 알림',
+  'Only you are told. Nothing is ordered or paid by itself.':
+    '우리 매장에만 알려요. 저절로 주문하거나 결제하지 않아요.',
+  'Starts on the day you usually order. Change it if you like.':
+    '평소 주문하는 요일로 시작해요. 원하면 바꾸세요.',
+  'Not sent on a day you already ordered here.': '이미 주문한 날에는 보내지 않아요.',
+  'Only when you owe something.': '갚을 금액이 있을 때만 보내요.',
+  'Only when last month’s is not under Tax invoices yet.':
+    '지난달 것이 세금계산서에 아직 없을 때만 보내요.',
+  'Day of the month': '매월 날짜',
+  'Sent in the app and on Telegram.': '앱과 텔레그램으로 보내요.',
+  'Choose who gets them': '받을 사람 선택',
+  'Reminder: order from {supplierName} today.': '오늘 {supplierName}에 주문할 날이에요.',
+  'Reminder: you owe {supplierName} {due}.': '{supplierName}에 갚을 금액이 {due} 있어요.',
+  'No tax invoice from {supplierName} for {month} yet.':
+    '{supplierName}의 {month} 세금계산서가 아직 없어요.',
+  'Our reminder to order from a supplier': '공급업체 주문 알림',
+  'Our reminder to pay a supplier': '공급업체 결제 알림',
+  'A supplier’s tax invoice is missing': '공급업체 세금계산서가 없음',
+  'Let the supplier look after this page': '공급업체가 이 페이지를 관리하게 하기',
+  'Take the access back from {name}? The page stays as it is.':
+    '{name}의 접근 권한을 회수할까요? 페이지는 그대로 남습니다.',
+  'Now looked after by {name}. Everything you had is still here.':
+    '이제 {name}이(가) 관리합니다. 있던 내용은 모두 그대로입니다.',
+  'Waiting for {name} to accept. You keep ordering as before.':
+    '{name}의 수락을 기다리는 중입니다. 주문은 지금처럼 하면 됩니다.',
+  'Take the access back': '접근 권한 회수',
+  'You moved to {name} before. Bring this page back with everything it had, and let them look after it.':
+    '전에 {name}(으)로 옮겼습니다. 이 페이지를 모든 내용과 함께 되돌리고 그 업체가 관리하게 하세요.',
+  'Bring it back and give {name} access': '되돌리고 {name}에 접근 권한 주기',
+  'If this supplier uses Haydar, they can keep the items and prices right for you. Nothing is moved or removed.':
+    '이 공급업체가 Haydar를 쓰면 상품과 가격을 직접 맞춰 줄 수 있습니다. 옮기거나 지우는 것은 없습니다.',
+  'Give the supplier access': '공급업체에 접근 권한 주기',
+  'What {name} gets': '{name}이(가) 받는 권한',
+  'They see and change the items, their names and prices.':
+    '상품과 이름, 가격을 보고 바꿀 수 있습니다.',
+  'They see your past orders, and get new ones in their Haydar app.':
+    '지난 주문을 보고, 새 주문은 Haydar 앱으로 받습니다.',
+  'A new price counts at once. You are told the old and the new one.':
+    '새 가격은 바로 적용되고, 이전 가격과 새 가격을 알려 드립니다.',
+  'They never see your note, files, payments or tax invoices.':
+    '메모, 파일, 결제, 세금계산서는 볼 수 없습니다.',
+  'You can take the access back at any time.': '접근 권한은 언제든지 회수할 수 있습니다.',
+  'Give {name} access': '{name}에 접근 권한 주기',
+  'Pick another account': '다른 계정 고르기',
+  'Find the Haydar account of {name}': '{name}의 Haydar 계정 찾기',
+  'No account found. Ask them to list themselves in Find suppliers, or connect first.':
+    '계정을 찾지 못했습니다. 공급업체 찾기에 공개해 달라고 하거나 먼저 연결하세요.',
+  'Looked after by {name}': '{name}이(가) 관리',
+  'Lists you look after': '관리하는 목록',
+  Answer: '답하기',
+  'Stop looking after this list? The store keeps it as it is.':
+    '이 목록 관리를 그만할까요? 매장에는 그대로 남습니다.',
+  'Its list of your products': '귀사 상품의 매장 목록',
+  '{name} asks you to look after this list': '{name}이(가) 이 목록 관리를 요청합니다',
+  'You keep the names and prices of your products right.': '상품 이름과 가격을 직접 맞춰 둡니다.',
+  'New orders come to your Haydar app.': '새 주문이 Haydar 앱으로 옵니다.',
+  'The store is told when you change a price.': '가격을 바꾸면 매장에 알려 줍니다.',
+  'You can stop at any time. The store keeps the list.':
+    '언제든 그만둘 수 있고, 목록은 매장에 남습니다.',
+  'Start looking after it': '관리 시작',
+  'Stop looking after this list': '이 목록 관리 그만하기',
+  'No items on this list yet.': '이 목록에 아직 상품이 없습니다.',
+  'Not sold': '판매 안 함',
+  'Price per box': '상자당 가격',
+  'Price per piece': '개당 가격',
+  'Your name for it': '귀사에서 쓰는 이름',
+  'Sell it again': '다시 판매',
+  'I no longer sell this': '더 이상 판매하지 않음',
+  '{storeName} asks you to look after its list of your products.':
+    '{storeName}이(가) 귀사 상품 목록의 관리를 요청합니다.',
+  '{supplierName} now looks after its list in your Suppliers.':
+    '이제 {supplierName}이(가) 공급업체의 자기 목록을 관리합니다.',
+  '{supplierName} did not take over its list. You manage it as before.':
+    '{supplierName}이(가) 목록 관리를 맡지 않았습니다. 지금처럼 직접 관리합니다.',
+  '{storeName} took back its list. You no longer see it.':
+    '{storeName}이(가) 목록을 회수했습니다. 더 이상 보이지 않습니다.',
+  '{supplierName} no longer looks after its list. You manage it again.':
+    '{supplierName}이(가) 목록 관리를 그만두었습니다. 다시 직접 관리합니다.',
+  '{supplierName} changed a price: {item}, {from} → {to}.':
+    '{supplierName}이(가) 가격을 바꿨습니다: {item}, {from} → {to}.',
+  '{storeName} placed order #{number}.': '{storeName}이(가) 주문 #{number}을(를) 넣었습니다.',
+  '{storeName} changed order #{number}.': '{storeName}이(가) 주문 #{number}을(를) 바꿨습니다.',
+  '{storeName} cancelled order #{number}.': '{storeName}이(가) 주문 #{number}을(를) 취소했습니다.',
+  'A store asks you to look after its list': '매장이 목록 관리를 요청함',
+  'A supplier accepted or declined our list': '공급업체가 목록 관리를 수락하거나 거절함',
+  'A shared list ended': '공유 목록이 끝남',
+  'A supplier changed a price on our list': '공급업체가 목록의 가격을 바꿈',
+  'An order on a list you look after': '관리하는 목록의 주문',
+  'No orders yet.': '아직 주문이 없습니다.',
+  '{n} of {total} are linked to your products': '{total}개 중 {n}개가 귀사 상품과 연결됨',
+  'The same barcode links by itself. Check the rest once.':
+    '바코드가 같으면 자동으로 연결됩니다. 나머지는 한 번만 확인하세요.',
+  'Use your price: {price}': '귀사 가격 쓰기: {price}',
+  'It is not {name}': '{name}이(가) 아님',
+  'Your product: {name}': '귀사 상품: {name}',
+  'Is this your {name}?': '귀사의 {name} 맞나요?',
+  'Same item': '같은 상품',
+  'Not this': '아니요',
+  'Which of your products is this?': '귀사의 어떤 상품인가요?',
+  Link: '연결',
+  'Add as new': '새로 추가',
+  'A new one stays hidden from stores until you set its price and show it.':
+    '새 상품은 가격을 정하고 공개하기 전까지 매장에 보이지 않습니다.',
+  'Search your products': '귀사 상품 검색',
+  'What is owed, agreed by both': '양쪽이 확인한 미지급금',
+  '{amount} paid ahead': '{amount} 선지급',
+  'Waiting for {name} to confirm the amount at the end of {date}:':
+    '{date} 마감 기준 금액을 {name}이(가) 확인하기를 기다리는 중:',
+  '{name} asks you to confirm the amount owed at the end of {date}:':
+    '{name}이(가) {date} 마감 기준 미지급금 확인을 요청합니다:',
+  'Your own record comes to the same.': '직접 기록한 금액과 같습니다.',
+  'Your own record comes to {amount}. If you confirm, it starts from their amount.':
+    '직접 기록한 금액은 {amount}입니다. 확인하면 상대 금액부터 다시 시작합니다.',
+  'Yes, this is right': '네, 맞습니다',
+  'Change it': '바꾸기',
+  'Another amount': '다른 금액',
+  'Both agreed at the end of {date}:': '{date} 마감 기준 양쪽 확인:',
+  'Agree on it once, so {name} and you start from the same number.':
+    '한 번만 맞춰 두면 {name}와(과) 같은 금액에서 시작합니다.',
+  'Agree on a new amount': '새 금액 맞추기',
+  'Name the amount': '금액 적기',
+  'At the end of': '기준일 (마감)',
+  'Starts from your own record. Change it if needed.':
+    '직접 기록한 금액에서 시작합니다. 필요하면 바꾸세요.',
+  'Ask them to confirm': '확인 요청하기',
+  'The payments the store logs are its own and are not shown here.':
+    '매장이 기록한 결제는 매장만 볼 수 있어 여기에 나오지 않습니다.',
+  '{partnerName} asks you to confirm what is owed: {amount}.':
+    '{partnerName}이(가) 미지급금 확인을 요청합니다: {amount}.',
+  '{partnerName} confirmed what is owed: {amount}.':
+    '{partnerName}이(가) 미지급금을 확인했습니다: {amount}.',
+  'Someone asks to confirm what is owed': '미지급금 확인 요청',
+  'What is owed was confirmed': '미지급금이 확인됨',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
@@ -1333,13 +1513,9 @@ export const ko: Record<string, string> = {
   'Your changes go on this invoice now. {name} is not asked.':
     '변경 내용이 이 인보이스에 바로 반영됩니다. {name}에 요청하지 않습니다.',
   // Decided 2026-12-13: a store's own supplier that joined moves over to its real account.
-  'Connect with them under suppliers first.': '먼저 공급업체 메뉴에서 연결하세요.',
-  'Joined Haydar Store?': 'Haydar Store에 가입했나요?',
-  'Move over': '옮기기',
   'Now on Haydar Store as {name}.': '이제 Haydar Store에서 {name}(으)로 거래합니다.',
   'On Haydar Store': 'Haydar Store 가입',
   'Order from them': '주문하기',
-  'Their Haydar Store account': 'Haydar Store 계정 선택',
   'Undo move': '옮기기 취소',
   'Note to them (optional)': '상대방에게 메모 (선택)',
   'Nothing added yet': '아직 담은 상품 없음',

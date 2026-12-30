@@ -6,6 +6,7 @@ import { ShiftsService } from '../shifts/shifts.service';
 import { type ConnectionOptions, Queue, Worker } from 'bullmq';
 import { env } from '../config/env';
 import { InventoryService } from '../market/inventory.service';
+import { SupplierRemindersService } from '../market/supplier-reminders.service';
 import { HabitsService } from '../me/habits.service';
 import { AnnouncementsService } from '../announcements/announcements.service';
 import { IngredientOrdersService } from '../tasks/ingredient-orders.service';
@@ -42,6 +43,8 @@ const SCHEDULE = {
   'catalog-posts': 5 * 60_000,
   'payment-reminders': 5 * 60_000,
   'order-automation': 5 * 60_000,
+  /** Decided 2026-12-29 (issue 167): a store's own reminders about a supplier. */
+  'supplier-reminders': 5 * 60_000,
   /** SDD-6 (decided 2026-12-10): learned data deleted more than 30 days ago is removed. */
   'habits-purge': 24 * 60 * 60_000,
   /** Decided 2026-12-12 (owner): photos of unregistered barcodes are kept for a limited time. */
@@ -103,6 +106,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
         .get(OrderAutomationService, { strict: false })
         .runDue()
         .then((r) => r.prompts + r.standing);
+    if (name === 'supplier-reminders')
+      return this.moduleRef.get(SupplierRemindersService, { strict: false }).runDue();
     if (name === 'payment-reminders')
       return this.moduleRef.get(PaymentRequestsService, { strict: false }).runDue();
     if (name === 'catalog-posts')

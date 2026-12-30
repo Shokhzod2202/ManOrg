@@ -4,7 +4,8 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
-import { type Tx } from '../database/prisma-client';
+import { switchOrganization, type Tx } from '../database/prisma-client';
+import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
 import { catalogTokenOrg, newCatalogToken } from './catalog-links.service';
 import {
@@ -166,6 +167,7 @@ export class CustomSupplierOrdersService {
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private summary(o: OrderRow) {
@@ -218,14 +220,59 @@ export class CustomSupplierOrdersService {
   list(user: AuthUser, org: OrgContext, supplierId: string) {
     return this.db.run(dbContext(user, org), async (tx) => {
       await this.supplier(tx, org, supplierId);
-      const rows = await tx.customSupplierOrder.findMany({
-        where: { organizationId: org.organizationId, supplierId },
-        orderBy: { number: 'desc' },
-        take: 100,
-        include: { supplier: { select: { name: true } }, lines: true },
-      });
-      return { items: rows.map((o) => this.summary(o)) };
+      return { items: await this.listIn(tx, org, supplierId, 100) };
     });
+  }
+
+  /** The latest orders of one supplier; also read by the supplier that looks after the list. */
+  async listIn(tx: Tx, org: OrgContext, supplierId: string, take: number) {
+    const rows = await tx.customSupplierOrder.findMany({
+      where: { organizationId: org.organizationId, supplierId },
+      orderBy: { number: 'desc' },
+      take,
+      include: { supplier: { select: { name: true } }, lines: true },
+    });
+    return rows.map((o) => this.summary(o));
+  }
+
+  /**
+   * Decided 2026-12-29 (owner, issue 167): the supplier that looks after this list is told in its
+   * Haydar app too, beside the Telegram groups.
+   */
+  private async tellLookingAfter(
+    tx: Tx,
+    org: OrgContext,
+    supplierId: string,
+    what: 'placed' | 'changed' | 'cancelled',
+    o: FullOrder,
+  ) {
+    const access = await tx.customSupplierAccess.findFirst({
+      where: {
+        organizationId: org.organizationId,
+        customSupplierId: supplierId,
+        status: 'active',
+      },
+      select: { id: true, supplierOrgId: true },
+    });
+    if (!access) return;
+    const store = await tx.organization.findUnique({
+      where: { id: org.organizationId },
+      select: { name: true },
+    });
+    await switchOrganization(tx, access.supplierOrgId);
+    await this.notifications.notify(tx, {
+      organizationId: access.supplierOrgId,
+      userIds: await this.notifications.admins(tx, access.supplierOrgId),
+      type: 'order.shared',
+      payload: {
+        accessId: access.id,
+        storeName: store?.name ?? '',
+        number: o.number,
+        pickupOn: iso(o.pickupOn),
+        what,
+      },
+    });
+    await switchOrganization(tx, org.organizationId);
   }
 
   place(user: AuthUser, org: OrgContext, supplierId: string, input: PlaceCustomOrderInput) {
@@ -270,6 +317,7 @@ export class CustomSupplierOrdersService {
         'custom_order.placed',
         after,
       );
+      await this.tellLookingAfter(tx, org, supplierId, 'placed', after);
       return this.detail(tx, org, after);
     });
   }
@@ -338,6 +386,13 @@ export class CustomSupplierOrdersService {
         org.organizationId,
         before.supplierId,
         input.cancelled ? 'custom_order.cancelled' : 'custom_order.updated',
+        after,
+      );
+      await this.tellLookingAfter(
+        tx,
+        org,
+        before.supplierId,
+        input.cancelled ? 'cancelled' : 'changed',
         after,
       );
       return this.detail(tx, org, after);
