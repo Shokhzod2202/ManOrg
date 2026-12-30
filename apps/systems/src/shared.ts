@@ -54,3 +54,4 @@ export * from '../../market-web/src/lib/finance-rules';
 export * from '../../market-web/src/lib/delivery-rules';
 export * from '../../market-web/src/lib/take-in';
 export * from '../../market-web/src/lib/partner-docs';
+export * from '../../market-web/src/lib/shift-rules';

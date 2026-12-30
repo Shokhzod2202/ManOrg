@@ -8,10 +8,10 @@ import { useSession } from './session';
  * Settings → Smart defaults on the website lists it, turns it off and clears it.
  */
 export function useHabit<T extends string>(
-  key: 'stock.cover',
+  key: 'stock.cover' | 'shifts.span',
   fallback: T,
   allowed: readonly T[],
-): [value: T, pick: (v: T) => void] {
+): [value: T, pick: (v: T) => void, learned: boolean] {
   const { me } = useSession();
   const on = me?.preferences?.smartDefaults !== false;
   const saved = useLoad<{ items: { key: string; value: string | null }[] }>(
@@ -33,5 +33,5 @@ export function useHabit<T extends string>(
     },
     [on, key],
   );
-  return [value, pick];
+  return [value, pick, !touched.current && learned === value];
 }

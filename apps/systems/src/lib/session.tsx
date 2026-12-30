@@ -38,6 +38,7 @@ export interface Me {
     lastOrganizationId?: string | null;
     smartDefaults?: boolean;
     supplierOrder?: Record<string, string[]>;
+    showShiftPlan?: boolean;
   };
 }
 
