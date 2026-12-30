@@ -14,6 +14,8 @@ export interface Order {
   status: 'placed' | 'cancelled';
   lines: { productId: string; productName: string; quantity: number }[];
   value?: { kind: 'estimate' | 'actual'; amount: number } | null;
+  /** Decided 2026-12-30: how far over the store's credit limit it was when placed. */
+  creditOver?: number | null;
   confirmedAt?: string | null;
   sellerNote?: string | null;
   openChangeRequestIds?: string[];
