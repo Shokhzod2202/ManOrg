@@ -9,10 +9,11 @@ import { type Order, stage } from '../../../../components/order-process';
 import { Switch } from '../../../../components/settings-sections';
 import { SharedDocs } from '../../../../components/shared-docs';
 import { type Chats, ChatRow, Connect } from '../../../../components/telegram-chats';
-import { type Terms, TermsForm, type TierOption } from '../../../../components/terms';
+import { TermsForm } from '../../../../components/terms';
 import { ErrorNote, Loaded } from '../../../../components/ui';
 import { get, put } from '../../../../lib/api';
 import { seoulDate, shortDate, won } from '../../../../lib/format';
+import type { Terms, TierOption } from '../../../../lib/store-terms';
 import { type Customer, isOpen, openByStore } from '../../../../lib/stores';
 import { dayLabel } from '../../../../lib/suppliers';
 import { useSession } from '../../../../lib/session';
@@ -278,7 +279,7 @@ function StoreTerms({
         tiers={tiers}
         tierId={c.tier?.id ?? null}
         terms={c.terms}
-        submitLabel="Save"
+        submitLabel={t('Save')}
         busy={act.busy}
         onSubmit={(v) => void save(v)}
       />

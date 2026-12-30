@@ -1,4 +1,4 @@
-import type { Terms } from '../components/terms';
+import type { Terms } from './store-terms';
 import { intl, t } from './i18n';
 import { localDate } from './dates';
 

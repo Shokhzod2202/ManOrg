@@ -17,6 +17,8 @@ describe('pages the app draws', () => {
     expect(pageName('/app/order?supplier=7f3c-1&review=1')).toBe('order');
     expect(pageName('/app/truck')).toBe('truck');
     expect(pageName('/app/shifts')).toBe('shifts');
+    expect(pageName('/app/customers')).toBe('stores');
+    expect(pageName('/app/customers/7f3c-1?tab=terms')).toBe('store');
     expect(pageName('/app/orders')).toBe('sellerOrders');
     expect(pageName('/app/orders/7f3c-1')).toBe('sellerOrder');
     expect(pageName('/app/shifts?correct=2026-12-29&start=09:05')).toBe('shifts');
@@ -31,6 +33,8 @@ describe('pages the app draws', () => {
       '/app/suppliers/own/7f3c-1',
       '/app/payments/requests',
       '/app/orders/automation',
+      '/app/customers/settings',
+      '/app/customers/7f3c-1?tab=terms&on=web',
       '/app/shifts?correct=yesterday',
     ])
       expect(pageName(p), p).toBeNull();

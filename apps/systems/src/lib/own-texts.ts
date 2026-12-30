@@ -9,6 +9,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: '{n}: {q} × {name}. Aloqa yoʻq: shu telefonda turadi va oʻzi yuboriladi.',
     ru: '{n}: {q} × {name}. Нет связи: сохранено на телефоне и отправится само.',
   },
+  '0 to 14 days.': { ko: '0~14일로 입력하세요.', uz: '0 dan 14 kungacha.', ru: 'От 0 до 14 дней.' },
   'All settings': { ko: '모든 설정', uz: 'Barcha sozlamalar', ru: 'Все настройки' },
   'Allow the camera': { ko: '카메라 허용', uz: 'Kameraga ruxsat berish', ru: 'Разрешить камеру' },
   'Allow the camera to finish tasks with a photo.': {
@@ -123,6 +124,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Smena tugmalari uchun internet kerak.',
     ru: 'Для кнопок смены нужен интернет.',
   },
+  'tab: Next order': { ko: '다음 주문', uz: 'Keyingisi', ru: 'Текущий' },
   'Take again': { ko: '다시 찍기', uz: 'Qayta olish', ru: 'Переснять' },
   'Take away': { ko: '빼기', uz: 'Ayirish', ru: 'Списать' },
   'Take photo': { ko: '사진 찍기', uz: 'Suratga olish', ru: 'Сделать фото' },
