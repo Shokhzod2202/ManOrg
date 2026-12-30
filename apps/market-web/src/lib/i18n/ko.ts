@@ -3238,4 +3238,21 @@ export const ko: Record<string, string> = {
   'I give up this money and these points.': '이 금액과 포인트를 포기합니다.',
   'Keep my account': '계정 유지',
   'Delete for good': '영구 삭제',
+  // Roadmap: pre-order and pickup
+  'Take orders for pickup': '픽업 주문 받기',
+  'On: clients order what is on your Menu, in New products and in App prices, and pay when they pick it up.':
+    '켜짐: 고객이 메뉴, 신상품, 앱 가격에 있는 상품을 주문하고 찾을 때 결제합니다.',
+  'Off: clients cannot order ahead.': '꺼짐: 고객이 미리 주문할 수 없습니다.',
+  'An admin turns this on or off.': '관리자가 켜거나 끕니다.',
+  'To prepare': '준비할 주문',
+  'No orders for pickup now.': '지금은 픽업 주문이 없습니다.',
+  'To pay at pickup': '픽업 시 결제 금액',
+  'Handed over': '전달 완료',
+  'Cancelled by the client': '고객이 취소함',
+  Pickup: '픽업',
+  'Orders for pickup': '픽업 주문',
+  'A client ordered for pickup, or cancelled it': '고객이 픽업 주문을 하거나 취소함',
+  'A client ordered for pickup.': '고객이 픽업 주문을 했습니다.',
+  'A client cancelled an order for pickup.': '고객이 픽업 주문을 취소했습니다.',
+  Ready: '준비 완료',
 };

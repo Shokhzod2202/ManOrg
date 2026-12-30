@@ -97,6 +97,7 @@ const LABEL: Record<string, string> = {
   'chat.message': mark('A message from a partner'),
   'checkout.transfer': mark('A client sent a transfer'),
   'checkout.name_mismatch': mark('A transfer was approved, and the amount or the name differs'),
+  'checkout.pickup_order': mark('A client ordered for pickup, or cancelled it'),
   'checkout.refund_request': mark('A client asked for a refund'),
   'checkout.coupon_glance': mark(
     'A coupon was approved by a bank SMS, and the amount or the name differs',

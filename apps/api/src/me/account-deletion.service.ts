@@ -187,6 +187,9 @@ export class AccountDeletionService {
       unfinished += await tx.couponOrder.count({
         where: { organizationId, userId, status: 'pending_payment' },
       });
+      unfinished += await tx.pickupOrder.count({
+        where: { organizationId, userId, status: { in: ['placed', 'ready'] } },
+      });
       unfinished += await tx.refundRequest.count({
         where: { organizationId, userId, status: 'pending' },
       });

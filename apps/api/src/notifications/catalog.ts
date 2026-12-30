@@ -360,6 +360,15 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: STORE,
     staff: true,
   },
+  // Roadmap "Pre-order and pickup": an order to prepare, or one the client cancelled.
+  {
+    type: 'checkout.pickup_order',
+    group: 'checkout',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+    staff: true,
+  },
   {
     type: 'checkout.refund_request',
     group: 'checkout',
