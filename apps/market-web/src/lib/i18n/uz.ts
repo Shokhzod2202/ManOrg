@@ -3234,4 +3234,19 @@ export const uz: Record<string, string> = {
   'Hourly pay': 'Soatlik haq',
   'Finished shifts only, by server time. Breaks are left out.':
     'Faqat tugagan smenalar, server vaqti bo‘yicha. Tanaffuslar hisoblanmaydi.',
+  'Delete my account': 'Hisobimni o‘chirish',
+  'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
+    'Siz {names}ning yagona egasisiz. Avval egalikni boshqaga bering yoki tashkilotni o‘chiring.',
+  'A payment, coupon order or refund is not finished yet. Cancel it or wait for the store.':
+    'To‘lov, kupon buyurtmasi yoki qaytarish hali tugamagan. Bekor qiling yoki do‘konni kuting.',
+  'Your name, email, phone number and picture are erased now, and you are signed out everywhere. This cannot be undone.':
+    'Ism, email, telefon raqami va rasmingiz hozir o‘chiriladi, hamma qurilmadan chiqasiz. Buni ortga qaytarib bo‘lmaydi.',
+  'Payment, purchase, order and shift records stay with the store or organization.':
+    'To‘lov, xarid, buyurtma va smena yozuvlari do‘kon yoki tashkilotda qoladi.',
+  'You leave {names}.': 'Siz {names}dan chiqasiz.',
+  '{amount} won in coupons': '{amount} von kupon',
+  '{amount} points': '{amount} ball',
+  'I give up this money and these points.': 'Bu pul va ballardan voz kechaman.',
+  'Keep my account': 'Hisobimni qoldirish',
+  'Delete for good': 'Butunlay o‘chirish',
 };
