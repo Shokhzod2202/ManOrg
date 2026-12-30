@@ -478,6 +478,7 @@ export const uz: Record<string, string> = {
   'No item has barcode {unknown}.': '{unknown} shtrix-kodli mahsulot yo‘q.',
   'No keys yet.': 'Hali kalitlar yoʻq.',
   'No listed distributors match.': 'Mos distribyutor topilmadi.',
+  'No public suppliers yet.': 'Hozircha ochiq yetkazib beruvchilar yo‘q.',
   'No manuals yet.': 'Hozircha qo‘llanmalar yo‘q.',
   'No notifications yet.': 'Hozircha bildirishnomalar yo‘q.',
   'No orders for the next 7 days yet.': 'Keyingi 7 kun uchun hali buyurtma yo‘q.',
