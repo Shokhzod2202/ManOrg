@@ -48,6 +48,8 @@ export function MessageTaps() {
     void Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
     const id = typeof data?.notificationId === 'string' ? data.notificationId : null;
     const org = typeof data?.organizationId === 'string' ? data.organizationId : null;
+    // The arrival reminder is made on the phone and has no notice on the server.
+    if (typeof data?.open === 'string') return open(data.open, org);
     void (async () => {
       try {
         const r = await api.get<{ items: Notice[] }>('/notifications', { org: null });

@@ -40,7 +40,7 @@ export const PRIVACY: Record<Locale, PrivacyText> = {
         title: 'Camera, location and messages',
         points: [
           'The camera reads barcodes and takes task photos. A photo is sent only when you take it for a task, or take or choose it for a product, a message or a payment.',
-          'If your workplace checks where shifts start, your location is read once when you start, resume or end one, and compared with the workplace. Only whether you were there is kept, not the place itself. The map reads it when you tap Near me. It is never read in the background.',
+          'If your workplace checks where shifts start, your location is read once when you start, resume or end one, and compared with the workplace. Only whether you were there is kept, not the place itself. The map reads it when you tap Near me. If you turn on the arrival reminder in the app, your phone itself watches for your workplace, also while the app is closed, and tells the app only that you came. That is never sent as a place or kept.',
           'If you allow messages, an address for this phone is kept, so you hear about orders, payments, tasks and chats. It is removed when you sign out.',
         ],
       },
@@ -97,7 +97,7 @@ export const PRIVACY: Record<Locale, PrivacyText> = {
         title: '카메라, 위치, 알림',
         points: [
           '카메라는 바코드를 읽고 업무 사진을 찍습니다. 사진은 업무를 위해 직접 찍었거나, 상품, 메시지, 결제를 위해 직접 찍거나 고른 것만 전송됩니다.',
-          '근무 시작 위치를 확인하는 직장이라면 근무를 시작, 재개, 종료할 때 위치를 한 번 확인해 직장 위치와 비교합니다. 그곳에 있었는지만 저장하고 위치 자체는 저장하지 않습니다. 지도에서는 내 주변을 누를 때 확인합니다. 백그라운드에서는 확인하지 않습니다.',
+          '근무 시작 위치를 확인하는 직장이라면 근무를 시작, 재개, 종료할 때 위치를 한 번 확인해 직장 위치와 비교합니다. 그곳에 있었는지만 저장하고 위치 자체는 저장하지 않습니다. 지도에서는 내 주변을 누를 때 확인합니다. 앱에서 도착 알림을 켜면 앱이 닫혀 있어도 휴대폰이 직접 직장 도착을 감지하고 앱에는 도착했다는 것만 알려 줍니다. 위치로 전송하거나 저장하지 않습니다.',
           '알림을 허용하면 주문, 결제, 업무, 채팅을 알려 드리기 위해 이 휴대폰의 알림 주소를 보관합니다. 로그아웃하면 삭제됩니다.',
         ],
       },
@@ -154,7 +154,7 @@ export const PRIVACY: Record<Locale, PrivacyText> = {
         title: 'Kamera, joylashuv va xabarlar',
         points: [
           'Kamera shtrix-kodni oʻqiydi va vazifa rasmini oladi. Rasm faqat uni vazifa uchun olganingizda yoki mahsulot, xabar yoki toʻlov uchun olgan yoki tanlaganingizda yuboriladi.',
-          'Ish joyingiz smena qayerda boshlanishini tekshirsa, smenani boshlaganda, davom ettirganda yoki tugatganda joylashuvingiz bir marta aniqlanib, ish joyi bilan solishtiriladi. Faqat oʻsha yerda boʻlganingiz saqlanadi, joyning oʻzi saqlanmaydi. Xaritada u “Yaqinimda” bosilganda aniqlanadi. Fonda hech qachon aniqlanmaydi.',
+          'Ish joyingiz smena qayerda boshlanishini tekshirsa, smenani boshlaganda, davom ettirganda yoki tugatganda joylashuvingiz bir marta aniqlanib, ish joyi bilan solishtiriladi. Faqat oʻsha yerda boʻlganingiz saqlanadi, joyning oʻzi saqlanmaydi. Xaritada u “Yaqinimda” bosilganda aniqlanadi. Ilovada kelganda eslatishni yoqsangiz, ilova yopiq boʻlsa ham ish joyini telefonning oʻzi kuzatadi va ilovaga faqat kelganingizni aytadi. Joy yuborilmaydi va saqlanmaydi.',
           'Xabarlarga ruxsat bersangiz, buyurtma, toʻlov, vazifa va suhbatlar haqida bildirish uchun telefoningizning xabar manzili saqlanadi. Hisobdan chiqsangiz, oʻchiriladi.',
         ],
       },
@@ -211,7 +211,7 @@ export const PRIVACY: Record<Locale, PrivacyText> = {
         title: 'Камера, место и сообщения',
         points: [
           'Камера читает штрих-коды и снимает фото к задачам. Фото отправляется, только когда вы сами сняли его для задачи либо сняли или выбрали для товара, сообщения или оплаты.',
-          'Если на вашей работе проверяют, где начинается смена, место определяется один раз, когда вы начинаете, продолжаете или заканчиваете её, и сравнивается с местом работы. Сохраняется только то, были ли вы там, а не само место. На карте оно определяется, когда вы нажимаете «Рядом со мной». В фоне оно не определяется никогда.',
+          'Если на вашей работе проверяют, где начинается смена, место определяется один раз, когда вы начинаете, продолжаете или заканчиваете её, и сравнивается с местом работы. Сохраняется только то, были ли вы там, а не само место. На карте оно определяется, когда вы нажимаете «Рядом со мной». Если вы включили в приложении напоминание о приходе, телефон сам следит за местом работы, даже когда приложение закрыто, и сообщает приложению только, что вы пришли. Само место не отправляется и не сохраняется.',
           'Если вы разрешили уведомления, хранится адрес этого телефона для сообщений о заказах, оплатах, задачах и чатах. При выходе из аккаунта он удаляется.',
         ],
       },

@@ -3,6 +3,11 @@
  * wording is changed in one place.
  */
 export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
+  '“You came to work. Start shift”, before a planned shift.': {
+    ko: '예정된 근무 전에 “출근하셨습니다. 근무를 시작하세요” 알림을 받습니다.',
+    uz: 'Rejadagi smenadan oldin: “Ishga keldingiz. Smenani boshlang”.',
+    ru: 'Перед плановой сменой: «Вы пришли на работу. Начните смену».',
+  },
   '{n} order': { ko: '주문 {n}건', uz: '{n} ta buyurtma', ru: '{n} заказ' },
   '{n} pack': { ko: '{n}포장', uz: '{n} qadoq', ru: '{n} упаковка' },
   '{n}: {q} × {name}. No signal: it waits on this phone and is sent by itself.': {
@@ -77,6 +82,12 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Ish xabarlarini shu telefonga olasizmi?',
     ru: 'Получать рабочие сообщения на этот телефон?',
   },
+  'HAYDAR SYSTEMS uses location in the background to notice that you came to {name}, even when the app is closed.':
+    {
+      ko: 'HAYDAR SYSTEMS는 앱이 닫혀 있어도 {name}에 도착한 것을 알 수 있도록 백그라운드에서 위치를 사용합니다.',
+      uz: 'HAYDAR SYSTEMS ilova yopiq boʻlsa ham {name} joyiga kelganingizni bilish uchun joylashuvdan fonda foydalanadi.',
+      ru: 'HAYDAR SYSTEMS использует место в фоне, чтобы заметить, что вы пришли в {name}, даже когда приложение закрыто.',
+    },
   'If an account uses this email, a link to choose a new password is on its way. It works for 30 minutes.':
     {
       ko: '이 이메일을 쓰는 계정이 있으면 새 비밀번호를 정하는 링크를 보냈습니다. 링크는 30분 동안 유효합니다.',
@@ -90,6 +101,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
   },
   Join: { ko: '참여', uz: 'Qoʻshilish', ru: 'Вступить' },
   'Keep the order': { ko: '주문 유지', uz: 'Buyurtmani qoldirish', ru: 'Оставить заказ' },
+  'Location is not allowed all the time. Allow it in the phone settings.': {
+    ko: '위치가 항상 허용되어 있지 않습니다. 휴대폰 설정에서 허용하세요.',
+    uz: 'Joylashuvga doimiy ruxsat yoʻq. Telefon sozlamalarida ruxsat bering.',
+    ru: 'Место не разрешено постоянно. Разрешите его в настройках телефона.',
+  },
   'Look at it first': { ko: '먼저 확인하기', uz: 'Avval koʻrib chiqish', ru: 'Сначала посмотреть' },
   'Made alone as well?': {
     ko: '혼자서도 만들었나요?',
@@ -199,6 +215,12 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
   'Waiting to send': { ko: '전송 대기 중', uz: 'Yuborishni kutmoqda', ru: 'Ждёт отправки' },
   Work: { ko: '업무', uz: 'Ish', ru: 'Работа' },
   'Yes, tell me': { ko: '네, 알려 주세요', uz: 'Ha, xabar bering', ru: 'Да, сообщить' },
+  'Your location is never sent or kept, and your shift never starts by itself. The phone asks you next: choose “Always” or “Allow all the time”.':
+    {
+      ko: '위치는 전송하거나 저장하지 않으며, 근무가 저절로 시작되지 않습니다. 다음에 휴대폰이 물으면 “항상” 또는 “항상 허용”을 선택하세요.',
+      uz: 'Joylashuvingiz yuborilmaydi va saqlanmaydi, smena oʻzi boshlanmaydi. Keyin telefon soʻraydi: “Doimo” yoki “Har doim ruxsat berish”ni tanlang.',
+      ru: 'Место не отправляется и не сохраняется, смена не начинается сама. Дальше спросит телефон: выберите «Всегда» или «Разрешить в любом режиме».',
+    },
   'Your photo waits on this phone and is sent when the signal is back.': {
     ko: '사진이 휴대폰에 보관되어 있으며 신호가 돌아오면 전송됩니다.',
     uz: 'Suratingiz telefonda turibdi, aloqa tiklangach yuboriladi.',

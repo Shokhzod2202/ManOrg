@@ -35,6 +35,23 @@ uses `https://haydar.store`.
 The two old wrappers, `apps/mobile` and `apps/market-mobile`, were never released. Leave them until this
 app is with everyone, then ask the owner before removing them.
 
+## The arrival reminder
+
+"You came to work. Start shift" needs background location, and both stores check that closely. It is
+left out of the production build until the first version is accepted, so it cannot hold the release up.
+The preview build has it.
+
+To add it: set `ARRIVAL_REMINDER` to `1` in the production profile's `env` in `eas.json`, then
+
+- Google Play: App content → Location permissions. Purpose: "Reminds a member of staff to start their
+  shift when they arrive at their workplace." Google asks for a short video: Settings → Remind me when I
+  arrive → our explanation → the phone's question → the message on arrival.
+- App Store: write the same sentence in the review notes, with the demo organization that has it on.
+- Change the "Location in the background" row below to "Only with the arrival reminder on; the phone
+  tells the app that the person came in, nothing is sent or stored".
+
+A workplace turns it on in the producer website's Settings, where its place is set.
+
 ## On a real phone
 
 Everyone
@@ -66,6 +83,8 @@ Producer
 
 - Start, pause, resume and end a shift at the workplace, and try to start away from it.
 - A task that needs a photo: only the camera opens. Finish one in airplane mode; it is sent later.
+- Preview build: turn on Remind me when I arrive, close the app, and come to work before a planned
+  shift. The message arrives; the shift starts only when Start shift is tapped.
 - Log output, and look at today's orders before and after midnight: the list does not change.
 
 ## Privacy answers for both stores
@@ -79,7 +98,7 @@ The public page is `https://haydar.store/privacy`. Deleting an account without t
 | Advertising or analytics tools        | None                                                                                                      |
 | Name, email, phone number (optional)  | Collected, linked to the account, to run the app                                                          |
 | Precise location                      | Used while the app is open, to check a shift's start and on the map; not stored ("processed ephemerally") |
-| Location in the background            | Never; Android's permission for it is blocked in `app.json`                                               |
+| Location in the background            | No, while the arrival reminder is left out (above); Android's permission is blocked in `app.json`         |
 | Orders, payments, shifts, messages    | Collected, linked, to run the app; they belong to the organization                                        |
 | Photos                                | Those the person takes for tasks, products and messages, or picks as a payment proof                      |
 | Card or bank card data                | None                                                                                                      |
