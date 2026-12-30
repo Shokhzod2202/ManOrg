@@ -3332,6 +3332,40 @@ export const ko: Record<string, string> = {
   'These stores have not set their address in the app yet. Ask them to.':
     '아직 앱에 주소를 저장하지 않은 매장입니다. 저장을 부탁하세요.',
   'New, not arranged yet': '새 주문, 순서 미정',
+  // Shelf locations (2026-12-30)
+  Shelves: '진열 위치',
+  Shelf: '선반',
+  'Which shelf each product is on.': '상품이 어느 선반에 있는지 보여 줍니다.',
+  'Stick labels like A1 and A2 on your shelves, scan a label, then scan the products on it. A whole shelf takes a minute or two, and everyone can look up where a product is.':
+    '선반에 A1, A2 같은 라벨을 붙이고, 라벨을 스캔한 다음 그 선반의 상품을 스캔하세요. 선반 하나에 1~2분이면 되고, 누구나 상품 위치를 찾아볼 수 있습니다.',
+  'Turn on shelf locations': '진열 위치 켜기',
+  'An admin can turn it on.': '관리자가 켤 수 있습니다.',
+  'Put on shelf': '선반에 놓기',
+  'Where is it?': '어디 있나요?',
+  Labels: '라벨',
+  'Shelf locations': '진열 위치 기록',
+  'Turning it off keeps what you recorded.': '꺼도 기록한 내용은 남습니다.',
+  'Or type a shelf, like A1': '또는 선반 입력, 예: A1',
+  'Scan the shelf label first, or pick the shelf below.':
+    '먼저 선반 라벨을 스캔하거나 아래에서 고르세요.',
+  'Another shelf': '다른 선반',
+  'Now scan every product on this shelf. {n} are on it.':
+    '이제 이 선반의 상품을 모두 스캔하세요. 현재 {n}개.',
+  'First scan the label on the shelf.': '먼저 선반의 라벨을 스캔하세요.',
+  'No labels yet? Print them.': '라벨이 없나요? 인쇄하세요.',
+  '{from} → {to}': '{from} → {to}',
+  Undo: '되돌리기',
+  'No shelf yet': '선반 없음',
+  'Take it off the shelf': '선반에서 빼기',
+  '{n} more. Search to find them.': '{n}개 더 있습니다. 검색하세요.',
+  'Each rack gets a letter and each of its shelves a number. Print, cut and stick them on.':
+    '진열대마다 글자, 선반마다 번호가 붙습니다. 인쇄해서 잘라 붙이세요.',
+  Racks: '진열대',
+  'Shelves on each': '진열대당 선반',
+  'Print {n} labels ({from}–{to})': '라벨 {n}장 인쇄 ({from}–{to})',
+  'Let your AI assistant record the shelves': 'AI 비서에게 진열 위치 기록 맡기기',
+  'Copy this prompt, then give your assistant a list or photos of your shelves.':
+    '이 문구를 복사하고 선반 목록이나 사진을 비서에게 주세요.',
   // Roadmap: ask the store
   Wanted: '요청 상품',
   'Items clients asked for': '고객이 요청한 상품',
