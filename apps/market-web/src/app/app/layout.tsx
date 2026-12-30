@@ -16,7 +16,7 @@ import {
   TruckButton,
   useBackTracker,
 } from '../../components/top-bar';
-import { allowedPaths, isUnder, mayOpen, navFor } from '../../lib/nav';
+import { allowedPaths, isUnder, litPath, mayOpen, navFor } from '../../lib/nav';
 import {
   BAKERY_APP_URL,
   bakeryAppLink,
@@ -187,7 +187,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // The longest matching item is the one shown as open.
   const best = [...n.tabs, ...n.groups.flatMap((g) => g.items)]
     .map((i) => i.href)
-    .filter((h) => isUnder(path, h))
+    .filter((h) => isUnder(litPath(path), h))
     .sort((a, b) => b.length - a.length)[0];
   const inMore = !n.tabs.some((t) => t.href === best && t.href !== '/app/more');
 

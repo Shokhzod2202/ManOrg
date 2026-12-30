@@ -160,7 +160,7 @@ export function PublicSuppliers({
                     </span>
                     {e.s.note ? <p className="small">{e.s.note}</p> : null}
                     {e.s.addedAs ? (
-                      <Link className="btn ghost" href={`/app/suppliers/own/${e.s.addedAs}`}>
+                      <Link className="btn ghost" href={`/app/suppliers/own/${e.s.addedAs}/order`}>
                         {t('Already in your suppliers')}
                       </Link>
                     ) : (
