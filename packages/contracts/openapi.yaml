@@ -12376,6 +12376,7 @@ paths:
         - market
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -12433,6 +12434,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/stock/receive-delivery/{deliveryId}:
     get:
       operationId: previewDeliveryStock
@@ -12772,6 +12775,7 @@ paths:
         - market
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -12872,6 +12876,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/stock/adjust:
     post:
       operationId: adjustStock
@@ -12947,6 +12953,7 @@ paths:
         - market
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -13018,6 +13025,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /market/stock/counts:
     get:
       operationId: listStockCounts
@@ -19672,6 +19681,17 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: >-
+        Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native
+        apps plan): the phone app sends a stock change again when the connection broke off, so the
+        same key from the same person in the same organization is done once and answered as the first
+        time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already
+        used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long.
+      schema: { type: string, minLength: 8, maxLength: 100 }
     OrganizationId:
       name: X-Organization-Id
       in: header
