@@ -15,6 +15,8 @@ export interface Supplier {
     type: string;
     typeLabel: string;
     logoUrl?: string | null;
+    address?: string | null;
+    phone?: string | null;
   };
   tier: { name: string; discountPercent: number } | null;
   terms: { minOrderValue: number | null };

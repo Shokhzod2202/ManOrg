@@ -2606,6 +2606,7 @@ export const ru: Record<string, string> = {
   'tab: Scan': 'Сканер',
   'tab: Orders': 'Заказы',
   'tab: Invoices': 'Счета',
+  'tab: Documents': 'Файлы',
   // Decided 2026-12-15: Russian counts 2-4 in a form of its own (see countKey).
   'few: {n} days': '{n} дня',
   'few: {n} items': '{n} позиции',
@@ -3058,4 +3059,11 @@ export const ru: Record<string, string> = {
   'I give up this money and these points.': 'Я отказываюсь от этих денег и баллов.',
   'Keep my account': 'Оставить аккаунт',
   'Delete for good': 'Удалить навсегда',
+  Accepted: 'Принято',
+  Unpaid: 'Не оплачено',
+  Increase: 'Больше',
+  Decrease: 'Меньше',
+  '{n} change': '{n} изменение',
+  '{n} changes': '{n} изменений',
+  'few: {n} changes': '{n} изменения',
 };

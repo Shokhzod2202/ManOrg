@@ -3014,4 +3014,10 @@ export const ko: Record<string, string> = {
   'I give up this money and these points.': '이 금액과 포인트를 포기합니다.',
   'Keep my account': '계정 유지',
   'Delete for good': '영구 삭제',
+  Accepted: '수락됨',
+  Unpaid: '미지급',
+  Increase: '늘림',
+  Decrease: '줄임',
+  '{n} change': '변경 {n}건',
+  '{n} changes': '변경 {n}건',
 };

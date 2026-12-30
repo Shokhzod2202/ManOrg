@@ -130,6 +130,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ru: 'Когда связь появится, всё отправится само, каждое один раз.',
   },
   'This phone': { ko: '이 휴대폰', uz: 'Shu telefon', ru: 'Этот телефон' },
+  'Type more letters to see the rest.': {
+    ko: '글자를 더 입력하면 나머지도 볼 수 있습니다.',
+    uz: 'Qolganini koʻrish uchun yana harf yozing.',
+    ru: 'Введите ещё буквы, чтобы увидеть остальное.',
+  },
   'Waiting to send': { ko: '전송 대기 중', uz: 'Yuborishni kutmoqda', ru: 'Ждёт отправки' },
   Work: { ko: '업무', uz: 'Ish', ru: 'Работа' },
   'Yes, tell me': { ko: '네, 알려 주세요', uz: 'Ha, xabar bering', ru: 'Да, сообщить' },

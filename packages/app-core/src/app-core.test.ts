@@ -98,6 +98,17 @@ describe('the API client', () => {
     expect(longest - REFRESH_TIMEOUT_MS).toBeLessThan(10_000);
   });
 
+  it('hands back a file as its bytes, and still says a refusal', async () => {
+    const s = setup((url) =>
+      url.endsWith('/bill.pdf')
+        ? new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 })
+        : json(403, { error: { code: 'FORBIDDEN', message: 'Not allowed.' } }),
+    );
+    const file = await s.client.get<Uint8Array>('/bill.pdf', { bytes: true });
+    expect([...file]).toEqual([37, 80, 68, 70]);
+    await expect(s.client.get('/other.pdf', { bytes: true })).rejects.toThrow('Not allowed.');
+  });
+
   it('gives the server’s error with its fields, and signs out even without a connection', async () => {
     const s = setup((url) => {
       if (url.endsWith('/auth/logout')) throw new TypeError('network');

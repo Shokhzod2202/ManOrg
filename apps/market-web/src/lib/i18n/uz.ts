@@ -3067,4 +3067,10 @@ export const uz: Record<string, string> = {
   'I give up this money and these points.': 'Bu pul va ballardan voz kechaman.',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  Accepted: 'Qabul qilindi',
+  Unpaid: 'To‘lanmagan',
+  Increase: 'Ko‘paytirish',
+  Decrease: 'Kamaytirish',
+  '{n} change': '{n} ta o‘zgarish',
+  '{n} changes': '{n} ta o‘zgarish',
 };

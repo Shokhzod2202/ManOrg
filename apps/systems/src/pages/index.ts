@@ -3,6 +3,7 @@ import { drawn } from '../lib/checkout-place';
 import type { Membership } from '../lib/menu';
 import { type PageName, pageName } from '../lib/pages';
 import { Checkout } from './checkout';
+import { Invoices } from './invoices';
 import { More } from './more';
 import type { PageProps } from './props';
 import { Scan } from './scan';
@@ -24,6 +25,7 @@ const BODY: Record<PageName, PageBody> = {
   suppliers: Suppliers,
   supplier: SupplierPage,
   order: NewOrder,
+  invoices: Invoices,
   truck: Truck,
   checkout: Checkout,
 };

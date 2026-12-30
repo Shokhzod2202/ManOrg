@@ -1,4 +1,4 @@
-import { type ReactElement } from 'react';
+import { type ReactElement, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
   Badge,
@@ -27,6 +27,7 @@ import { AiPrompt } from '../parts/ai-prompt';
 import { OrderCatalog } from '../parts/order/catalog';
 import { SupplierLogo } from '../parts/supplier-logo';
 import { mark, ORDER_PROMPT, sortSuppliers } from '../shared';
+import { OrdersAndInvoices } from './invoices';
 import type { PageProps } from './props';
 
 type Tab = 'catalog' | 'invoices' | 'finance' | 'chat' | 'documents';
@@ -43,6 +44,10 @@ export function SupplierPage({ path, bottom }: PageProps) {
   const id = path.split('?')[0]!.split('/').at(-1)!;
   const org = useOrg();
   const go = useOpen();
+  const asked = new URLSearchParams(path.split('?')[1] ?? '').get('tab') ?? '';
+  const [tab, setTab] = useState<Tab>(
+    asked.startsWith('invoice') || asked === 'orders' ? 'invoices' : 'catalog',
+  );
   const list = useLoad<{ items: Supplier[] }>('/market/suppliers');
   const chats = useLoad<{ items: { partnerId: string; unread: number }[] }>('/market/chats');
   const unread = chats.data?.items.find((c) => c.partnerId === id)?.unread ?? 0;
@@ -62,53 +67,58 @@ export function SupplierPage({ path, bottom }: PageProps) {
         </Loaded>
       </Page>
     );
-  return (
-    <OrderCatalog
-      supplier={s}
-      bottom={bottom}
-      head={
-        <>
-          <SupplierHead s={s} />
-          <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="tablist">
-            {tabs.map(([k, label, icon]) => {
-              const on = k === 'catalog';
-              return (
-                <Pressable
-                  key={k}
-                  testID={`tab-${k}`}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => on || go(`/app/distributors/${id}?tab=${k}`)}
-                  style={{
-                    flex: 1,
-                    minHeight: 52,
-                    borderRadius: 14,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: on ? C.mainSoft : 'transparent',
-                  }}
-                >
-                  <View style={{ paddingHorizontal: 12 }}>
-                    <Icon name={icon} size={20} color={on ? C.main : C.muted} />
-                    {k === 'chat' && unread ? <Badge n={unread} /> : null}
-                  </View>
-                  <Txt
-                    size={11}
-                    w={on ? 700 : 600}
-                    color={on ? C.main : C.muted}
-                    numberOfLines={1}
-                    maxFontSizeMultiplier={1.1}
-                  >
-                    {tabLabel(label)}
-                  </Txt>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
-      }
-    />
+  const head = (
+    <>
+      <SupplierHead s={s} />
+      <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="tablist">
+        {tabs.map(([k, label, icon]) => {
+          const on = k === tab;
+          return (
+            <Pressable
+              key={k}
+              testID={`tab-${k}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                if (k === 'catalog' || k === 'invoices') setTab(k);
+                else go(`/app/distributors/${id}?tab=${k}`);
+              }}
+              style={{
+                flex: 1,
+                minHeight: 52,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: on ? C.mainSoft : 'transparent',
+              }}
+            >
+              <View style={{ paddingHorizontal: 12 }}>
+                <Icon name={icon} size={20} color={on ? C.main : C.muted} />
+                {k === 'chat' && unread ? <Badge n={unread} /> : null}
+              </View>
+              <Txt
+                size={11}
+                w={on ? 700 : 600}
+                color={on ? C.main : C.muted}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.1}
+              >
+                {tabLabel(label)}
+              </Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
   );
+  if (tab === 'invoices')
+    return (
+      <Page bottom={bottom} testID="supplier-invoices">
+        {head}
+        <OrdersAndInvoices suppliers={[s]} />
+      </Page>
+    );
+  return <OrderCatalog supplier={s} bottom={bottom} head={head} />;
 }
 
 function SupplierHead({ s, children }: { s: Supplier; children?: ReactElement | null }) {
