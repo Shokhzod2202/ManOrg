@@ -83,3 +83,39 @@ export function outputMonth(
     untimed: all.filter((d) => d.creditedQuantity > 0 && d.worked === 0).length,
   };
 }
+
+interface EfficiencyDay {
+  date: string;
+  minutes: number;
+  products: unknown[];
+}
+/**
+ * Decided 2026-11-29: output on a day without a finished shift, while the day before has hours
+ * but no output, is usually a night shift logged the morning after. Returns that day before.
+ */
+export function nightShiftDay(d: EfficiencyDay, days: EfficiencyDay[]): string | null {
+  if (d.minutes > 0 || !d.products.length) return null;
+  const prev = new Date(Date.parse(d.date) - 86_400_000).toISOString().slice(0, 10);
+  const before = days.find((x) => x.date === prev);
+  return before && before.minutes > 0 && !before.products.length ? prev : null;
+}
+
+/** Decided 2026-11-29: each team's cooking of a day once, with the whole number and who cooked. */
+export function teamCooking(people: { output?: Pick<Day, 'team'> | null }[]) {
+  const seen = new Map<
+    string,
+    { key: string; team: string; product: string; quantity: number; members: string[] }
+  >();
+  for (const l of people.flatMap((p) => p.output?.team ?? [])) {
+    const key = `${l.team.id}:${l.productId}`;
+    if (!seen.has(key))
+      seen.set(key, {
+        key,
+        team: l.team.name,
+        product: l.name,
+        quantity: l.quantity,
+        members: l.members.map((m) => m.name),
+      });
+  }
+  return [...seen.values()];
+}

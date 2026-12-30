@@ -54,8 +54,6 @@ export function pageFor(path: string, org: Membership): PageBody | null {
   if (name === 'checkout' && !drawn(path, org)) return null;
   // Only a producer has this page; a store's deliveries are in its Invoices.
   if (name === 'deliveries' && org.organization.type !== 'provider') return null;
-  // An admin reads everyone's output on the website.
-  if (name === 'output' && org.role === 'admin') return null;
   // A producer has one board of what to make, not a page for each order.
   if (org.organization.type === 'provider' && name === 'sellerOrder') return null;
   return name && BODY[name];

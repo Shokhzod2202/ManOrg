@@ -13,12 +13,14 @@ export * from '../../web/src/lib/my-output';
 export * from '../../web/src/lib/order-board';
 export {
   monthRange as outputRange,
+  nightShiftDay,
   oneDecimal,
   outputMonth,
   pace,
   paceText,
   perHour,
   shiftMonth,
+  teamCooking,
 } from '../../web/src/lib/output-days';
 export * from '../../web/src/lib/producer-today';
 export { type ProductSort, sortProducts } from '../../web/src/lib/product-order';

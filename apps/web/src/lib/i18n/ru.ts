@@ -947,9 +947,14 @@ export const ru: Record<string, string> = {
     '1 смена ещё не закончена: учтётся после окончания.',
   '{n} shifts not ended yet: they count once ended.':
     'Не закончено смен: {n}; они учитываются после окончания.',
+  '1 day has output but no finished shift, so its labor is not counted. End that shift in Shifts.':
+    'За 1 день есть выработка, но нет законченной смены, поэтому труд не учтён. Завершите эту смену в разделе «Смены».',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':
     'В {n} дн. есть выработка, но нет завершённой смены, поэтому труд не учтён. Закончите эти смены в «Сменах».',
+  '1 product has no price and counts as ₩0.': 'У 1 товара нет цены, он считается как ₩0.',
   '{n} products have no price and count as ₩0.': 'У {n} товаров нет цены, они считаются как ₩0.',
+  '1 product has no ingredient cost yet (set it in Products).':
+    'У 1 товара ещё нет себестоимости ингредиентов (укажите в «Товарах»).',
   '{n} products have no ingredient cost yet (set it in Products).':
     'У {n} товаров ещё нет стоимости ингредиентов (задайте в «Товарах»).',
   'No output in the last 60 days:': 'Без выработки за последние 60 дней:',

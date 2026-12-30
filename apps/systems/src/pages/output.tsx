@@ -1,14 +1,17 @@
 import { useRef, useState } from 'react';
 import { RefreshControl, type ScrollViewInstance } from 'react-native';
 import { Page, t } from '@manorg/app-native';
-import { useSession } from '../lib/session';
+import { useOrg, useSession } from '../lib/session';
+import { AdminOutput } from '../parts/making/admin-output';
 import { MyOutput } from '../parts/making/my-output';
 import { OutputDays } from '../parts/making/output-days';
 import type { PageProps } from './props';
 
-/** An employee's Output: what they made today, alone and in teams. */
+/** Output: an employee logs what they made; an admin reads and corrects everyone's. */
 export function Output(props: PageProps) {
   const { me } = useSession();
+  const org = useOrg();
+  if (org.role === 'admin') return <AdminOutput {...props} />;
   return me ? <MyOutput {...props} meId={me.id} /> : null;
 }
 

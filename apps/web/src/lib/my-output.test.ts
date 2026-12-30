@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   anyEntered,
   arrived,
+  dayForm,
   mySavedLines,
   outputToSave,
   pinnedTasks,
@@ -56,6 +57,32 @@ const save = (boxes: Record<string, Record<string, number>>, over = {}) =>
     meId: ME,
     ...over,
   });
+
+describe('an admin filling in a day for someone', () => {
+  it('lists assigned products first, then others already on the day', () => {
+    const f = dayForm(day(), [member('bread', 'Bread'), member('pie', 'Pie')], [], ME);
+    expect(f.products.map((p) => p.id)).toEqual(['bread', 'pie', 'somsa', 'cake']);
+  });
+
+  it('offers their teams and the teams they logged in, not a teammate’s', () => {
+    const evening = { ...member('t3', 'Night'), members: [member(ME, 'Mina')] };
+    const f = dayForm(day(), [], [evening], ME);
+    expect(f.teams).toEqual([
+      { id: 't3', name: 'Night', members: ['Mina'] },
+      { id: 't1', name: 'Morning', members: ['Mina', 'Otabek'] },
+    ]);
+    expect(f.fromTeammates.map((l) => [l.name, l.by])).toEqual([['Cake', 'Otabek']]);
+  });
+
+  it('says who entered a number', () => {
+    const d = day();
+    d.personal[0]!.enteredBy = member('a', 'Aziz');
+    const f = dayForm(d, [], [], ME);
+    expect(f.enteredBy('personal', 'somsa')).toEqual(member('a', 'Aziz'));
+    expect(f.enteredBy('t1', 'bread')).toBeNull();
+    expect(f.enteredBy('t2', 'cake')).toBeNull();
+  });
+});
 
 describe('logging output', () => {
   it('adds what was made since the last save, and leaves teammates’ lines alone', () => {

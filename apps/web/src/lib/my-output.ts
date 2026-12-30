@@ -159,6 +159,46 @@ export const mySavedLines = (day: Day | undefined, meId: string | undefined) => 
     })),
 ];
 
+interface Named {
+  id: string;
+  name: string;
+}
+/** What an admin can fill in for one person's day, and who entered what is saved. */
+export function dayForm(
+  day: Day | undefined,
+  assigned: Named[],
+  teams: (Named & { members: { name: string }[] })[],
+  personId: string,
+) {
+  const once = <T extends Named>(list: T[]) =>
+    list.filter((x, i) => list.findIndex((y) => y.id === x.id) === i);
+  const own = (day?.team ?? []).filter((l) => l.loggedBy === personId);
+  return {
+    // Products already on the day stay listed even if no longer assigned.
+    products: once([
+      ...assigned.map((p) => ({ id: p.id, name: p.name })),
+      ...[...(day?.personal ?? []), ...(day?.team ?? [])].map((l) => ({
+        id: l.productId,
+        name: l.name,
+      })),
+    ]),
+    // Every team they belong to, plus the teams they logged in that day.
+    teams: once([
+      ...teams.map((x) => ({ id: x.id, name: x.name, members: x.members.map((m) => m.name) })),
+      ...own.map((l) => ({ ...l.team, members: l.members.map((m) => m.name) })),
+    ]),
+    /** Corrected on the teammate's own day. */
+    fromTeammates: (day?.team ?? [])
+      .filter((l) => l.loggedBy !== personId)
+      .map((l) => ({ ...l, by: l.members.find((m) => m.id === l.loggedBy)?.name ?? '' })),
+    enteredBy: (key: string, productId: string) =>
+      (key === 'personal'
+        ? day?.personal.find((l) => l.productId === productId)
+        : own.find((l) => l.team.id === key && l.productId === productId)
+      )?.enteredBy ?? null,
+  };
+}
+
 interface PinnedTask {
   dueDate: string | null;
 }

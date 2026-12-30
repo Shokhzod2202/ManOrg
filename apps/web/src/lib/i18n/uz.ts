@@ -954,9 +954,14 @@ export const uz: Record<string, string> = {
     '1 ta smena hali tugallanmagan: tugagach hisobga olinadi.',
   '{n} shifts not ended yet: they count once ended.':
     '{n} ta smena hali tugatilmagan: tugagach hisoblanadi.',
+  '1 day has output but no finished shift, so its labor is not counted. End that shift in Shifts.':
+    '1 kunda natija bor, lekin tugallangan smena yoʻq, shuning uchun ish haqi hisoblanmadi. Smenani Smenalar boʻlimida tugating.',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':
     '{n} kunda ishlab chiqarish bor, lekin tugagan smena yoʻq, shuning uchun ish haqi hisoblanmagan. Smenalarda ularni tugating.',
+  '1 product has no price and counts as ₩0.': '1 ta mahsulotda narx yoʻq, u ₩0 deb hisoblanadi.',
   '{n} products have no price and count as ₩0.': 'Narxsiz {n} ta mahsulot ₩0 deb hisoblanadi.',
+  '1 product has no ingredient cost yet (set it in Products).':
+    '1 ta mahsulotda masalliq narxi hali yoʻq (Mahsulotlarda kiriting).',
   '{n} products have no ingredient cost yet (set it in Products).':
     '{n} ta mahsulotning ingredient xarajati yoʻq (Mahsulotlarda kiriting).',
   'No output in the last 60 days:': 'Oxirgi 60 kunda ishlab chiqarish yoʻq:',

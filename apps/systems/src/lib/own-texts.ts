@@ -35,6 +35,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ru: 'Изменения по этому товару ждут отправки и пока не учтены в числе выше.',
   },
   'Clear search': { ko: '검색어 지우기', uz: 'Qidiruvni tozalash', ru: 'Очистить поиск' },
+  'Correcting a day needs a connection.': {
+    ko: '하루 기록을 고치려면 인터넷 연결이 필요합니다.',
+    uz: 'Kunni tuzatish uchun internet kerak.',
+    ru: 'Чтобы исправить день, нужен интернет.',
+  },
   'Create or join an organization': {
     ko: '조직 만들기 또는 참여하기',
     uz: 'Tashkilot yaratish yoki unga qoʻshilish',

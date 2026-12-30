@@ -34,11 +34,14 @@ export function OutputDays({
   employeeId,
   title,
   onTop,
+  onEdit,
 }: {
   employeeId: string;
   title: string;
   /** Asked to go back to the top, e.g. after opening the month before from the bottom. */
   onTop?: () => void;
+  /** An admin opens a day to log or correct it. */
+  onEdit?: (date: string) => void;
 }) {
   const now = seoulDate().slice(0, 7);
   const [month, setMonth] = useState(now);
@@ -57,6 +60,9 @@ export function OutputDays({
         onBack={() => setMonth(shiftMonth(month, -1))}
         onNext={month < now ? () => setMonth(shiftMonth(month, 1)) : undefined}
       />
+      {onEdit ? (
+        <Btn label={t('Log output')} onPress={() => onEdit(seoulDate())} testID="log-output-for" />
+      ) : null}
       <Loaded state={out}>
         {(d) => {
           const m = outputMonth(d.days, hours.data?.people[0]?.days ?? [], search);
@@ -110,7 +116,7 @@ export function OutputDays({
                 </Card>
               )}
               {m.shown.map((x) => (
-                <DayCard key={x.date} d={x} />
+                <DayCard key={x.date} d={x} onEdit={onEdit} />
               ))}
             </>
           );
@@ -130,7 +136,13 @@ export function OutputDays({
   );
 }
 
-function DayCard({ d }: { d: ReturnType<typeof outputMonth>['shown'][number] }) {
+function DayCard({
+  d,
+  onEdit,
+}: {
+  d: ReturnType<typeof outputMonth>['shown'][number];
+  onEdit?: (date: string) => void;
+}) {
   const p = pace(d.expectedMinutes, d.worked, d.cleaningMinutes);
   const lines = [
     ...d.personal.map((l) => ({
@@ -196,15 +208,28 @@ function DayCard({ d }: { d: ReturnType<typeof outputMonth>['shown'][number] }) 
       ) : (
         <Muted>{t('Nothing logged.')}</Muted>
       )}
+      {onEdit ? (
+        <Btn
+          small
+          kind="ghost"
+          icon="edit"
+          label={t('Edit')}
+          onPress={() => onEdit(d.date)}
+          testID="edit-output-day"
+        />
+      ) : null}
     </Card>
   );
 }
 
-/** Small named numbers, three in a row. */
+/** Small named numbers, three in a row; four (hours, count, hours, minutes) on one. */
 export const Stats = ({ items }: { items: [name: string, value: string][] }) => (
   <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>
-    {items.map(([name, value]) => (
-      <View key={name} style={{ width: '33.33%', paddingRight: 6 }}>
+    {items.map(([name, value], i) => (
+      <View
+        key={name}
+        style={{ width: items.length === 4 ? (i % 2 ? '21%' : '29%') : '33.33%', paddingRight: 6 }}
+      >
         <Muted size={12} numberOfLines={2}>
           {name}
         </Muted>

@@ -23,7 +23,7 @@ import { flagText, t } from '../../../lib/i18n';
 import { won } from '../../../components/orders/value';
 import { EmployeeDays, monthLabel } from '../../../components/output/employee-days';
 import { anyEntered, mySavedLines, outputToSave, savedTotals } from '../../../lib/my-output';
-import { shiftMonth } from '../../../lib/output-days';
+import { nightShiftDay, shiftMonth, teamCooking } from '../../../lib/output-days';
 import { AdminOutputEditor } from '../../../components/output/admin-output-editor';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -34,9 +34,6 @@ import { Select } from '../../../components/select';
 
 type Product = Schemas['Product'];
 
-/** The day before a YYYY-MM-DD date. */
-const dayBefore = (d: string) =>
-  new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 type Team = Schemas['Team'];
 type History = Schemas['OutputHistory'];
 type ShiftOutput = Schemas['ShiftOutputDashboard'];
@@ -890,16 +887,8 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
   const money = (n: number | null | undefined) => (n == null ? '—' : won(n));
   const tone = (n: number) => (n < 0 ? 'neg' : 'pos');
   const [moveErr, setMoveErr] = useState<ApiError | null>(null);
-  /**
-   * Decided 2026-11-29: output on a day without a finished shift, while the day before has hours
-   * but no output, is usually a night shift logged the morning after. Offer to move it.
-   */
-  const moveTarget = (d: Schemas['Efficiency']['days'][number]) => {
-    if (d.minutes > 0 || !d.products.length) return null;
-    const prev = dayBefore(d.date);
-    const before = data?.days.find((x) => x.date === prev);
-    return before && before.minutes > 0 && !before.products.length ? prev : null;
-  };
+  const moveTarget = (d: Schemas['Efficiency']['days'][number]) =>
+    nightShiftDay(d, data?.days ?? []);
   async function moveDay(from: string, to: string) {
     setMoveErr(null);
     const ok = await confirmAction(
@@ -936,22 +925,30 @@ function Efficiency({ employeeId, onBack }: { employeeId: string; onBack: () => 
         ) : null}
         {data.missing.daysWithoutHours ? (
           <span className="hint-bad">
-            {t(
-              '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.',
-              { n: data.missing.daysWithoutHours },
-            )}
+            {data.missing.daysWithoutHours === 1
+              ? t(
+                  '1 day has output but no finished shift, so its labor is not counted. End that shift in Shifts.',
+                )
+              : t(
+                  '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.',
+                  { n: data.missing.daysWithoutHours },
+                )}
           </span>
         ) : null}
         {data.missing.prices ? (
           <span className="hint-bad">
-            {t('{n} products have no price and count as ₩0.', { n: data.missing.prices })}
+            {data.missing.prices === 1
+              ? t('1 product has no price and counts as ₩0.')
+              : t('{n} products have no price and count as ₩0.', { n: data.missing.prices })}
           </span>
         ) : null}
         {data.missing.costs ? (
           <Link className="hint-bad" href="/app/products">
-            {t('{n} products have no ingredient cost yet (set it in Products).', {
-              n: data.missing.costs,
-            })}
+            {data.missing.costs === 1
+              ? t('1 product has no ingredient cost yet (set it in Products).')
+              : t('{n} products have no ingredient cost yet (set it in Products).', {
+                  n: data.missing.costs,
+                })}
           </Link>
         ) : null}
       </>
@@ -1328,30 +1325,15 @@ function DayOutput({ onEdit }: { onEdit: (id: string, date: string) => void }) {
  * Bek"); each person's own rows show their equal share.
  */
 function TeamLines({ data }: { data: ShiftOutput }) {
-  const seen = new Map<
-    string,
-    { team: string; product: string; quantity: number; members: string[] }
-  >();
-  for (const e of data.employees) {
-    for (const l of e.output?.team ?? []) {
-      const key = `${l.team.id}:${l.productId}`;
-      if (!seen.has(key))
-        seen.set(key, {
-          team: l.team.name,
-          product: l.name,
-          quantity: l.quantity,
-          members: l.members.map((m) => m.name),
-        });
-    }
-  }
-  if (!seen.size) return null;
+  const lines = teamCooking(data.employees);
+  if (!lines.length) return null;
   return (
     <section className="card" data-testid="team-lines">
       <h2>{t('By team')}</h2>
       <table className="t">
         <tbody>
-          {[...seen.entries()].map(([key, l]) => (
-            <tr key={key}>
+          {lines.map((l) => (
+            <tr key={l.key}>
               <td>
                 {l.product}
                 <span className="muted small">
