@@ -35,9 +35,27 @@ export const PUSH_TYPES = new Set([
   'stock.expired',
   // Decided 2026-12-11 (owner): a delivery could not go into stock by itself.
   'stock.receive_needed',
+  // Decided 2026-12-29 (owner, native apps plan): what a client hears about their shopping.
+  'client.transfer_approved',
+  'client.transfer_rejected',
+  'client.coupon_approved',
+  'client.coupon_rejected',
+  'client.refund_decided',
+  'client.points_added',
+  'client.chat_message',
   // Store platform M5: system announcements and ads (ads only with consent).
   'announcement',
 ]);
+/** HayPay gets what clients hear; every other notice belongs to Haydar Systems. */
+const appFor = (type: string) => (type.startsWith('client.') ? 'haypay' : 'systems');
+/** What the app needs to open the right screen: ids only, never names or amounts. */
+const LINK_KEYS = ['purchaseId', 'couponOrderId', 'refundRequestId'] as const;
+const linkData = (payload: unknown) => {
+  const p = (payload ?? {}) as Record<string, unknown>;
+  return Object.fromEntries(
+    LINK_KEYS.filter((k) => typeof p[k] === 'string').map((k) => [k, p[k]]),
+  );
+};
 const MAX_ATTEMPTS = 3;
 const STALE_MS = 24 * 60 * 60_000;
 const BATCH = 50;
@@ -90,11 +108,11 @@ export class PushService {
 
   private async sendFor(
     userId: string,
-    tokens: { id: string; token: string; createdAt: Date }[],
+    all: { id: string; token: string; app: string; createdAt: Date }[],
     now: Date,
   ): Promise<number> {
     const ctx = { organizationId: null, userId };
-    const since = new Date(Math.min(...tokens.map((t) => t.createdAt.getTime())));
+    const since = new Date(Math.min(...all.map((t) => t.createdAt.getTime())));
     const rows = await this.db.run(ctx, (tx) =>
       tx.notification.findMany({
         where: { userId, sentAt: null, createdAt: { gte: since } },
@@ -117,7 +135,12 @@ export class PushService {
         this.db.run(ctx, (tx) =>
           tx.notification.update({ where: { id: n.id }, data: { sentAt: new Date() } }),
         );
-      if (!PUSH_TYPES.has(n.type) || now.getTime() - n.createdAt.getTime() > STALE_MS) {
+      const tokens = all.filter((t) => t.app === appFor(n.type));
+      if (
+        !tokens.length ||
+        !PUSH_TYPES.has(n.type) ||
+        now.getTime() - n.createdAt.getTime() > STALE_MS
+      ) {
         await done();
         continue;
       }
@@ -129,7 +152,12 @@ export class PushService {
         title: n.organization?.name ?? 'Haydar',
         body,
         sound: 'default',
-        data: { type: n.type, notificationId: n.id, organizationId: n.organizationId },
+        data: {
+          type: n.type,
+          notificationId: n.id,
+          organizationId: n.organizationId,
+          ...linkData(n.payload),
+        },
       }));
       let tickets: ExpoTicket[] | null = null;
       try {

@@ -8,6 +8,8 @@ import { DevicesService } from './devices.service';
 const deviceSchema = z.strictObject({
   token: z.string().min(10).max(300),
   platform: z.enum(['ios', 'android']),
+  /** Decided 2026-12-29 (owner): HayPay gets what clients hear, Haydar Systems the rest. */
+  app: z.enum(['systems', 'haypay']).default('systems'),
 });
 const removeSchema = z.strictObject({ token: z.string().min(10).max(300) });
 
