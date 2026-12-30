@@ -197,3 +197,24 @@ export function allowedPaths(nav: Nav): string[] {
 export function isUnder(path: string, href: string): boolean {
   return href === '/app' ? path === '/app' : path === href || path.startsWith(`${href}/`);
 }
+
+/** Pages under an open one that only a distributor's admins use. */
+const DISTRIBUTOR_ONLY = [
+  '/app/payments/requests',
+  '/app/orders/automation',
+  '/app/organization/telegram',
+];
+/** Pages under Organization management (open to everyone) that only admins use. */
+const ADMINS_ONLY = ['/app/organization/notifications', '/app/organization/telegram'];
+
+/**
+ * Issue 141: whether this person's menu opens the page. Asked before a page is shown, so a page
+ * they cannot use never asks the server for anything. The server still checks every call.
+ */
+export function mayOpen(path: string, type: OrgType, role: 'admin' | 'employee', manager = false) {
+  // Notifications are open to everyone (the bell).
+  const open = [...allowedPaths(navFor(type, role, manager)), '/app/notifications'];
+  if (!open.some((h) => isUnder(path, h))) return false;
+  if (type !== 'distributor' && DISTRIBUTOR_ONLY.some((h) => isUnder(path, h))) return false;
+  return role === 'admin' || !ADMINS_ONLY.some((h) => isUnder(path, h));
+}
