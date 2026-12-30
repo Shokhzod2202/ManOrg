@@ -142,7 +142,7 @@ export function CorrectionsWaiting({ onChanged }: { onChanged: () => void }) {
  * Asks the other side to correct a recorded delivery. The quantities start at what was recorded,
  * only the changed ones are sent, and a reason is needed.
  */
-function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => void }) {
+export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => void }) {
   const other = otherName(d, useSide());
   const [qty, setQty] = useState<Record<string, number>>(
     Object.fromEntries(d.lines.map((l) => [l.productId, l.deliveredQuantity])),

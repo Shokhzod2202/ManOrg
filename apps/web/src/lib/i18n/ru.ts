@@ -285,6 +285,7 @@ export const ru: Record<string, string> = {
   'No settlement periods yet.': 'Расчётных периодов пока нет.',
   'No shift planned today': 'На сегодня смена не запланирована',
   'No teams yet.': 'Команд пока нет.',
+  'About {start}–{end}': 'Примерно {start}–{end}',
   'No time set': 'Время не задано',
   'No upcoming orders. Place one with New order.':
     'Предстоящих заказов нет. Оформите через «Новый заказ».',

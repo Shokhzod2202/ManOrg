@@ -3,6 +3,7 @@ import { drawn } from '../lib/checkout-place';
 import type { Membership } from '../lib/menu';
 import { type PageName, pageName } from '../lib/pages';
 import { Checkout } from './checkout';
+import { Deliveries } from './deliveries';
 import { Invoices } from './invoices';
 import { MapPage } from './map';
 import { More } from './more';
@@ -39,6 +40,7 @@ const BODY: Record<PageName, PageBody> = {
   invoices: Invoices,
   payments: Payments,
   shifts: Shifts,
+  deliveries: Deliveries,
   truck: Truck,
   checkout: Checkout,
 };
@@ -47,6 +49,8 @@ const BODY: Record<PageName, PageBody> = {
 export function pageFor(path: string, org: Membership): PageBody | null {
   const name = pageName(path);
   if (name === 'checkout' && !drawn(path, org)) return null;
+  // Only a producer has this page; a store's deliveries are in its Invoices.
+  if (name === 'deliveries' && org.organization.type !== 'provider') return null;
   // A producer has one board of what to make, not a page for each order.
   if (org.organization.type === 'provider' && name === 'sellerOrder') return null;
   return name && BODY[name];

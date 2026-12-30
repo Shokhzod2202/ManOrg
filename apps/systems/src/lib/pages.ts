@@ -28,6 +28,10 @@ const PAGES = {
   payments: /^\/app\/payments$/,
   // "Forgot to end shift?" opens it with the day and the start.
   shifts: /^\/app\/shifts(\?correct=\d{4}-\d\d-\d\d(&start=\d\d:\d\d)?)?$/,
+  // A producer's deliveries: one day's stores, one store's delivery, or the corrections waiting.
+  deliveries: new RegExp(
+    `^/app/deliveries(\\?(changes=1|(contractor=${ID}&?)?(date=\\d{4}-\\d\\d-\\d\\d)?))?$`,
+  ),
   truck: /^\/app\/truck$/,
   // Which of its lists the app draws is decided in checkout-place.
   checkout: /^\/app\/checkout(\?[\w=&%.+-]*)?$/,

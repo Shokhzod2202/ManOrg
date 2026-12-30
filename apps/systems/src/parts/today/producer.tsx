@@ -230,7 +230,9 @@ function Rest({ day }: { day: ProducerDay }) {
               <ListRow
                 key={d.id}
                 first={!i}
-                onPress={() => go(`/app/deliveries?contractor=${d.contractor.id}`)}
+                onPress={() =>
+                  go(`/app/deliveries?contractor=${d.contractor.id}&date=${day.today}`)
+                }
               >
                 <View style={{ flex: 1 }}>
                   <Txt w={700}>{d.contractor.name}</Txt>

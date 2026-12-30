@@ -288,6 +288,7 @@ export const uz: Record<string, string> = {
   'No settlement periods yet.': 'Hali hisob-kitob davri yoʻq.',
   'No shift planned today': 'Bugun smena rejalashtirilmagan',
   'No teams yet.': 'Hali jamoa yoʻq.',
+  'About {start}–{end}': 'Taxminan {start}–{end}',
   'No time set': 'Vaqt belgilanmagan',
   'No upcoming orders. Place one with New order.':
     'Kelgusi buyurtma yoʻq. “Yangi buyurtma” orqali bering.',

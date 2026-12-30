@@ -235,7 +235,16 @@ export function Stepper({
 }
 
 /** One day at a time, with the calendar behind the date and a way back to today. */
-export function DayNav({ day, onDay }: { day: string; onDay: (d: string) => void }) {
+export function DayNav({
+  day,
+  onDay,
+  ahead,
+}: {
+  day: string;
+  onDay: (d: string) => void;
+  /** Days to come can be chosen too, for what is planned. */
+  ahead?: boolean;
+}) {
   const [picking, setPicking] = useState(false);
   const today = seoulDate();
   return (
@@ -243,13 +252,17 @@ export function DayNav({ day, onDay }: { day: string; onDay: (d: string) => void
       <Stepper
         text={day === today ? `${t('Today')} · ${dayText(day)}` : dayText(day)}
         onBack={() => onDay(shiftDay(day, -1))}
-        onNext={day < today ? () => onDay(shiftDay(day, 1)) : undefined}
+        onNext={ahead || day < today ? () => onDay(shiftDay(day, 1)) : undefined}
         onPick={() => setPicking(true)}
       />
       {day !== today ? <LinkBtn label={t('Back to today')} onPress={() => onDay(today)} /> : null}
       <Sheet open={picking} onClose={() => setPicking(false)}>
         <H2>{t('Day')}</H2>
-        <DateField label={t('Day')} value={day} onChange={(d) => d && d <= today && onDay(d)} />
+        <DateField
+          label={t('Day')}
+          value={day}
+          onChange={(d) => d && (ahead || d <= today) && onDay(d)}
+        />
         <Btn label={t('Done')} onPress={() => setPicking(false)} />
       </Sheet>
     </>

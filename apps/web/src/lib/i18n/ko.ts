@@ -283,6 +283,7 @@ export const ko: Record<string, string> = {
   'No settlement periods yet.': '정산 기간이 아직 없습니다.',
   'No shift planned today': '오늘 계획된 근무 없음',
   'No teams yet.': '팀이 아직 없습니다.',
+  'About {start}–{end}': '{start}–{end}경',
   'No time set': '시간 미정',
   'No upcoming orders. Place one with New order.':
     '예정된 주문이 없습니다. 새 주문에서 주문하세요.',
