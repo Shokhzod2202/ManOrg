@@ -138,6 +138,9 @@ function SignUp() {
           {t('Already have an account?')}{' '}
           <Link href={`/signin${nextQuery(next)}`}>{t('Sign in')}</Link>
         </p>
+        <p className="muted small">
+          <Link href="/privacy">{t('Privacy policy')}</Link>
+        </p>
       </form>
     </div>
   );

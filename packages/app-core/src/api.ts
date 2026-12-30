@@ -44,7 +44,7 @@ export interface CallOptions {
 
 export interface ClientOptions {
   /** Without a trailing slash, e.g. https://pay.example.com */
-  baseUrl: string;
+  baseUrl: string | (() => string);
   tokens: TokenStore;
   /** The organization every call acts in (Haydar Systems); HayPay has none. */
   organization?: () => string | null;
@@ -86,7 +86,8 @@ interface ErrorBody {
 export type Client = ReturnType<typeof createClient>;
 
 export function createClient(opts: ClientOptions) {
-  const base = `${opts.baseUrl.replace(/\/+$/, '')}/api/v1`;
+  const base = () =>
+    `${(typeof opts.baseUrl === 'string' ? opts.baseUrl : opts.baseUrl()).replace(/\/+$/, '')}/api/v1`;
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   const wait = opts.wait ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const say = opts.say ?? ((text: string) => text);
@@ -105,7 +106,7 @@ export function createClient(opts: ClientOptions) {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), ms);
     try {
-      return await doFetch(`${base}${path}`, { ...init, signal: stop.signal });
+      return await doFetch(`${base()}${path}`, { ...init, signal: stop.signal });
     } catch {
       throw offline();
     } finally {
