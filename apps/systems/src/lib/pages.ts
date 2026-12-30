@@ -12,7 +12,7 @@ const PAGES = {
   tasks: /^\/app\/tasks$/,
   suppliers: /^\/app\/distributors$/,
   supplier: new RegExp(
-    `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money))?$`,
+    `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money|chat|documents))?$`,
   ),
   order: new RegExp(`^/app/order(\\?supplier=${ID}(&review=1)?)?$`),
   invoices: /^\/app\/invoices$/,

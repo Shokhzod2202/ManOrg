@@ -2819,7 +2819,7 @@ export const ru: Record<string, string> = {
   'Old invoices and payments stay under Find suppliers → Disconnected. You can ask to connect again later.':
     'Старые счета и платежи останутся в разделе «Найти поставщиков» → «Отключённые». Позже можно снова запросить подключение.',
   'Disconnected on {date}. Old invoices and payments only.':
-    'Отключён {date}. Только старые счета и платежи.',
+    'Отключён {date}: только старые счета и платежи.',
   'Connect again': 'Подключиться снова',
   Disconnected: 'Отключённые',
   'Disconnected. Its old invoices and payments are below.':

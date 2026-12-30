@@ -5,6 +5,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
+import { ApiError } from './api';
 import { t } from './i18n';
 import { Icon } from './icon';
 import { Btn, Muted, Row, Txt } from './kit';
@@ -54,6 +55,16 @@ export async function pickPicture(name: string): Promise<Picked | null> {
   return asJpeg(a.uri, name, a.width, a.height);
 }
 
+/** One PDF from the phone's files. Null when the person closed the list. */
+export async function pickPdf(): Promise<Picked | null> {
+  const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf' });
+  const a = r.canceled ? null : r.assets[0];
+  if (!a) return null;
+  if ((a.size ?? 0) > MAX_PROOF_BYTES)
+    throw new ApiError(400, 'TOO_LARGE', t('Use a file of at most 10 MB.'));
+  return { uri: a.uri, name: a.name, type: 'application/pdf' };
+}
+
 export function ProofPicker({
   value,
   onChange,
@@ -73,8 +84,10 @@ export function ProofPicker({
     try {
       const p = await pick();
       if (p) onChange(p);
-    } catch {
-      setError(t('Use a screenshot (picture) or a PDF receipt.'));
+    } catch (e) {
+      setError(
+        e instanceof ApiError ? e.message : t('Use a screenshot (picture) or a PDF receipt.'),
+      );
     } finally {
       setBusy(false);
     }
@@ -89,17 +102,7 @@ export function ProofPicker({
       }
       return asJpeg(img.data, 'transfer-screenshot', img.size.width, img.size.height);
     });
-  const pdf = () =>
-    take(async () => {
-      const r = await DocumentPicker.getDocumentAsync({ type: 'application/pdf' });
-      const a = r.canceled ? null : r.assets[0];
-      if (!a) return null;
-      if ((a.size ?? 0) > MAX_PROOF_BYTES) {
-        setError(t('Use a file of at most 10 MB.'));
-        return null;
-      }
-      return { uri: a.uri, name: a.name, type: 'application/pdf' };
-    });
+  const pdf = () => take(pickPdf);
 
   if (value)
     return (
