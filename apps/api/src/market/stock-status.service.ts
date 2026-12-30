@@ -1,16 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
-import { addDays, localDate, zonedToUtc } from '../common/time';
+import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
 import { nearExpiryWindow } from './near-expiry';
+import { salesPace } from './sales-pace';
 import { type StockStatusQuery } from './sales.schemas';
 
-/** Sales over this many days set how fast each item sells. */
-export const SALES_DAYS = 28;
 /** An item with fewer days of stock left than this is running out. */
 export const LOW_DAYS = 7;
-/** With less sales history than this, the average still uses at least this many days. */
-const MIN_DAYS = 7;
 
 export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked' | 'stopped';
 
@@ -64,11 +61,10 @@ export class StockStatusService {
       const tz = o.timezone;
       const today = localDate(tz);
       const now = new Date();
-      const since = zonedToUtc(addDays(today, -(SALES_DAYS - 1)), '00:00', tz);
       // The Expiring tile uses the same window as the Near expiry list (default 7).
       const expiringBy = addDays(today, nearExpiryWindow(o.nearExpiryDays));
 
-      const [products, outflow, firstSale, stocked, prices, sales, receipts] = await Promise.all([
+      const [products, stocked, prices, sales, receipts] = await Promise.all([
         tx.product.findMany({
           where: { organizationId, deletedAt: null },
           orderBy: [{ name: 'asc' }],
@@ -84,36 +80,6 @@ export class StockStatusService {
             },
           },
         }),
-        tx.stockMovement.findMany({
-          where: {
-            organizationId,
-            kind: { in: ['sale', 'delivery_out'] },
-            OR: [{ occurredAt: { gte: since } }, { occurredAt: null, createdAt: { gte: since } }],
-          },
-          select: { productId: true, quantity: true, occurredAt: true, createdAt: true },
-        }),
-        // The first sale that happened: back-dated ones by their sale time, others by recording.
-        Promise.all([
-          tx.stockMovement.findFirst({
-            where: {
-              organizationId,
-              kind: { in: ['sale', 'delivery_out'] },
-              occurredAt: { not: null },
-            },
-            orderBy: { occurredAt: 'asc' },
-            select: { occurredAt: true },
-          }),
-          tx.stockMovement.findFirst({
-            where: { organizationId, kind: { in: ['sale', 'delivery_out'] }, occurredAt: null },
-            orderBy: { createdAt: 'asc' },
-            select: { createdAt: true },
-          }),
-        ]).then(
-          ([a, b]) =>
-            [a?.occurredAt, b?.createdAt]
-              .filter((d): d is Date => !!d)
-              .sort((x, y) => x.getTime() - y.getTime())[0],
-        ),
         tx.stockMovement.groupBy({
           by: ['productId'],
           where: { organizationId, kind: { in: ['receive', 'count', 'adjust', 'transfer_in'] } },
@@ -157,12 +123,7 @@ export class StockStatusService {
       const lastCost = first(receipts, (r) => r.unitCost!);
       const everStocked = new Set(stocked.map((s) => s.productId));
 
-      // Days of history behind the averages.
-      const started = firstSale ?? now;
-      const historyDays = Math.ceil((now.getTime() - started.getTime()) / 86_400_000);
-      const days = Math.min(SALES_DAYS, Math.max(MIN_DAYS, historyDays));
-      const sold = new Map<string, number>();
-      for (const m of outflow) sold.set(m.productId, (sold.get(m.productId) ?? 0) - m.quantity);
+      const { days, sold } = await salesPace(tx, organizationId, tz, now);
 
       const items = products.map((p) => {
         const onHand = p.stockLots.reduce((n, l) => n + l.quantity, 0);
