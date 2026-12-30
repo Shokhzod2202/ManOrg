@@ -4,6 +4,7 @@ import type { Membership } from '../lib/menu';
 import { More } from './more';
 import type { PageProps } from './props';
 import { Scan } from './scan';
+import { Stock } from './stock';
 import { Tasks } from './tasks';
 import { Today } from './today';
 
@@ -14,7 +15,9 @@ export type PageBody = ComponentType<PageProps>;
  * already signed in.
  */
 export function pageFor(path: string, _org: Membership): PageBody | null {
-  if (path.includes('?')) return null;
+  const asked = path.split('?')[1];
+  // A message can open one part of Stock: "/app/inventory?view=expiring".
+  if (asked && !(bare(path) === '/app/inventory' && /^view=\w+$/.test(asked))) return null;
   switch (bare(path)) {
     case '/app':
       return Today;
@@ -22,6 +25,8 @@ export function pageFor(path: string, _org: Membership): PageBody | null {
       return More;
     case '/app/scan':
       return Scan;
+    case '/app/inventory':
+      return Stock;
     case '/app/tasks':
       return Tasks;
     default:
