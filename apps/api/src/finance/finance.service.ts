@@ -174,6 +174,11 @@ export class FinanceService {
     return all.deliveredValue - all.approvedPayments;
   }
 
+  /** What a store owes one supplier now, for its own reminder to pay (issue 167). */
+  owed(tx: Tx, providerId: string, contractorId: string): Promise<number> {
+    return this.outstanding(tx, { providerId, contractorId });
+  }
+
   // ------------------------------------------------------------------ dashboards (CFD, AFD)
 
   /** CFD-3 to CFD-5, AFD-1 to AFD-4: one contractor, or every contractor for the bakery admin. */
