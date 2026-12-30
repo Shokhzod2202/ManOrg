@@ -90,7 +90,16 @@ export default function ProductsPage() {
 
   return (
     <div className="page">
-      <PageHead title={t('Products')} sub={data ? `${data.items.length} products` : undefined}>
+      <PageHead
+        title={t('Products')}
+        sub={
+          data
+            ? data.items.length === 1
+              ? t('1 product')
+              : t('{n} products', { n: data.items.length })
+            : undefined
+        }
+      >
         <SortPicker />
       </PageHead>
       <ProductForm onDone={reload} />
