@@ -20,6 +20,7 @@ describe('pages the app draws', () => {
     for (const q of ['', '?date=2026-12-30', '?date=2026-12-30&end=1', '?add=7f3c-1&n=12'])
       expect(pageName(`/app/output${q}`)).toBe('output');
     expect(pageName('/app/output-history')).toBe('outputHistory');
+    expect(pageName('/app/hours')).toBe('hours');
     expect(pageName('/app/ingredients')).toBe('ingredients');
     expect(pageName('/app/ingredient-orders#io-7f3c')).toBe('ingredientOrders');
     expect(pageName('/app/truck')).toBe('truck');

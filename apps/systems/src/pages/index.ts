@@ -4,6 +4,7 @@ import type { Membership } from '../lib/menu';
 import { type PageName, pageName } from '../lib/pages';
 import { Checkout } from './checkout';
 import { Deliveries } from './deliveries';
+import { WorkHours } from './hours';
 import { Invoices } from './invoices';
 import { MapPage } from './map';
 import { More } from './more';
@@ -46,6 +47,7 @@ const BODY: Record<PageName, PageBody> = {
   deliveries: Deliveries,
   output: Output,
   outputHistory: OutputHistory,
+  hours: WorkHours,
   ingredients: Ingredients,
   ingredientOrders: IngredientOrders,
   truck: Truck,
