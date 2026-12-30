@@ -8375,6 +8375,7 @@ paths:
         the supplier sells by the box. Reading only: the person checks the amounts and saves them on
         the truck with PUT /market/order-drafts/{supplierId}. Nothing is ordered.
       tags: [market]
+      x-actor: contractor
       x-tenant-scoped: true
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
