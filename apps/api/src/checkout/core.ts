@@ -471,6 +471,14 @@ export function passToken(code: string): string | null {
 /** A short receipt number people can read out (the end of the id). */
 export const receiptNo = (id: string) => id.replace(/-/g, '').slice(-6).toUpperCase();
 
+/**
+ * Decided 2026-12-29 (owner): a deleted account's number is replaced by a marker, so the number is
+ * free for a new sign-up. Nobody is shown the marker.
+ */
+export const DELETED_PHONE = 'deleted:';
+export const shownPhone = (phone: string | null | undefined): string | null =>
+  !phone || phone.startsWith(DELETED_PHONE) ? null : phone;
+
 /** Korean mobile numbers (010…), stored as +82 (AUTH-1). Null when not one. */
 export function koreanMobile(input: string): string | null {
   const d = input.replace(/[\s()-]/g, '');
