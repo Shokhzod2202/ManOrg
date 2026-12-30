@@ -31,7 +31,9 @@ export async function healthCheck({ url, email, password, pages = [], log = cons
       return result;
     } catch (e) {
       // A sentence written below, or the status; never a body, which may hold names.
-      throw new Error(`${name}: ${e.name === 'TimeoutError' ? 'no answer in 20 s' : e.message}`);
+      throw new Error(`${name}: ${e.name === 'TimeoutError' ? 'no answer in 20 s' : e.message}`, {
+        cause: e,
+      });
     }
   };
   const call = async (method, path, { org, body, version } = {}) => {
