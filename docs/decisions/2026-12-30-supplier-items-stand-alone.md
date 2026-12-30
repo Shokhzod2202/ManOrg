@@ -31,7 +31,7 @@ Supplier catalog items must not add to or change stock products."
 **Supersedes.** In `2026-12-22-public-manual-suppliers.md`: "each item becomes one of the finder's own
 items". With a POS set, also the choice of 2026-12-09 to add a delivered product as a new item.
 
-**Where.** Migration `20270225390000_supplier_items_without_product` (only adds; two columns may now
+**Where.** Migration `20270225410000_supplier_items_without_product` (only adds; two columns may now
 be empty), `apps/api/src/market/` (`item-link.ts`, `pos-status.ts`, `pos-products.service.ts`,
 `custom-suppliers.service.ts`, `supplier-only-cleanup.ts`), `apps/api/scripts/supplier-only-products.ts`,
 `apps/market-web/src/app/app/inventory/unregistered/page.tsx`. Pictures: `docs/supplier-items-alone/`.
