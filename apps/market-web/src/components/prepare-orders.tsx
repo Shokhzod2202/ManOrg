@@ -200,7 +200,9 @@ export function PrepareOrders({
                                 : l.why === 'cheapest'
                                   ? t('cheapest')
                                   : null,
-                              l.unitPrice === null ? null : won(l.unitPrice * (l.unit ? 1 : l.step)),
+                              l.unitPrice === null
+                                ? null
+                                : won(l.unitPrice * (l.unit ? 1 : l.step)),
                             ]
                               .filter(Boolean)
                               .join(' · ')}

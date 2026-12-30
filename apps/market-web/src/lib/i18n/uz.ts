@@ -3297,15 +3297,20 @@ export const uz: Record<string, string> = {
   'Prepare the orders': 'Buyurtmalarni tayyorlash',
   'On the truck': 'Yuk mashinasida',
   'Put on the truck': 'Yuk mashinasiga qo‘yish',
-  'Nothing is ordered yet. Open each order, check it and place it.': 'Hali hech narsa buyurtma qilinmadi. Har bir buyurtmani ochib, tekshirib, yuboring.',
-  'Suggested from what is running out. Change any amount, or ✕ to leave it out.': 'Tugayotgan mahsulotlardan tavsiya. Sonini o‘zgartiring yoki ✕ bilan olib tashlang.',
-  'Nothing to prepare: no supplier of yours sells what is left to order.': 'Tayyorlaydigan narsa yo‘q: qolgan mahsulotlarni hech bir yetkazib beruvchingiz sotmaydi.',
+  'Nothing is ordered yet. Open each order, check it and place it.':
+    'Hali hech narsa buyurtma qilinmadi. Har bir buyurtmani ochib, tekshirib, yuboring.',
+  'Suggested from what is running out. Change any amount, or ✕ to leave it out.':
+    'Tugayotgan mahsulotlardan tavsiya. Sonini o‘zgartiring yoki ✕ bilan olib tashlang.',
+  'Nothing to prepare: no supplier of yours sells what is left to order.':
+    'Tayyorlaydigan narsa yo‘q: qolgan mahsulotlarni hech bir yetkazib beruvchingiz sotmaydi.',
   'ordered here last': 'oxirgi marta shu yerdan olingan',
-  'cheapest': 'eng arzon',
+  cheapest: 'eng arzon',
   'Amount of {name}': '{name} soni',
   'Leave out {name}': '{name}ni olib tashlash',
-  '{n} more are already on the way or on your truck.': 'Yana {n} tasi yo‘lda yoki yuk mashinangizda.',
+  '{n} more are already on the way or on your truck.':
+    'Yana {n} tasi yo‘lda yoki yuk mashinangizda.',
   'No supplier of yours sells: {items}': 'Yetkazib beruvchilaringiz sotmaydi: {items}',
-  'Running out: {items}. {n} to order in all.': 'Tugayapti: {items}. Jami {n} ta buyurtma qilinadi.',
+  'Running out: {items}. {n} to order in all.':
+    'Tugayapti: {items}. Jami {n} ta buyurtma qilinadi.',
   'Items are running out': 'Mahsulotlar tugayapti',
 };
