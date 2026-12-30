@@ -2420,6 +2420,23 @@ button.scan-history-toggle:hover {
   justify-content: space-between;
   flex-wrap: nowrap;
 }
+/* The star and the stepper stay inside the card on the narrowest phones. */
+@media (max-width: 389px) {
+  .order-form .product-card-actions {
+    gap: 0 4px;
+  }
+  .order-form .product-card-actions .stepper {
+    gap: 4px;
+  }
+  .order-form .product-card-actions .stepper input {
+    width: 48px;
+    padding-inline: 4px;
+  }
+}
+/* No filled circle left behind the star after a tap. */
+.star-btn:hover:not(:disabled) {
+  background: var(--green-soft);
+}
 .small-btn {
   min-height: 36px;
   padding: 0.25rem 0.9rem;
@@ -5408,6 +5425,11 @@ a.today-clients svg {
 .menu-list button {
   justify-content: flex-start;
 }
+/* One filed tax invoice inside its supplier's card. */
+.tax-line {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
 .danger-text {
   color: var(--red, #b42318) !important;
 }
@@ -6237,4 +6259,27 @@ button.co-need {
 }
 .privacy li + li {
   margin-top: 8px;
+}
+
+/* Decided 2026-12-29 (issue 167): the days of a reminder, all seven in view on the narrowest phone. */
+.week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.week-days .chip {
+  min-height: 40px;
+  padding: 0;
+  font-size: 0.82rem;
+  justify-content: center;
+  text-align: center;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.week-days .chip.on {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--green-deep);
+  font-weight: 700;
 }

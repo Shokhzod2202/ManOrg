@@ -16,6 +16,8 @@ export const HABITS = {
   'shifts.span': ['day', 'week', 'month'],
   // Decided 2026-12-29 (issue 167): how the store pays its Manual suppliers.
   'supplier.paidBy': ['transfer', 'cash', 'card', 'other'],
+  // The dates tax invoices are compared over; a VAT period is half a year.
+  'taxInvoices.period': ['quarter', 'half', 'year'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type HabitKey = keyof typeof HABITS;
