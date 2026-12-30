@@ -16,3 +16,5 @@ The database has two roles:
 
 To run without Docker, create the same two roles on a local PostgreSQL 16 (see
 `postgres/init/01-roles.sh`) and point the URLs in `.env` at it.
+
+The daily database backup is in [`backup/`](backup/README.md).
