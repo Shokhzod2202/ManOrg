@@ -433,6 +433,7 @@ model Organization {
   stockLots                   StockLot[]
   stockMovements              StockMovement[]
   saleImports                 SaleImport[]
+  requestKeys RequestKey[]
   userHabits                  UserHabit[]
   supplierProductMaps         SupplierProductMap[]
   supplierAutoStockIns        StoreSupplierAutoStockIn[]
@@ -2600,6 +2601,24 @@ model SaleImport {
   @@map("sale_imports")
 }
 
+/// Decided 2026-12-29 (owner, native apps plan): a stock change a phone sends again after a broken
+/// connection is recognised by its key and answered as the first time, never counted twice.
+model RequestKey {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  key            String
+  action         String
+  bodyHash       String   @map("body_hash")
+  response       Json?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId, key])
+  @@map("request_keys")
+}
+
 /// Decided 2026-12-10 (owner): smart defaults learn each person's habits per organization, such as
 /// the report view they open or how long an order should last. `counts` is how often each value was
 /// picked; the person can see and clear it in Settings → Smart defaults.
@@ -2702,6 +2721,8 @@ model CustomSupplier {
   publicAt        DateTime? @map("public_at") @db.Timestamptz(3)
   /// The public Manual supplier of another store this one was copied from.
   copiedFromId    String?   @map("copied_from_id") @db.Uuid
+  /// Decided 2026-12-29 (owner): how many other stores added this public supplier, once each.
+  addedCount      Int       @default(0) @map("added_count")
   /// Decided 2026-12-26 (owner): the logo the store gave this supplier (storage key).
   logoKey         String?   @map("logo_key")
   createdById     String    @map("created_by") @db.Uuid

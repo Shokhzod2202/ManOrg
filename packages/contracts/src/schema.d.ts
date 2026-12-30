@@ -5528,7 +5528,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Distributors listed in the directory (M1) */
+        /**
+         * Distributors listed in the directory (M1)
+         * @description Every distributor that chose to be listed, without searching; `q` narrows by name. Decided 2026-12-29 (owner): the ones with the most products first, then the ones most stores buy from. Only the two numbers leave the distributor's own data.
+         */
         get: operations["marketDirectory"];
         put?: never;
         post?: never;
@@ -5826,8 +5829,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Find other stores' public Manual suppliers by name (store admins)
-         * @description Decided 2026-12-22 (owner): "Enable making public my manual suppliers so that my other organization or my friend's organization can set it up easily just by searching and adding that public manual Supplier." Only suppliers their owner made public, active, of other organizations; at most 20, names that start with `q` first. `addedAs` is this store's copy when it already added one. A row-level policy lets any organization read public suppliers; their items are read by the server inside the owner's organization only.
+         * Other stores' public Manual suppliers (store admins)
+         * @description Decided 2026-12-22 (owner): "Enable making public my manual suppliers so that my other organization or my friend's organization can set it up easily just by searching and adding that public manual Supplier." Only suppliers their owner made public, active, of other organizations. `addedAs` is this store's copy when it already added one. Decided 2026-12-29 (owner): all of them are listed without searching, the ones with the most items first, then the ones most stores use; `q` narrows by name. A row-level policy lets any organization read public suppliers; their items are read by the server inside the owner's organization only.
          */
         get: operations["searchPublicSuppliers"];
         put?: never;
@@ -12046,6 +12049,8 @@ export interface components {
     };
     parameters: {
         IdPath: string;
+        /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+        IdempotencyKey: string;
         /** @description The organization the request acts in; must be one of the caller's active memberships. */
         OrganizationId: string;
         OptionalOrganizationId: string;
@@ -23511,6 +23516,11 @@ export interface operations {
                             typeLabel: string;
                             address?: string | null;
                             description?: string | null;
+                            logoUrl: string | null;
+                            /** @description Products in its catalog. */
+                            itemCount: number;
+                            /** @description Stores that buy from it. */
+                            storeCount: number;
                         }[];
                         nextCursor: components["schemas"]["NextCursor"];
                     };
@@ -24217,8 +24227,10 @@ export interface operations {
     };
     searchPublicSuppliers: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                q?: string;
+                limit?: number;
+                cursor?: string;
             };
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
@@ -24247,9 +24259,12 @@ export interface operations {
                             /** @description The owner store's name. */
                             sharedBy: string;
                             itemCount: number;
+                            /** @description The store that shares it and every store that added it. */
+                            storeCount: number;
                             /** Format: uuid */
                             addedAs: string | null;
                         }[];
+                        nextCursor: components["schemas"]["NextCursor"];
                     };
                 };
             };
@@ -25256,6 +25271,8 @@ export interface operations {
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path?: never;
             cookie?: never;
@@ -25295,6 +25312,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     previewDeliveryStock: {
@@ -25568,6 +25586,8 @@ export interface operations {
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path?: never;
             cookie?: never;
@@ -25630,6 +25650,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adjustStock: {
@@ -25684,6 +25705,8 @@ export interface operations {
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path?: never;
             cookie?: never;
@@ -25729,6 +25752,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listStockCounts: {
