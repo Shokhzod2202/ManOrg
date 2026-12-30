@@ -13,6 +13,7 @@ import { mark, t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import type { Supplier } from '../lib/suppliers';
 import { useAction, useLoad } from '../lib/use-load';
+import { TAX_PERIOD_LABEL } from '../lib/tax-period';
 import { METHOD_LABEL } from './own-supplier-money';
 import { ErrorNote, FieldError, Loaded } from './ui';
 import { Switch } from './settings-sections';
@@ -52,6 +53,7 @@ const CHOICES: Record<string, { label: string; values: Record<string, string> }>
     label: mark('Shift calendar view'),
     values: { day: mark('Day'), week: mark('Week'), month: mark('Month') },
   },
+  'taxInvoices.period': { label: mark('Tax invoice period'), values: TAX_PERIOD_LABEL },
   'supplier.paidBy': { label: mark('How you pay Manual suppliers'), values: METHOD_LABEL },
 };
 

@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../../../../components/confirm-dialog';
 import { Icon } from '../../../../../components/icons';
+import { SupplierReminders } from '../../../../../components/supplier-reminders';
 import { SupplierHead } from '../../../../../components/supplier-page';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
 import { get, post } from '../../../../../lib/api';
@@ -62,6 +63,9 @@ export default function DistributorSettings() {
                   </Link>
                 ))}
               </div>
+              {org?.role === 'admin' ? (
+                <SupplierReminders kind="connected" supplierId={id} />
+              ) : null}
               <Disconnect s={s} />
             </>
           )
