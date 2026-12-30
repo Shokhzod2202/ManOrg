@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import sharp from 'sharp';
+import { describe, expect, it, vi } from 'vitest';
 import { catalogImageDetail, catalogMonogram, catalogTitle } from './catalog-og';
 import { loadHaydarMark, renderCatalogPng } from './catalog-og-png';
+import { fetchOgImage } from './og-images';
 
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -27,5 +29,42 @@ describe('catalog card picture', () => {
     expect(Buffer.from(bytes.subarray(0, 8)).toString('hex')).toBe('89504e470d0a1a0a');
     expect(pngSize(bytes)).toEqual({ width: 1200, height: 630 });
     expect(bytes.byteLength).toBeGreaterThan(1000);
+  }, 20_000);
+
+  it('fills the round logo spot with the stored WebP logo (issue 69)', async () => {
+    const webp = await sharp({
+      create: { width: 256, height: 256, channels: 3, background: '#cc2200' },
+    })
+      .webp()
+      .toBuffer();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(new Uint8Array(webp))),
+    );
+    const logo = await fetchOgImage('https://cdn.example/logo').finally(() =>
+      vi.unstubAllGlobals(),
+    );
+    const card = { headline: 'Smart Catalog of Asorty Group', detail: '12 products', photos: [] };
+    const middle = async (picture: string | null) => {
+      const bytes = await renderCatalogPng({
+        ...card,
+        monogram: catalogMonogram('Asorty Group'),
+        logo: picture,
+        mark: null,
+      });
+      // The left edge of the round spot, beside where the initials stand.
+      const { data } = await sharp(bytes)
+        .extract({ left: 66, top: 96, width: 1, height: 1 })
+        .removeAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      return [...data];
+    };
+    const [r, g, b] = await middle(logo);
+    expect(r).toBeGreaterThan(180);
+    expect(g).toBeLessThan(80);
+    expect(b).toBeLessThan(60);
+    // No logo: the initials on blue, never a blank circle.
+    expect(await middle(null)).toEqual([0x24, 0x56, 0xe6]);
   }, 20_000);
 });
