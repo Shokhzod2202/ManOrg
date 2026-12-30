@@ -7,6 +7,7 @@ import { Deliveries } from './deliveries';
 import { Invoices } from './invoices';
 import { MapPage } from './map';
 import { More } from './more';
+import { IngredientOrders } from './ingredient-orders';
 import { Output, OutputHistory } from './output';
 import type { PageProps } from './props';
 import { SellerOrderPage, SellerOrdersPage } from './orders';
@@ -44,6 +45,7 @@ const BODY: Record<PageName, PageBody> = {
   deliveries: Deliveries,
   output: Output,
   outputHistory: OutputHistory,
+  ingredientOrders: IngredientOrders,
   truck: Truck,
   checkout: Checkout,
 };

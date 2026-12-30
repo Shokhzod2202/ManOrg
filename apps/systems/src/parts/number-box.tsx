@@ -25,14 +25,16 @@ export function NumberBox({
       value={value ? String(value) : ''}
       placeholder={placeholder}
       placeholderTextColor={C.muted}
-      onChangeText={(v) => onChange(Math.min(max, Number(v.replace(/\D/g, '').slice(0, 6)) || 0))}
+      onChangeText={(v) =>
+        onChange(Math.min(max, Number(v.replace(/\D/g, '').slice(0, String(max).length)) || 0))
+      }
       selectTextOnFocus
       keyboardType="number-pad"
       maxFontSizeMultiplier={1.2}
       style={[
         face(800),
         {
-          width: 84,
+          width: max > 100_000 ? 120 : 84,
           height: 48,
           padding: 0,
           textAlign: 'center',

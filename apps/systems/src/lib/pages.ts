@@ -35,6 +35,7 @@ const PAGES = {
   // An employee logs output: for a day, ending the shift after it, or with a finished cook's pieces.
   output: /^\/app\/output(\?(date=\d{4}-\d\d-\d\d&end=1|date=\d{4}-\d\d-\d\d|add=[\w-]+&n=\d+))?$/,
   outputHistory: /^\/app\/output-history$/,
+  ingredientOrders: /^\/app\/ingredient-orders$/,
   truck: /^\/app\/truck$/,
   // Which of its lists the app draws is decided in checkout-place.
   checkout: /^\/app\/checkout(\?[\w=&%.+-]*)?$/,

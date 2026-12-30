@@ -49,7 +49,7 @@ export const DELIVERY_STAGE: Record<string, [label: string, tone: 'grey' | 'ok' 
 };
 
 /** What counts as "just arrived" on Home. */
-const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
+export const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
  * Decided 2026-12-16 (owner): bakery employees see what arrived and can be used now, what was

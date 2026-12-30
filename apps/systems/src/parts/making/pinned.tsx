@@ -35,7 +35,7 @@ export function PinnedTasks() {
           <Row key={x.id} between>
             <View style={{ flex: 1 }}>
               <Txt w={700}>{x.title}</Txt>
-              <Muted color={overdue ? C.red : undefined}>
+              <Muted color={overdue ? C.red : C.muted}>
                 {overdue
                   ? t('Not done · was due {date}', { date: dayText(x.dueDate!) })
                   : x.dueDate
