@@ -121,7 +121,7 @@ const pad = (n: number | string) => String(n).padStart(2, '0');
 export function toDay(text: string | undefined): { day: string; hour: string | null } | null {
   const s = (text ?? '').trim();
   let y: number, m: number, d: number;
-  let rest = '';
+  let rest: string;
   const full = /^(\d{4}|\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?(.*)$/.exec(s);
   const solid = /^(20\d{2})(\d{2})(\d{2})(.*)$/.exec(s);
   if (full) {

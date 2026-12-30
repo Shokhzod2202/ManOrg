@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { decodeText, parseCsv, parseText, PosFileError, readPosFile } from './pos-file';
+import { decodeText, parseCsv, parseText, type PosFileError, readPosFile } from './pos-file';
 import {
   batches,
   type CheckDay,
