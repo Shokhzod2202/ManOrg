@@ -6225,7 +6225,7 @@ paths:
     post:
       operationId: placeOrder
       summary: 'Place an order (ORD-2)'
-      description: "Any date from today on. Ordering for today closes once that day's delivery is completed (409 DELIVERY_DONE). One order per contractor, provider and day (409 ORDER_EXISTS: send a change request). Everyone at the provider is notified."
+      description: "Any date from today on. Ordering for today closes once that day's delivery is completed (409 DELIVERY_DONE). One order per contractor, provider and day (409 ORDER_EXISTS: send a change request). Past the credit limit of a distributor that refuses such orders: 409 CREDIT_LIMIT. Everyone at the provider is notified."
       tags: [orders]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -9272,6 +9272,114 @@ paths:
                 $ref: '#/components/schemas/MarketCustomers'
         '400':
           $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/customers/{linkId}/credit:
+    get:
+      operationId: getStoreCredit
+      summary: How much a store may owe, owes and has left (2026-12-30)
+      description: >-
+        For a distributor's admins. Used credit is what the store owes now (the official balance)
+        plus its orders not delivered yet, at today's prices for that store.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreCredit'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: setStoreCredit
+      summary: Set or take off a store's credit limit (2026-12-30)
+      description: >-
+        Decided 2026-12-30: with `block` false (the default choice) an order past the limit is taken
+        but never confirmed automatically, and shows how far over it is; with `block` true it is
+        refused with 409 CREDIT_LIMIT. A change that takes the store past its limit is not accepted
+        automatically either. Orders already placed and the balance do not change. Audited.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [limit, block]
+              properties:
+                limit:
+                  { type: [integer, 'null'], minimum: 0, description: Whole won; null is no limit. }
+                block: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreCredit'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /market/suppliers/{id}/credit:
+    get:
+      operationId: getSupplierCredit
+      summary: The credit limit a supplier gave this store, and what is left of it (2026-12-30)
+      description: >-
+        For the store's admins, on the order review. The same numbers its supplier sees; `limit` is
+        null when the supplier set none.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreCredit'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
@@ -26389,6 +26497,13 @@ components:
                 status: { type: string }
             - type: 'null'
         version: { type: integer }
+        creditOver:
+          type:
+            - integer
+            - 'null'
+          description: >-
+            Only for the seller's people who see money: how many won past the store's credit limit
+            this order was when placed, or null (decided 2026-12-30).
         value:
           description: >-
             Decided 2026-11-30: what the order is worth. Only in the provider's order list, for
@@ -26396,6 +26511,15 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OrderValue'
             - type: 'null'
+    StoreCredit:
+      type: object
+      required: [limit, block, owed, onOrder, left]
+      properties:
+        limit: { type: [integer, 'null'], description: Whole won; null is no limit. }
+        block: { type: boolean, description: An order past the limit is refused. }
+        owed: { type: integer, description: Owed now; negative when the store paid ahead. }
+        onOrder: { type: integer, description: Orders not delivered yet, at today's prices. }
+        left: { type: [integer, 'null'], description: Negative when the store is past its limit. }
     MarketOrderTerms:
       type: object
       required: [deliveryWeekdays, cutoffDaysBefore, cutoffTime, minOrderValue]
