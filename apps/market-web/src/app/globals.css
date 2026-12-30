@@ -3337,6 +3337,14 @@ button.rep-prod > span,
 button.rep-prod .mbar-fill {
   display: block;
 }
+/* Decided 2026-12-30: a slow seller's line, and a product sold below what it cost. */
+.rep-slow {
+  display: grid;
+  gap: 4px;
+}
+.rep-loss {
+  color: var(--red);
+}
 .rep-prod-head {
   display: flex !important;
   justify-content: space-between;
