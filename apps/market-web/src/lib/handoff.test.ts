@@ -16,6 +16,11 @@ describe('the one-time code in the address', () => {
       expect(arrivalFrom(handoffHash(a), from, OURS)).toBeNull();
   });
 
+  it('is read inside the Haydar Systems phone app, which sends no address', () => {
+    expect(arrivalFrom(handoffHash(a), '', OURS, true)).toEqual(a);
+    expect(arrivalFrom('#pay', '', OURS, true)).toBeNull();
+  });
+
   it('is nothing for any other address', () => {
     for (const hash of ['', '#pay', '#signin=', '#signin=x.y', '#tgWebAppData=abc'])
       expect(arrivalFrom(hash, OURS[0]!, OURS)).toBeNull();
