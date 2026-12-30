@@ -52,7 +52,8 @@ A. Starting stock (attached: my shelf count as a list, spreadsheet or photos)
 
 B. What to order
 1. Call stock_status with only "to_order" (cover 14 days unless I say otherwise).
-2. Group the suggestions by supplier and show each with how many are left, how many days that lasts, and the suggested quantity in boxes when it has a box size.
+2. Call suggested_orders with the same cover. It gives the orders by supplier, less what is already coming, and the items no supplier sells. Show each line with how many are left and the suggested quantity, in boxes when it is sold by the box.
+3. After my OK, put them on my truck: call truck_orders first, then save_truck_order once per supplier with the lines already there plus the new ones. I check and place them in the app.
 
 C. Near expiry
 1. Call expiring_stock. Leave days out to use this store's window (default 7). It lists lots inside that window and lots already expired, soonest first, with daysLeft (negative when expired).

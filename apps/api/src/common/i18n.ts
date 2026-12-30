@@ -12,6 +12,8 @@ const KO: Record<string, string> = {
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity}개가 {date}에 만료됩니다 ({days}일 남음)',
   '{item}: {quantity} expired on {date}': '{item}: {quantity}개가 {date}에 만료되었습니다',
+  'Running out: {items}. {n} to order in all.':
+    '떨어져 가는 상품: {items}. 주문할 상품은 모두 {n}개입니다.',
   'Near expiry: {near} within {days} days, {expired} already expired.':
     '유통기한 임박: {days}일 이내 {near}개, 이미 만료 {expired}개.',
   'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
@@ -305,6 +307,8 @@ const UZ: Record<string, string> = {
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity} dona {date} kuni muddati tugaydi ({days} kun qoldi)',
   '{item}: {quantity} expired on {date}': '{item}: {quantity} donaning muddati {date} kuni tugadi',
+  'Running out: {items}. {n} to order in all.':
+    'Tugayapti: {items}. Jami {n} ta buyurtma qilinadi.',
   'Near expiry: {near} within {days} days, {expired} already expired.':
     'Muddati yaqin: {days} kun ichida {near} ta, muddati o‘tgan {expired} ta.',
   'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
@@ -607,6 +611,7 @@ const RU: Record<string, string> = {
   '{item}: {quantity} expire on {date} ({days} days left)':
     '{item}: {quantity} — срок истекает {date} (осталось {days} дн.)',
   '{item}: {quantity} expired on {date}': '{item}: {quantity} — срок истёк {date}',
+  'Running out: {items}. {n} to order in all.': 'Заканчивается: {items}. Всего к заказу: {n}.',
   'Near expiry: {near} within {days} days, {expired} already expired.':
     'Скоро истекает: {near} в ближайшие {days} дн., уже просрочено {expired}.',
   'Delivery from {supplier} ({date}) needs items chosen to go into stock: {items}':
