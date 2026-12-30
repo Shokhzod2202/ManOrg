@@ -1,13 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Icon } from '../../../../components/icons';
 import { InvoiceList, useInvoices } from '../../../../components/invoices';
 import { Chat } from '../../../../components/chat';
 import { OrderForm } from '../../../../components/order-form';
 import { SharedDocs } from '../../../../components/shared-docs';
-import { SupplierLogo } from '../../../../components/supplier-logo';
+import { SupplierHead, type SupplierTab, SupplierTabs } from '../../../../components/supplier-page';
 import {
   ConfirmLogged,
   type Payment,
@@ -31,7 +30,6 @@ import {
   supplierParty,
   useStoreOrders,
 } from '../../../../components/store-orders';
-import { ConfirmDialog } from '../../../../components/confirm-dialog';
 import { ErrorNote, Loaded } from '../../../../components/ui';
 import { get, post } from '../../../../lib/api';
 import { runsStore, useSession } from '../../../../lib/session';
@@ -44,15 +42,19 @@ import {
 import { useAction, useLoad } from '../../../../lib/use-load';
 import { shortDate } from '../../../../lib/format';
 import { openOrders } from '../../../../lib/invoice-rules';
-import { tabLabel, mark, t } from '../../../../lib/i18n';
+import { mark, t } from '../../../../lib/i18n';
 
 type Tab = 'catalog' | 'invoices' | 'finance' | 'chat' | 'documents';
-const TABS: [Tab, string, Parameters<typeof Icon>[0]['name']][] = [
-  ['catalog', mark('Catalog'), 'tag'],
+const TABS: SupplierTab<Tab>[] = [
+  ['catalog', mark('Order'), 'tag'],
   ['invoices', mark('Invoices'), 'receipt'],
   ['finance', mark('Finance'), 'wallet'],
   ['chat', mark('Chat'), 'chat'],
   ['documents', mark('Documents'), 'doc'],
+];
+const PAST_TABS: SupplierTab<'invoices' | 'finance'>[] = [
+  ['invoices', mark('Invoices'), 'receipt'],
+  ['finance', mark('Finance'), 'wallet'],
 ];
 /** Older links (Payments, notifications) use these names. */
 const ALIASES: Record<string, Tab> = { order: 'catalog', orders: 'invoices', money: 'finance' };
@@ -67,9 +69,10 @@ interface Totals {
 }
 
 /**
- * Decided 2026-12-08 (owner): one supplier's page in the store app, five tabs: Catalog (order
+ * Decided 2026-12-08 (owner): one supplier's page in the store app, five tabs: Order (order
  * from it, starred products first), Invoices (open orders, then invoices), Finance, Chat and
  * Documents (both sides' details and documents; contact details live there too).
+ * Decided 2026-12-29 (owner, issue 167): the gear opens its settings, where Disconnect moved.
  */
 export default function DistributorPage() {
   const { id } = useParams<{ id: string }>();
@@ -127,48 +130,32 @@ export default function DistributorPage() {
             </div>
           ) : (
             <>
-              <div className="sup-head-row">
-                <SupplierLogo org={s.organization} size={52} />
-                <div className="sup-head">
-                  <h1>{s.organization.name}</h1>
-                  <span className="muted small">
-                    {[
-                      t(s.organization.typeLabel),
-                      s.tier
-                        ? t('{name} −{discountPercent}%', {
-                            name: s.tier.name,
-                            discountPercent: s.tier.discountPercent,
-                          })
-                        : null,
-                      s.organization.type === 'distributor' ? nextCutoff(s) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </div>
-              </div>
+              <SupplierHead
+                org={s.organization}
+                name={s.organization.name}
+                sub={[
+                  t(s.organization.typeLabel),
+                  s.tier
+                    ? t('{name} −{discountPercent}%', {
+                        name: s.tier.name,
+                        discountPercent: s.tier.discountPercent,
+                      })
+                    : null,
+                  s.organization.type === 'distributor' ? nextCutoff(s) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                settingsHref={admin ? `/app/distributors/${id}/settings` : undefined}
+              />
               {/* Decided 2026-12-15 (owner): Auto Stock In is switched only in the Suppliers list,
                   beside each supplier; this page keeps to ordering. */}
-              <nav className="tabs" role="tablist" aria-label={s.organization.name}>
-                {tabs.map(([k, label, icon]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === k}
-                    className={tab === k ? 'on' : ''}
-                    onClick={() => choose(k)}
-                  >
-                    <Icon name={icon} size={18} />
-                    <span>{tabLabel(label)}</span>
-                    {k === 'chat' && unread && tab !== 'chat' ? (
-                      <span className="tab-badge" aria-label={t('{n} unread', { n: unread })}>
-                        {unread}
-                      </span>
-                    ) : null}
-                  </button>
-                ))}
-              </nav>
+              <SupplierTabs
+                label={s.organization.name}
+                tabs={tabs}
+                tab={tab}
+                onPick={choose}
+                badges={{ chat: unread }}
+              />
 
               {tab === 'catalog' ? (
                 <>
@@ -191,93 +178,11 @@ export default function DistributorPage() {
                 <Chat partnerId={s.organization.id} partnerName={s.organization.name} />
               ) : null}
               {tab === 'documents' ? <SharedDocs partnerId={s.organization.id} /> : null}
-              {admin ? <Disconnect s={s} /> : null}
             </>
           )
         }
       </Loaded>
     </div>
-  );
-}
-
-/**
- * Decided 2026-12-22 (owner): a store admin disconnects a supplier. It leaves the Suppliers tab
- * and nothing new can be ordered; its invoices and payments stay under Find suppliers →
- * Disconnected. The server refuses while an order for today or later is still open.
- */
-function Disconnect({ s }: { s: Supplier }) {
-  const [asking, setAsking] = useState(false);
-  const [converting, setConverting] = useState(false);
-  const act = useAction();
-  const router = useRouter();
-  return (
-    <section className="stack sup-disconnect">
-      <ErrorNote error={act.error} />
-      {/* Decided 2026-12-22 (owner): keep ordering from them as a Manual supplier. */}
-      <button
-        type="button"
-        className="ghost"
-        data-testid="supplier-to-manual"
-        onClick={() => setConverting(true)}
-      >
-        {t('Manage this supplier myself')}
-      </button>
-      {converting ? (
-        <ConfirmDialog
-          title={t('Make {name} a Manual supplier?', { name: s.organization.name })}
-          line={t(
-            'Your matched items come along with their prices now, and you edit them yourself. Then this supplier is disconnected.',
-          )}
-          detail={t(
-            'Use this when they stop using Haydar. Old invoices and payments stay under Find suppliers → Disconnected.',
-          )}
-          confirmLabel={t('Make Manual supplier')}
-          busy={act.busy}
-          onCancel={() => setConverting(false)}
-          onConfirm={() =>
-            void act
-              .run(() =>
-                post<{ customSupplierId: string; items: number }>(
-                  `/market/suppliers/${s.organization.id}/to-manual`,
-                  {},
-                ),
-              )
-              .then((r) => {
-                setConverting(false);
-                if (r) router.push(`/app/suppliers/own/${r.customSupplierId}?copied=${r.items}`);
-              })
-          }
-        />
-      ) : null}
-      <button
-        type="button"
-        className="ghost danger-text"
-        data-testid="disconnect-supplier"
-        onClick={() => setAsking(true)}
-      >
-        {t('Disconnect this supplier')}
-      </button>
-      {asking ? (
-        <ConfirmDialog
-          title={t('Disconnect {name}?', { name: s.organization.name })}
-          line={t('It leaves your Suppliers tab and you cannot order from it.')}
-          detail={t(
-            'Old invoices and payments stay under Find suppliers → Disconnected. You can ask to connect again later.',
-          )}
-          confirmLabel={t('Disconnect')}
-          busy={act.busy}
-          onCancel={() => setAsking(false)}
-          onConfirm={() =>
-            void act
-              .run(() => post(`/market/suppliers/${s.organization.id}/disconnect`, {}))
-              .then((r) => {
-                setAsking(false);
-                if (r) router.push('/app/suppliers?disconnected=1');
-              })
-          }
-        />
-      ) : null}
-    </section>
   );
 }
 
@@ -290,13 +195,11 @@ function PastSupplierPage({ p, storeName }: { p: PastSupplier; storeName: string
   const [asked, setAsked] = useState(false);
   return (
     <>
-      <div className="sup-head-row">
-        <SupplierLogo org={s.organization} size={52} />
-        <div className="sup-head">
-          <h1>{s.organization.name}</h1>
-          <span className="muted small">{t(s.organization.typeLabel)}</span>
-        </div>
-      </div>
+      <SupplierHead
+        org={s.organization}
+        name={s.organization.name}
+        sub={t(s.organization.typeLabel)}
+      />
       <div className="notice row between" data-testid="supplier-disconnected">
         <span>
           {t('Disconnected on {date}. Old invoices and payments only.', {
@@ -321,28 +224,12 @@ function PastSupplierPage({ p, storeName }: { p: PastSupplier; storeName: string
         )}
       </div>
       <ErrorNote error={act.error} />
-      <nav className="tabs" role="tablist" aria-label={s.organization.name}>
-        {(
-          [
-            ['invoices', mark('Invoices'), 'receipt'],
-            ['finance', mark('Finance'), 'wallet'],
-          ] as const
-        )
-          .filter(([k]) => k !== 'finance' || seesMoney)
-          .map(([k, label, icon]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              className={tab === k ? 'on' : ''}
-              onClick={() => setTab(k)}
-            >
-              <Icon name={icon} size={18} />
-              <span>{tabLabel(label)}</span>
-            </button>
-          ))}
-      </nav>
+      <SupplierTabs
+        label={s.organization.name}
+        tabs={PAST_TABS.filter(([k]) => k !== 'finance' || seesMoney)}
+        tab={tab}
+        onPick={setTab}
+      />
       {tab === 'invoices' ? <SupplierInvoices s={s} storeName={storeName} /> : <Money s={s} />}
     </>
   );
