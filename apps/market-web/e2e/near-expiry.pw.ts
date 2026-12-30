@@ -25,6 +25,15 @@ const LOTS = {
       expiresOn: '2026-12-18',
       daysLeft: 3,
       expired: false,
+      price: 3000,
+      sale: null,
+      markdown: {
+        leftOver: 2,
+        percent: 30,
+        salePrice: 2100,
+        until: '2026-12-18',
+        belowCost: true,
+      },
     },
   ],
   nextCursor: null,
@@ -114,5 +123,53 @@ for (const [w, h] of [
     expect(fixes).toHaveLength(1);
     expect(fixes[0].path).toContain('/market/stock/lots/lot-old/expiry');
     expect(fixes[0].body).toMatchObject({ expiresOn: '2027-12-10', was: '2026-12-10' });
+  });
+}
+
+// Decided 2026-12-30 (owner): a batch that would not sell in time suggests a price cut. It is only
+// put on sale by the person, who can change the price first.
+for (const [w, h, theme] of [
+  [360, 640, 'modern'],
+  [390, 844, 'classic'],
+  [390, 844, 'warm'],
+  [390, 844, 'night'],
+] as const) {
+  test(`suggested price cut at ${w}x${h} (${theme})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await openNearExpiry(page, theme);
+    const sales: { path: string; body: unknown }[] = [];
+    await page.route('**/api/v1/market/products/*/sale', (route) => {
+      sales.push({
+        path: new URL(route.request().url()).pathname,
+        body: route.request().postDataJSON(),
+      });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
+    // Nothing is suggested for the expired batch.
+    await expect(page.getByTestId('price-cut-lot-old')).toHaveCount(0);
+    const hint = page.getByTestId('price-cut-lot-milk');
+    await expect(hint).toContainText('₩2,100 (−30%)');
+    mkdirSync(DIR, { recursive: true });
+    await hint.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(DIR, `price-cut-${theme}-${w}.png`) });
+    await page.getByTestId('price-cut-open-lot-milk').click();
+    const form = page.getByTestId('price-cut-form-lot-milk');
+    const price = page.getByTestId('price-cut-price-lot-milk');
+    const save = page.getByTestId('price-cut-save-lot-milk');
+    await expect(price).toHaveValue('2100');
+    await expect(form).toContainText('Less than you paid for it');
+    await form.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(DIR, `price-cut-form-${theme}-${w}.png`) });
+    await price.fill('3000');
+    await expect(save).toBeDisabled();
+    await price.fill('2500');
+    await save.click();
+    await expect(form).toBeHidden();
+    expect(sales).toEqual([
+      {
+        path: expect.stringContaining('/market/products/p-milk/sale'),
+        body: { salePrice: 2500, until: '2026-12-18' },
+      },
+    ]);
   });
 }
