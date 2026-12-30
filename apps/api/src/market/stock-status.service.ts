@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
 import { addDays, localDate, zonedToUtc } from '../common/time';
 import { DatabaseService } from '../database/database.service';
+import { type Tx } from '../database/prisma-client';
 import { nearExpiryWindow } from './near-expiry';
 import { type StockStatusQuery } from './sales.schemas';
 
@@ -55,199 +56,200 @@ export class StockStatusService {
 
   status(user: AuthUser, org: OrgContext, q: StockStatusQuery) {
     const money = orgCan(org, 'market.sales.read');
-    return this.db.run(dbContext(user, org), async (tx) => {
-      const organizationId = org.organizationId;
-      const o = await tx.organization.findUniqueOrThrow({
-        where: { id: organizationId },
-        select: { timezone: true, nearExpiryDays: true },
-      });
-      const tz = o.timezone;
-      const today = localDate(tz);
-      const now = new Date();
-      const since = zonedToUtc(addDays(today, -(SALES_DAYS - 1)), '00:00', tz);
-      // The Expiring tile uses the same window as the Near expiry list (default 7).
-      const expiringBy = addDays(today, nearExpiryWindow(o.nearExpiryDays));
+    return this.db.run(dbContext(user, org), (tx) => this.read(tx, org.organizationId, money, q));
+  }
 
-      const [products, outflow, firstSale, stocked, prices, sales, receipts] = await Promise.all([
-        tx.product.findMany({
-          where: { organizationId, deletedAt: null },
-          orderBy: [{ name: 'asc' }],
-          select: {
-            id: true,
-            name: true,
-            productCode: true,
-            caseQuantity: true,
-            sellingStoppedAt: true,
-            stockLots: {
-              where: { quantity: { not: 0 } },
-              select: { quantity: true, expiresOn: true },
-            },
+  /** The same list inside a transaction of the organization, with or without money. */
+  async read(tx: Tx, organizationId: string, money: boolean, q: StockStatusQuery) {
+    const o = await tx.organization.findUniqueOrThrow({
+      where: { id: organizationId },
+      select: { timezone: true, nearExpiryDays: true },
+    });
+    const tz = o.timezone;
+    const today = localDate(tz);
+    const now = new Date();
+    const since = zonedToUtc(addDays(today, -(SALES_DAYS - 1)), '00:00', tz);
+    // The Expiring tile uses the same window as the Near expiry list (default 7).
+    const expiringBy = addDays(today, nearExpiryWindow(o.nearExpiryDays));
+
+    const [products, outflow, firstSale, stocked, prices, sales, receipts] = await Promise.all([
+      tx.product.findMany({
+        where: { organizationId, deletedAt: null },
+        orderBy: [{ name: 'asc' }],
+        select: {
+          id: true,
+          name: true,
+          productCode: true,
+          caseQuantity: true,
+          sellingStoppedAt: true,
+          stockLots: {
+            where: { quantity: { not: 0 } },
+            select: { quantity: true, expiresOn: true },
           },
-        }),
-        tx.stockMovement.findMany({
+        },
+      }),
+      tx.stockMovement.findMany({
+        where: {
+          organizationId,
+          kind: { in: ['sale', 'delivery_out'] },
+          OR: [{ occurredAt: { gte: since } }, { occurredAt: null, createdAt: { gte: since } }],
+        },
+        select: { productId: true, quantity: true, occurredAt: true, createdAt: true },
+      }),
+      // The first sale that happened: back-dated ones by their sale time, others by recording.
+      Promise.all([
+        tx.stockMovement.findFirst({
           where: {
             organizationId,
             kind: { in: ['sale', 'delivery_out'] },
-            OR: [{ occurredAt: { gte: since } }, { occurredAt: null, createdAt: { gte: since } }],
+            occurredAt: { not: null },
           },
-          select: { productId: true, quantity: true, occurredAt: true, createdAt: true },
+          orderBy: { occurredAt: 'asc' },
+          select: { occurredAt: true },
         }),
-        // The first sale that happened: back-dated ones by their sale time, others by recording.
-        Promise.all([
-          tx.stockMovement.findFirst({
+        tx.stockMovement.findFirst({
+          where: { organizationId, kind: { in: ['sale', 'delivery_out'] }, occurredAt: null },
+          orderBy: { createdAt: 'asc' },
+          select: { createdAt: true },
+        }),
+      ]).then(
+        ([a, b]) =>
+          [a?.occurredAt, b?.createdAt]
+            .filter((d): d is Date => !!d)
+            .sort((x, y) => x.getTime() - y.getTime())[0],
+      ),
+      tx.stockMovement.groupBy({
+        by: ['productId'],
+        where: { organizationId, kind: { in: ['receive', 'count', 'adjust', 'transfer_in'] } },
+        _count: { _all: true },
+      }),
+      money
+        ? tx.productPrice.findMany({
+            where: { organizationId, effectiveFrom: { lte: now } },
+            select: { productId: true, unitPrice: true },
+            orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+          })
+        : [],
+      money
+        ? tx.productSale.findMany({
             where: {
               organizationId,
-              kind: { in: ['sale', 'delivery_out'] },
-              occurredAt: { not: null },
+              startsAt: { lte: now },
+              OR: [{ endsAt: null }, { endsAt: { gt: now } }],
             },
-            orderBy: { occurredAt: 'asc' },
-            select: { occurredAt: true },
-          }),
-          tx.stockMovement.findFirst({
-            where: { organizationId, kind: { in: ['sale', 'delivery_out'] }, occurredAt: null },
-            orderBy: { createdAt: 'asc' },
-            select: { createdAt: true },
-          }),
-        ]).then(
-          ([a, b]) =>
-            [a?.occurredAt, b?.createdAt]
-              .filter((d): d is Date => !!d)
-              .sort((x, y) => x.getTime() - y.getTime())[0],
-        ),
-        tx.stockMovement.groupBy({
-          by: ['productId'],
-          where: { organizationId, kind: { in: ['receive', 'count', 'adjust', 'transfer_in'] } },
-          _count: { _all: true },
-        }),
-        money
-          ? tx.productPrice.findMany({
-              where: { organizationId, effectiveFrom: { lte: now } },
-              select: { productId: true, unitPrice: true },
-              orderBy: [{ effectiveFrom: 'desc' }, { createdAt: 'desc' }],
-            })
-          : [],
-        money
-          ? tx.productSale.findMany({
-              where: {
-                organizationId,
-                startsAt: { lte: now },
-                OR: [{ endsAt: null }, { endsAt: { gt: now } }],
-              },
-              select: { productId: true, salePrice: true },
-              orderBy: [{ startsAt: 'desc' }, { createdAt: 'desc' }],
-            })
-          : [],
-        money
-          ? tx.stockMovement.findMany({
-              where: { organizationId, kind: 'receive', unitCost: { not: null } },
-              select: { productId: true, unitCost: true },
-              orderBy: { createdAt: 'desc' },
-            })
-          : [],
-      ]);
+            select: { productId: true, salePrice: true },
+            orderBy: [{ startsAt: 'desc' }, { createdAt: 'desc' }],
+          })
+        : [],
+      money
+        ? tx.stockMovement.findMany({
+            where: { organizationId, kind: 'receive', unitCost: { not: null } },
+            select: { productId: true, unitCost: true },
+            orderBy: { createdAt: 'desc' },
+          })
+        : [],
+    ]);
 
-      // The newest of each: today's price (a running sale first) and the last bought price.
-      const first = <T extends { productId: string }, V>(list: T[], get: (x: T) => V) => {
-        const m = new Map<string, V>();
-        for (const x of list) if (!m.has(x.productId)) m.set(x.productId, get(x));
-        return m;
-      };
-      const saleNow = first(sales, (s) => s.salePrice);
-      const priceNow = first(prices, (p) => p.unitPrice);
-      const lastCost = first(receipts, (r) => r.unitCost!);
-      const everStocked = new Set(stocked.map((s) => s.productId));
+    // The newest of each: today's price (a running sale first) and the last bought price.
+    const first = <T extends { productId: string }, V>(list: T[], get: (x: T) => V) => {
+      const m = new Map<string, V>();
+      for (const x of list) if (!m.has(x.productId)) m.set(x.productId, get(x));
+      return m;
+    };
+    const saleNow = first(sales, (s) => s.salePrice);
+    const priceNow = first(prices, (p) => p.unitPrice);
+    const lastCost = first(receipts, (r) => r.unitCost!);
+    const everStocked = new Set(stocked.map((s) => s.productId));
 
-      // Days of history behind the averages.
-      const started = firstSale ?? now;
-      const historyDays = Math.ceil((now.getTime() - started.getTime()) / 86_400_000);
-      const days = Math.min(SALES_DAYS, Math.max(MIN_DAYS, historyDays));
-      const sold = new Map<string, number>();
-      for (const m of outflow) sold.set(m.productId, (sold.get(m.productId) ?? 0) - m.quantity);
+    // Days of history behind the averages.
+    const started = firstSale ?? now;
+    const historyDays = Math.ceil((now.getTime() - started.getTime()) / 86_400_000);
+    const days = Math.min(SALES_DAYS, Math.max(MIN_DAYS, historyDays));
+    const sold = new Map<string, number>();
+    for (const m of outflow) sold.set(m.productId, (sold.get(m.productId) ?? 0) - m.quantity);
 
-      const items = products.map((p) => {
-        const onHand = p.stockLots.reduce((n, l) => n + l.quantity, 0);
-        const units = sold.get(p.id) ?? 0;
-        const perDay = units / days;
-        const daysLeft = perDay > 0 ? Math.max(0, Math.floor(onHand / perDay)) : null;
-        const state: StockState = p.sellingStoppedAt
-          ? 'stopped'
-          : onHand <= 0
-            ? units > 0 || everStocked.has(p.id)
-              ? 'out'
-              : 'not_stocked'
-            : units === 0
-              ? 'not_selling'
-              : daysLeft! < LOW_DAYS
-                ? 'low'
-                : 'ok';
-        const need =
-          perDay > 0 ? Math.max(0, Math.ceil(perDay * q.cover - Math.max(0, onHand))) : 0;
-        const suggest = state === 'out' || state === 'low' ? need : 0;
-        const boxes = suggest && p.caseQuantity ? Math.ceil(suggest / p.caseQuantity) : null;
-        const dated = p.stockLots
-          .filter((l) => l.quantity > 0 && l.expiresOn)
-          .map((l) => iso(l.expiresOn)!)
-          .sort();
-        const price = money ? (saleNow.get(p.id) ?? priceNow.get(p.id) ?? null) : null;
-        const cost = money ? (lastCost.get(p.id) ?? null) : null;
-        const held = Math.max(0, onHand);
-        return {
-          productId: p.id,
-          name: p.name,
-          productCode: p.productCode,
-          onHand,
-          state,
-          soldLast: units,
-          perDay: Math.round(perDay * 10) / 10,
-          daysLeft,
-          suggest,
-          caseQuantity: p.caseQuantity,
-          suggestBoxes: boxes,
-          nearestExpiry: dated[0] ?? null,
-          expired: dated.some((d) => d < today),
-          expiringSoon: dated.some((d) => d >= today && d <= expiringBy),
-          price,
-          cost,
-          valueAtPrice: price === null ? null : price * held,
-          valueAtCost: cost === null ? null : cost * held,
-        };
-      });
-
-      const inStock = items.filter((i) => i.onHand > 0);
-      const sum = (f: (i: (typeof items)[number]) => number | null) =>
-        inStock.reduce((n, i) => n + (f(i) ?? 0), 0);
-      const count = (s: StockState) => items.filter((i) => i.state === s).length;
+    const items = products.map((p) => {
+      const onHand = p.stockLots.reduce((n, l) => n + l.quantity, 0);
+      const units = sold.get(p.id) ?? 0;
+      const perDay = units / days;
+      const daysLeft = perDay > 0 ? Math.max(0, Math.floor(onHand / perDay)) : null;
+      const state: StockState = p.sellingStoppedAt
+        ? 'stopped'
+        : onHand <= 0
+          ? units > 0 || everStocked.has(p.id)
+            ? 'out'
+            : 'not_stocked'
+          : units === 0
+            ? 'not_selling'
+            : daysLeft! < LOW_DAYS
+              ? 'low'
+              : 'ok';
+      const need = perDay > 0 ? Math.max(0, Math.ceil(perDay * q.cover - Math.max(0, onHand))) : 0;
+      const suggest = state === 'out' || state === 'low' ? need : 0;
+      const boxes = suggest && p.caseQuantity ? Math.ceil(suggest / p.caseQuantity) : null;
+      const dated = p.stockLots
+        .filter((l) => l.quantity > 0 && l.expiresOn)
+        .map((l) => iso(l.expiresOn)!)
+        .sort();
+      const price = money ? (saleNow.get(p.id) ?? priceNow.get(p.id) ?? null) : null;
+      const cost = money ? (lastCost.get(p.id) ?? null) : null;
+      const held = Math.max(0, onHand);
       return {
-        asOf: today,
-        cover: q.cover,
-        lowDays: LOW_DAYS,
-        salesDays: days,
-        money,
-        summary: {
-          products: items.length,
-          inStock: inStock.length,
-          units: sum((i) => i.onHand),
-          valueAtCost: money ? sum((i) => i.valueAtCost) : null,
-          valueAtPrice: money ? sum((i) => i.valueAtPrice) : null,
-          uncostedUnits: money ? sum((i) => (i.cost === null ? i.onHand : 0)) : null,
-          unpricedUnits: money ? sum((i) => (i.price === null ? i.onHand : 0)) : null,
-          out: count('out'),
-          low: count('low'),
-          notSelling: count('not_selling'),
-          notStocked: count('not_stocked'),
-          stopped: count('stopped'),
-          toOrder: items.filter((i) => i.suggest > 0).length,
-          // Decided 2026-12-22 (owner: the Expiring tile showed 0 while Near expiry showed 4):
-          // one number everywhere. Items with stock that expires within the window or has
-          // already expired, as the Expiring filter and the Near expiry tab count them.
-          // `expired` is the part of those already past their date.
-          expiring: items.filter((i) => i.expiringSoon || i.expired).length,
-          expired: items.filter((i) => i.expired).length,
-          // Nothing was ever stocked in or counted: every number above starts from 0.
-          neverStocked: everStocked.size === 0,
-        },
-        items: q.only ? items.filter(ONLY[q.only]) : items,
+        productId: p.id,
+        name: p.name,
+        productCode: p.productCode,
+        onHand,
+        state,
+        soldLast: units,
+        perDay: Math.round(perDay * 10) / 10,
+        daysLeft,
+        suggest,
+        caseQuantity: p.caseQuantity,
+        suggestBoxes: boxes,
+        nearestExpiry: dated[0] ?? null,
+        expired: dated.some((d) => d < today),
+        expiringSoon: dated.some((d) => d >= today && d <= expiringBy),
+        price,
+        cost,
+        valueAtPrice: price === null ? null : price * held,
+        valueAtCost: cost === null ? null : cost * held,
       };
     });
+
+    const inStock = items.filter((i) => i.onHand > 0);
+    const sum = (f: (i: (typeof items)[number]) => number | null) =>
+      inStock.reduce((n, i) => n + (f(i) ?? 0), 0);
+    const count = (s: StockState) => items.filter((i) => i.state === s).length;
+    return {
+      asOf: today,
+      cover: q.cover,
+      lowDays: LOW_DAYS,
+      salesDays: days,
+      money,
+      summary: {
+        products: items.length,
+        inStock: inStock.length,
+        units: sum((i) => i.onHand),
+        valueAtCost: money ? sum((i) => i.valueAtCost) : null,
+        valueAtPrice: money ? sum((i) => i.valueAtPrice) : null,
+        uncostedUnits: money ? sum((i) => (i.cost === null ? i.onHand : 0)) : null,
+        unpricedUnits: money ? sum((i) => (i.price === null ? i.onHand : 0)) : null,
+        out: count('out'),
+        low: count('low'),
+        notSelling: count('not_selling'),
+        notStocked: count('not_stocked'),
+        stopped: count('stopped'),
+        toOrder: items.filter((i) => i.suggest > 0).length,
+        // Decided 2026-12-22 (owner: the Expiring tile showed 0 while Near expiry showed 4):
+        // one number everywhere. Items with stock that expires within the window or has
+        // already expired, as the Expiring filter and the Near expiry tab count them.
+        // `expired` is the part of those already past their date.
+        expiring: items.filter((i) => i.expiringSoon || i.expired).length,
+        expired: items.filter((i) => i.expired).length,
+        // Nothing was ever stocked in or counted: every number above starts from 0.
+        neverStocked: everStocked.size === 0,
+      },
+      items: q.only ? items.filter(ONLY[q.only]) : items,
+    };
   }
 }

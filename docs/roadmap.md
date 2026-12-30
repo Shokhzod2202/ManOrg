@@ -42,9 +42,9 @@ page is a record, not a plan of work.
   **partly built** (near-expiry list: `apps/market-web/src/components/near-expiry.tsx`); markdown
   suggestions are an idea.
 - **Auto reorder with low-stock alerts.** Problem: shops notice empty shelves too late. Idea:
-  alert on low stock and prepare the next order from sales speed. Status: **partly built** (stock
-  status, usual-order guess `apps/api/src/market/usual-order.ts`, order automation); alerts and
-  automatic drafts are an idea.
+  alert on low stock and prepare the next order from sales speed. Status: **built,
+  base version** ([decision](decisions/2026-12-30-low-stock-orders.md)): a notice when items start to
+  run out, and the next orders prepared by supplier for a person to check.
 - **Price comparison across suppliers.** Problem: the same product costs differently at each
   distributor. Idea: show the store each supplier's price side by side when ordering. Status:
   **idea**. Careful: each distributor's prices are its own business data; agree with the owner

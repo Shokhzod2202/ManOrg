@@ -33,6 +33,7 @@ export const PUSH_TYPES = new Set([
   // Store platform M3.
   'stock.expiring',
   'stock.expired',
+  'stock.low',
   // Decided 2026-12-11 (owner): a delivery could not go into stock by itself.
   'stock.receive_needed',
   // Store platform M5: system announcements and ads (ads only with consent).

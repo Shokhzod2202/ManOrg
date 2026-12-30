@@ -74,6 +74,8 @@ export const TEXT: Record<string, string> = {
   'stock.expiring': mark('{item} expires on {expiresOn}.'),
   'stock.expired': mark('{item} has expired ({expiresOn}).'),
   'stock.near_expiry': mark('{near} lots expire within {days} days. {expired} already expired.'),
+  // Decided 2026-12-30: opens the To order list.
+  'stock.low': mark('Running out: {items}. {n} to order in all.'),
   'stock.receive_needed': mark('A delivery from {supplier} needs items chosen to go into stock.'),
   'stock.count_submitted': mark('A stock count is waiting for your approval.'),
   'stock.count_approved': mark('Your stock count was approved.'),
@@ -198,6 +200,7 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
   if (area === 'stock') {
     // Decided 2026-12-11 (owner): the delivery is taken in from Invoices.
     if (n.type === 'stock.receive_needed') return '/app/invoices';
+    if (n.type === 'stock.low') return '/app/inventory?view=to_order';
     return n.type === 'stock.count_submitted'
       ? '/app/inventory?view=approve'
       : n.type === 'stock.count_approved' || n.type === 'stock.count_rejected'
