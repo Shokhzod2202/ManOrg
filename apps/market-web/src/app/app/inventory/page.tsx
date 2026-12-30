@@ -19,6 +19,7 @@ import {
 } from '../../../components/near-expiry';
 import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
+import { PrepareOrders } from '../../../components/prepare-orders';
 import { ScanOrderSheet } from '../../../components/scan-order';
 import { ItemPictures, StockLine, StockLineHead } from '../../../components/stock-line';
 import { Scanner } from '../../../components/scanner';
@@ -934,6 +935,8 @@ export default function Inventory() {
   useEffect(() => {
     const v = new URLSearchParams(window.location.search).get('view');
     if (v === 'expiring' || v === 'count' || v === 'approve') setView(v);
+    // Decided 2026-12-30: the running-out notice opens the To order list.
+    if (v === 'to_order') setFilterOnly('to_order');
   }, []);
   const [moving, setMoving] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -945,6 +948,7 @@ export default function Inventory() {
    * supplier's truck, or into a placed order still due.
    */
   const [ordering, setOrdering] = useState<{ productId: string; name: string } | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const closeOrder = useCallback(() => setOrdering(null), []);
   const [ordered, setOrdered] = useState<ReadonlySet<string>>(new Set());
   // Decided 2026-12-10: every item loads once and the search filters on the phone at once, with
@@ -1187,6 +1191,7 @@ export default function Inventory() {
               open={open}
               onToggle={toggle}
               onOrder={onOrder}
+              onPrepare={onOrder ? () => setPreparing(true) : undefined}
               ordered={ordered}
               isStopped={(id) => stopped.has(id)}
               onSelling={onSelling}
@@ -1235,6 +1240,13 @@ export default function Inventory() {
               </Loaded>
             </>
           )}
+          {preparing ? (
+            <PrepareOrders
+              cover={cover}
+              onClose={() => setPreparing(false)}
+              onAdded={(ids) => setOrdered((was) => new Set([...was, ...ids]))}
+            />
+          ) : null}
           {ordering ? (
             <ScanOrderSheet
               productId={ordering.productId}
