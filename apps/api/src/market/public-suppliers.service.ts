@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
+import { pageOfSorted, type Pagination } from '../common/pagination';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization } from '../database/prisma-client';
 import { newKey, parseKey } from '../storage/storage-keys';
@@ -16,6 +17,19 @@ const CONTENT_TYPE: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
 };
+
+/**
+ * Decided 2026-12-29 (owner): "Sort them by their product numbers and their connection (how many
+ * stores are subscribed)." Most products first, then most stores, then the name.
+ */
+export const byReach = (
+  a: { id: string; name: string; itemCount: number; storeCount: number },
+  b: { id: string; name: string; itemCount: number; storeCount: number },
+) =>
+  b.itemCount - a.itemCount ||
+  b.storeCount - a.storeCount ||
+  a.name.localeCompare(b.name) ||
+  a.id.localeCompare(b.id);
 
 /**
  * Decided 2026-12-22 (owner): "Enable making public my manual suppliers so that my other
@@ -41,18 +55,17 @@ export class PublicSuppliersService {
     private readonly storage: StorageService,
   ) {}
 
-  /** Public Manual suppliers of other organizations whose name has `q`, best match first. */
-  search(user: AuthUser, org: OrgContext, q: string) {
+  /** Every public Manual supplier of other organizations, or those whose name has `q`. */
+  search(user: AuthUser, org: OrgContext, input: Pagination & { q: string }) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const rows = await tx.customSupplier.findMany({
         where: {
           isPublic: true,
           archivedAt: null,
           organizationId: { not: org.organizationId },
-          name: { contains: q, mode: 'insensitive' },
+          organization: { deletedAt: null },
+          ...(input.q ? { name: { contains: input.q, mode: 'insensitive' as const } } : {}),
         },
-        orderBy: [{ name: 'asc' }, { publicAt: 'asc' }],
-        take: 20,
         select: {
           id: true,
           organizationId: true,
@@ -60,52 +73,45 @@ export class PublicSuppliersService {
           phone: true,
           note: true,
           logoKey: true,
-          publicAt: true,
+          addedCount: true,
           organization: { select: { name: true } },
         },
       });
+      const listed = [];
+      // Item counts are read inside each owner's organization (RLS), one at a time.
+      for (const r of rows) {
+        await switchOrganization(tx, r.organizationId);
+        const itemCount = await tx.customSupplierItem.count({
+          where: { supplierId: r.id, archivedAt: null, product: { deletedAt: null } },
+        });
+        // The store that shares it buys from it too.
+        listed.push({ ...r, itemCount, storeCount: r.addedCount + 1 });
+      }
+      await switchOrganization(tx, org.organizationId);
+      const page = pageOfSorted(listed.sort(byReach), input);
       const mine = await tx.customSupplier.findMany({
         where: {
           organizationId: org.organizationId,
           archivedAt: null,
-          copiedFromId: { in: rows.map((r) => r.id) },
+          copiedFromId: { in: page.items.map((r) => r.id) },
         },
         select: { id: true, copiedFromId: true },
       });
       const added = new Map(mine.map((m) => [m.copiedFromId, m.id]));
-      const counts = new Map<string, number>();
-      // Item counts are read inside each owner's organization (RLS), one at a time.
-      for (const r of rows) {
-        await switchOrganization(tx, r.organizationId);
-        counts.set(
-          r.id,
-          await tx.customSupplierItem.count({
-            where: { supplierId: r.id, archivedAt: null, product: { deletedAt: null } },
-          }),
-        );
-      }
-      await switchOrganization(tx, org.organizationId);
-      const lower = q.toLowerCase();
-      const logos = new Map<string, string>();
-      for (const r of rows) if (r.logoKey) logos.set(r.id, await this.storage.signedUrl(r.logoKey));
-      const items = rows
-        .map((r) => ({
+      const items = [];
+      for (const r of page.items)
+        items.push({
           id: r.id,
           name: r.name,
           phone: r.phone,
           note: r.note,
-          logoUrl: logos.get(r.id) ?? null,
+          logoUrl: r.logoKey ? await this.storage.signedUrl(r.logoKey) : null,
           sharedBy: r.organization.name,
-          itemCount: counts.get(r.id) ?? 0,
+          itemCount: r.itemCount,
+          storeCount: r.storeCount,
           addedAs: added.get(r.id) ?? null,
-        }))
-        // Names that start with the words come first.
-        .sort(
-          (a, b) =>
-            Number(!a.name.toLowerCase().startsWith(lower)) -
-            Number(!b.name.toLowerCase().startsWith(lower)),
-        );
-      return { items };
+        });
+      return { items, nextCursor: page.nextCursor };
     });
   }
 
@@ -146,8 +152,15 @@ export class PublicSuppliersService {
           'You already have a supplier with this name. Rename or archive it first.',
         );
 
+      const before = await tx.customSupplier.count({
+        where: { organizationId: storeId, copiedFromId: id },
+      });
       // The owner's list, read inside the owner's organization (RLS).
       await switchOrganization(tx, source.organizationId);
+      // Counted once per store, also when the store archived its copy and adds it again. Not an
+      // edit of the owner's, so the version stays.
+      if (!before)
+        await tx.customSupplier.update({ where: { id }, data: { addedCount: { increment: 1 } } });
       let theirs;
       try {
         theirs = await tx.customSupplierItem.findMany({
