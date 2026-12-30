@@ -14,6 +14,8 @@ export const HABITS = {
   'pick.copy': ['code', 'barcode', 'full'],
   // Decided 2026-12-26 (owner): the store's shift calendar, as in the Bakery app.
   'shifts.span': ['day', 'week', 'month'],
+  // Decided 2026-12-29 (issue 167): how the store pays its Manual suppliers.
+  'supplier.paidBy': ['transfer', 'cash', 'card', 'other'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type HabitKey = keyof typeof HABITS;
