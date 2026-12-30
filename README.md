@@ -23,6 +23,7 @@ photo-proof tasks, ingredient ordering, next-day contractor orders and deliverie
 | `apps/market-mobile` | Haydar Store phone app with barcode scanning (docs/store)            |
 | `apps/client-web`    | haydar.store/client: clients scan, pay and show a pass (docs/client) |
 | `packages/contracts` | `openapi.yaml` (the API contract) and the types generated from it    |
+| `packages/app-core`  | What the native apps share: API client, offline copies and outbox    |
 | `packages/ui`        | Design tokens shared by web and mobile                               |
 | `packages/config`    | Shared TypeScript, ESLint and Prettier config                        |
 | `infra`              | Docker Compose for PostgreSQL 16 and Redis                           |
