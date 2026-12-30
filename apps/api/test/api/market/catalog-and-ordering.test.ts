@@ -176,8 +176,48 @@ describe('a store links to the distributor (M1)', () => {
         id: distId,
         typeLabel: 'Distributor',
         address: 'Yongsan-gu, Seoul',
+        logoUrl: null,
+        itemCount: expect.any(Number),
+        storeCount: 0,
       }),
     ]);
+    // Decided 2026-12-29 (owner): the same list without searching.
+    const listed = await store().get('/market/directory').expect(200);
+    expect(listed.body.items).toEqual(dir.body.items);
+    const products = await dist().get('/market/products?limit=100').expect(200);
+    // A product hidden from stores is not counted.
+    expect(listed.body.items[0].itemCount).toBe(
+      products.body.items.filter((p: { hidden: boolean }) => !p.hidden).length,
+    );
+    expect(products.body.items.length).toBeGreaterThan(listed.body.items[0].itemCount);
+  });
+
+  it('lists the ones with the most products first, page by page (owner, 2026-12-29)', async () => {
+    const other = await api.register('Second Distributor');
+    const otherId = await api.createOrganization(other, 'Aaa Empty Foods', 'distributor');
+    const as = () => api.as(other, otherId);
+    const profile = await as().get('/market/profile').expect(200);
+    await as()
+      .patch('/market/profile')
+      .set('If-Match', String(profile.body.version))
+      .send({ directoryListed: true })
+      .expect(200);
+    const all = (await store().get('/market/directory').expect(200)).body.items;
+    expect(all.map((d: { id: string }) => d.id)).toEqual([distId, otherId]);
+    expect(all[1]).toMatchObject({ itemCount: 0, storeCount: 0 });
+    const first = (await store().get('/market/directory?limit=1').expect(200)).body;
+    expect(first.nextCursor).toBe(distId);
+    const next = (
+      await store().get(`/market/directory?limit=1&cursor=${first.nextCursor}`).expect(200)
+    ).body;
+    expect(next.items.map((d: { id: string }) => d.id)).toEqual([otherId]);
+    expect(next.nextCursor).toBeNull();
+    const now = await as().get('/market/profile').expect(200);
+    await as()
+      .patch('/market/profile')
+      .set('If-Match', String(now.body.version))
+      .send({ directoryListed: false })
+      .expect(200);
   });
 
   it('a store cannot list itself in the directory', async () => {
