@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
 import { type Comparison, SupplierTaxRow, TaxInvoiceForm } from '../../../components/tax-invoices';
+import { AiPrompt } from '../../../components/ai-prompt';
 import { Icon } from '../../../components/icons';
 import { Loaded, PageHead } from '../../../components/ui';
+import { taxInvoicesPrompt } from '../../../lib/ai-prompts';
 import { get } from '../../../lib/api';
 import { seoulDate, shortDate, won } from '../../../lib/format';
 import { useHabit } from '../../../lib/habits';
@@ -129,6 +131,15 @@ export default function TaxInvoices() {
           </>
         )}
       </Loaded>
+
+      <AiPrompt
+        title={t('File them with your AI assistant')}
+        intro={t(
+          'It reads your Hometax list and bank statement, and files the invoices and payments after you agree.',
+        )}
+        prompt={taxInvoicesPrompt(from, to)}
+        testId="tax-invoices-prompt"
+      />
     </div>
   );
 }
