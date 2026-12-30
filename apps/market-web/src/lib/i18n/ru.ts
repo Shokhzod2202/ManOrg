@@ -3337,6 +3337,24 @@ export const ru: Record<string, string> = {
   '{over} over your credit limit. The supplier checks the order before confirming it.':
     'Кредитный лимит превышен на {over}. Поставщик проверит заказ, прежде чем подтвердить.',
   '{amount} over the credit limit': 'Сверх кредитного лимита: {amount}',
+  // Prepare the orders (2026-12-30)
+  'Prepare the orders': 'Подготовить заказы',
+  'On the truck': 'На машине',
+  'Put on the truck': 'На машину',
+  'Nothing is ordered yet. Open each order, check it and place it.':
+    'Пока ничего не заказано. Откройте каждый заказ, проверьте и отправьте.',
+  'Suggested from what is running out. Change any amount, or ✕ to leave it out.':
+    'Предложено по тому, что заканчивается. Измените количество или уберите позицию кнопкой ✕.',
+  'Nothing to prepare: no supplier of yours sells what is left to order.':
+    'Готовить нечего: ни один ваш поставщик не продаёт оставшиеся товары.',
+  'ordered here last': 'в прошлый раз заказывали здесь',
+  cheapest: 'дешевле всего',
+  'Amount of {name}': 'Количество: {name}',
+  'Leave out {name}': 'Убрать: {name}',
+  '{n} more are already on the way or on your truck.': 'Ещё {n} уже в пути или на вашей машине.',
+  'No supplier of yours sells: {items}': 'Ни один ваш поставщик не продаёт: {items}',
+  'Running out: {items}. {n} to order in all.': 'Заканчивается: {items}. Всего к заказу: {n}.',
+  'Items are running out': 'Товары заканчиваются',
   // The day's delivery route (2026-12-30)
   'Delivery route': 'Маршрут доставки',
   'The day’s deliveries in the order to drive.': 'Доставки дня в порядке объезда.',
