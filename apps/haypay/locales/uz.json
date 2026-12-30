@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HayPay",
+    "NSCameraUsageDescription": "HayPay kamera bilan mahsulot shtrix-kodi va doʻkon QR kodini oʻqiydi. Rasm olinmaydi.",
+    "NSLocationWhenInUseUsageDescription": "Qaysi doʻkonda ekaningiz bir marta aniqlanadi va xaritada yaqin doʻkonlar koʻrsatiladi. Joylashuv saqlanmaydi.",
+    "NSFaceIDUsageDescription": "Qulf yoqilganda HayPay yuzingiz bilan ochiladi."
+  },
+  "android": {
+    "app_name": "HayPay"
+  }
+}

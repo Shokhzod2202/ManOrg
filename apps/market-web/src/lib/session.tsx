@@ -23,6 +23,7 @@ import { arrive } from './handoff';
 import { isLocale, type Locale, setLocale, storedLocale, takePicked } from './i18n';
 import { BAKERY_APP_URL } from './links';
 import { mark } from './mark';
+import type { OrgType } from './nav';
 import {
   captureTelegramLaunch,
   markTelegramSignedOut,
@@ -32,7 +33,7 @@ import {
   telegramSignIn,
 } from './telegram-signin';
 
-export type OrgType = 'provider' | 'contractor' | 'distributor';
+export type { OrgType };
 
 export interface Membership {
   id: string;

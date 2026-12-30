@@ -4279,6 +4279,44 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /.well-known/apple-app-site-association:
+    get:
+      operationId: getAppleAppLinks
+      summary: Which iPhone app opens this site's links
+      description: >-
+        Decided 2026-12-29 (owner, native apps plan): a store's QR poster and message links open the
+        HayPay app when it is installed. The store app's server forwards
+        https://haydar.store/.well-known/* here. Not found until APPLE_TEAM_ID is set; the links
+        then open the website, as before.
+      tags: [me]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: Apple's app site association file.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /.well-known/assetlinks.json:
+    get:
+      operationId: getAndroidAppLinks
+      summary: Which Android app opens this site's links
+      description: >-
+        Decided 2026-12-29 (owner, native apps plan). Not found until HAYPAY_ANDROID_CERT_SHA256 is
+        set; the links then open the website, as before.
+      tags: [me]
+      security: []
+      x-tenant-scoped: false
+      responses:
+        '200':
+          description: Android's asset links file.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, additionalProperties: true }
+        '404': { $ref: '#/components/responses/NotFound' }
   /.well-known/oauth-authorization-server:
     get:
       operationId: getOAuthServerMetadata

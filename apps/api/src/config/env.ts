@@ -63,6 +63,27 @@ const schema = z
     EXPO_PUSH_URL: z.string().default('https://exp.host/--/api/v2/push/send'),
     /** Optional: required when "enhanced push security" is on in the Expo project. A secret. */
     EXPO_ACCESS_TOKEN: z.string().optional(),
+    /**
+     * Decided 2026-12-29 (native apps): so store posters open the HayPay app. Both are public values:
+     * the company's Apple team ID, and the SHA-256 fingerprint of the Android signing key (several,
+     * with commas, when Google Play signs with its own key).
+     */
+    APPLE_TEAM_ID: unsetIfEmpty(
+      z
+        .string()
+        .regex(/^[A-Z0-9]{10}$/)
+        .optional(),
+    ),
+    HAYPAY_ANDROID_CERT_SHA256: z
+      .string()
+      .default('')
+      .transform((v) =>
+        v
+          .split(',')
+          .map((x) => x.trim().toUpperCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string().regex(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/))),
     /** Telegram bot (decided 2026-11-13). A secret: only in the server's environment, never in git. */
     TELEGRAM_BOT_TOKEN: z.string().optional(),
     TELEGRAM_BOT_USERNAME: z.string().default('haydar_inc_bot'),
