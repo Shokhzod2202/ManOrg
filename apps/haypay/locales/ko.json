@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HayPay",
+    "NSCameraUsageDescription": "HayPay가 카메라로 상품 바코드와 매장 QR을 읽습니다. 사진은 찍지 않습니다.",
+    "NSLocationWhenInUseUsageDescription": "지금 있는 매장을 한 번 확인하고 지도에 가까운 가게를 보여 줍니다. 위치는 저장하지 않습니다.",
+    "NSFaceIDUsageDescription": "잠금을 켜면 얼굴로 HayPay를 엽니다."
+  },
+  "android": {
+    "app_name": "HayPay"
+  }
+}

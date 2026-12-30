@@ -1267,3 +1267,17 @@ button.place-chip.on {
   flex-wrap: wrap;
   gap: 4px 14px;
 }
+
+/* The public privacy page: comfortable lines on a phone and on a computer. */
+.privacy {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+.privacy ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.privacy li + li {
+  margin-top: 8px;
+}

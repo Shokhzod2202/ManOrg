@@ -295,3 +295,15 @@
   width: 60%;
   border-radius: 6px;
 }
+
+/* Inside the Haydar Systems phone app (decided 2026-12-29): the app draws the top bar and the tab
+   bar itself, so the page leaves them out and gives their room to the content. */
+html[data-in-app] {
+  --tab-body: 0px;
+  --tab-float: 0px;
+  --tab-pad: 0px;
+}
+html[data-in-app] .top,
+html[data-in-app] .tabbar {
+  display: none;
+}
