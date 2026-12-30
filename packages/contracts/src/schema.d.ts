@@ -3443,7 +3443,7 @@ export interface paths {
         put?: never;
         /**
          * Place an order (ORD-2)
-         * @description Any date from today on. Ordering for today closes once that day's delivery is completed (409 DELIVERY_DONE). One order per contractor, provider and day (409 ORDER_EXISTS: send a change request). Everyone at the provider is notified.
+         * @description Any date from today on. Ordering for today closes once that day's delivery is completed (409 DELIVERY_DONE). One order per contractor, provider and day (409 ORDER_EXISTS: send a change request). Past the credit limit of a distributor that refuses such orders: 409 CREDIT_LIMIT. Everyone at the provider is notified.
          */
         post: operations["placeOrder"];
         delete?: never;
@@ -5011,6 +5011,50 @@ export interface paths {
          * @description Orders from the store must be for one of the delivery weekdays (empty means any day), placed before `cutoffDaysBefore` days earlier at `cutoffTime` (null uses the seller's order cut-off time), and worth at least `minOrderValue` won at the store's prices. Audited.
          */
         put: operations["setMarketCustomerTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/customers/{linkId}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much a store may owe, owes and has left (2026-12-30)
+         * @description For a distributor's admins. Used credit is what the store owes now (the official balance) plus its orders not delivered yet, at today's prices for that store.
+         */
+        get: operations["getStoreCredit"];
+        /**
+         * Set or take off a store's credit limit (2026-12-30)
+         * @description Decided 2026-12-30: with `block` false (the default choice) an order past the limit is taken but never confirmed automatically, and shows how far over it is; with `block` true it is refused with 409 CREDIT_LIMIT. A change that takes the store past its limit is not accepted automatically either. Orders already placed and the balance do not change. Audited.
+         */
+        put: operations["setStoreCredit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/suppliers/{id}/credit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The credit limit a supplier gave this store, and what is left of it (2026-12-30)
+         * @description For the store's admins, on the order review. The same numbers its supplier sees; `limit` is null when the supplier set none.
+         */
+        get: operations["getSupplierCredit"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -12485,6 +12529,8 @@ export interface components {
                 status: string;
             } | null;
             version: number;
+            /** @description Only for the seller's people who see money: how many won past the store's credit limit this order was when placed, or null (decided 2026-12-30). */
+            creditOver?: number | null;
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
         };
@@ -12500,6 +12546,18 @@ export interface components {
                 shelf: string | null;
                 barcodes: string[];
             }[];
+        };
+        StoreCredit: {
+            /** @description Whole won; null is no limit. */
+            limit: number | null;
+            /** @description An order past the limit is refused. */
+            block: boolean;
+            /** @description Owed now; negative when the store paid ahead. */
+            owed: number;
+            /** @description Orders not delivered yet */
+            onOrder: number;
+            /** @description Negative when the store is past its limit. */
+            left: number | null;
         };
         MarketOrderTerms: {
             deliveryWeekdays: number[];
@@ -23297,6 +23355,99 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getStoreCredit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreCredit"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setStoreCredit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Whole won; null is no limit. */
+                    limit: number | null;
+                    block: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreCredit"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSupplierCredit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreCredit"];
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

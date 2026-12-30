@@ -3329,6 +3329,25 @@ export const uz: Record<string, string> = {
     '{n} tasining olish narxi yo‘q, shuning uchun pulga kirmagan.',
   'no bought price': 'olish narxi yo‘q',
   '{pct}% margin': 'marja {pct}%',
+  // Credit limit per store
+  'Credit limit': 'Qarz limiti',
+  'Owes now': 'Hozirgi qarzi',
+  'Orders not delivered yet': 'Hali yetkazilmagan buyurtmalar',
+  'Over the limit': 'Limitdan oshgan',
+  'Left to order': 'Buyurtma uchun qoldi',
+  'This store may owe up to (₩, empty: no limit)':
+    'Bu do‘kon ko‘pi bilan qancha qarz bo‘lishi mumkin (₩, bo‘sh: limitsiz)',
+  'Refuse orders over the limit': 'Limitdan oshgan buyurtmalarni qabul qilmaslik',
+  'The store is asked to pay something first or order less.':
+    'Do‘kondan avval to‘lash yoki kamroq buyurtma berish so‘raladi.',
+  'Off: the order comes in and waits for you to confirm it.':
+    'O‘chiq: buyurtma keladi va siz tasdiqlashingizni kutadi.',
+  'Credit left after this order': 'Bu buyurtmadan keyin qoladigan qarz limiti',
+  '{over} over your credit limit. Pay something first, or order less.':
+    'Qarz limitingizdan {over} oshib ketdi. Avval to‘lov qiling yoki kamroq buyurtma bering.',
+  '{over} over your credit limit. The supplier checks the order before confirming it.':
+    'Qarz limitingizdan {over} oshib ketdi. Yetkazib beruvchi buyurtmani tekshirib, keyin tasdiqlaydi.',
+  '{amount} over the credit limit': 'Qarz limitidan {amount} oshgan',
   // Shelf locations (2026-12-30)
   Shelves: 'Javonlar',
   Shelf: 'Javon',
