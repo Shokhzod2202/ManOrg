@@ -6309,3 +6309,112 @@ button.co-need {
   color: var(--green-deep);
   font-weight: 700;
 }
+
+/* Decided 2026-12-30: the day's deliveries in driving order. */
+.route-map {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #eef0f3;
+}
+.route-pin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--on-primary);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.route-pin.done {
+  background: var(--muted);
+  color: var(--card);
+}
+.route-pin.home {
+  background: var(--ink);
+  color: var(--card);
+}
+.route-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route-list .list-row {
+  gap: 10px;
+  padding: 10px 12px;
+}
+.route-stop {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.route-move {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+/* Decided 2026-12-30: shelf locations. */
+.shelf-now {
+  margin-left: 8px;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+.shelf-row {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+  text-align: left;
+}
+.shelf-row:hover {
+  background: none;
+}
+.shelf-move {
+  gap: 8px;
+  padding: 4px 12px 14px;
+}
+.shelf-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+/* A label is black on white in every theme: it is what comes out of the printer. */
+.shelf-label {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 1px dashed #98a2b3;
+  border-radius: 6px;
+  background: #fff;
+  color: #000;
+  break-inside: avoid;
+}
+.shelf-label b {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+.shelf-print {
+  display: none;
+}
+@media print {
+  html:has(body.print-shelves),
+  body.print-shelves {
+    background: #fff !important;
+  }
+  body.print-shelves > :not(:has(.shelf-print)):not(.shelf-print) {
+    display: none !important;
+  }
+  body.print-shelves .shelf-print {
+    display: grid;
+  }
+}
