@@ -853,6 +853,13 @@ main.content {
   gap: 12px;
   min-width: 0;
 }
+/* The gear stays at the right edge, whatever the name's length. */
+.sup-head-row .sup-head {
+  flex: 1;
+}
+.sup-head-row .icon-btn {
+  flex: none;
+}
 /* Decided 2026-12-15 (owner): the Map tab fills the space between the top bar and the tab bar. */
 .main-col:has(.map-page) {
   display: flex;

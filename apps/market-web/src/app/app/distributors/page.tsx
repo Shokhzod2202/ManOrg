@@ -235,7 +235,7 @@ export default function Suppliers() {
                 const row = (
                   <Link
                     key={m.id}
-                    href={`/app/suppliers/own/${m.id}`}
+                    href={`/app/suppliers/own/${m.id}/order`}
                     className="list-row"
                     data-testid="manual-supplier"
                   >
