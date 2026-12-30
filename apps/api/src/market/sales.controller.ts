@@ -18,11 +18,15 @@ import {
   salesReportQuery,
 } from './sales.schemas';
 import { SalesService } from './sales.service';
+import { SlowSellersService } from './slow-sellers.service';
 
 /** Decided 2026-12-09 (owner): what a store sold, in money, for its Today page. */
 @Controller('market/sales')
 export class SalesController {
-  constructor(private readonly sales: SalesService) {}
+  constructor(
+    private readonly sales: SalesService,
+    private readonly slow: SlowSellersService,
+  ) {}
 
   @Get('report')
   @RequireOrg('market.sales.read')
@@ -43,6 +47,13 @@ export class SalesController {
     @ZodQuery(salesBreakdownQuery) q: SalesBreakdownQuery,
   ) {
     return this.sales.breakdown(user, org, q);
+  }
+
+  /** Decided 2026-12-30: what stands on the shelf and hardly sells, with the money in it. */
+  @Get('slow')
+  @RequireOrg('market.sales.read')
+  slowSellers(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.slow.list(user, org);
   }
 
   /** What was recorded on a day, one entry per stock-out or import (to find misdated sales). */
