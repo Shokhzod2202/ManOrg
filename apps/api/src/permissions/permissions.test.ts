@@ -223,6 +223,7 @@ describe('store manager (decided 2026-12-26)', () => {
     'payments.view',
     'payments.submit',
     'payments.confirm',
+    'market.customSuppliers.money',
     'settlement.view',
     'prices.manage',
     'checkout.manage',
