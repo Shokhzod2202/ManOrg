@@ -3299,6 +3299,17 @@ export const uz: Record<string, string> = {
   'I give up this money and these points.': 'Bu pul va ballardan voz kechaman.',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  // A price cut suggested for a batch near its expiry
+  'Sale price': 'Chegirmali narx',
+  'On sale for {price}': 'Chegirmada: {price}',
+  'On sale for {price} until {date}': '{date} gacha chegirmada: {price}',
+  'Cut the price': 'Narxni tushirish',
+  'Less than you paid for it': 'Olgan narxingizdan past',
+  'Enter a price below {price}.': '{price} dan past narx kiriting.',
+  'About {n} may not sell in time. Suggested price: {price} (−{percent}%)':
+    'Taxminan {n} tasi muddatida sotilmasligi mumkin. Tavsiya narx: {price} (−{percent}%)',
+  'Every {product} sells at this price until {date}, not only this batch.':
+    'Faqat shu partiya emas, barcha {product} {date} gacha shu narxda sotiladi.',
   // Suppliers’ items without a product, and the POS (issue 209)
   'Add to the list': 'Ro‘yxatga qo‘shish',
   'Added {name}. Set its box size and price below.':

@@ -22,6 +22,7 @@ import {
   type StockOutInput,
   type StockQuery,
 } from './inventory.schemas';
+import { lastSaleDay } from './catalog.service';
 import { freeSupplierOnlyBarcodes, linkItemsTo } from './item-link';
 import { posStatus } from './pos-status';
 import { sellAgain } from './selling';
@@ -34,7 +35,9 @@ import {
   takeStock,
 } from './stock-ledger';
 import { AUTO_CORRECT, AUTO_RECEIVE, autoStockInOn, supplierMatches } from './auto-receive';
+import { suggestMarkdown } from './markdown';
 import { daysUntilExpiry, nearExpiryWindow } from './near-expiry';
+import { salesPace } from './sales-pace';
 import { parseSaleTime } from './sale-time';
 import { matchesSearch } from './search-text';
 import { barcodeForms } from './gtin';
@@ -1411,11 +1414,29 @@ export class InventoryService {
           location: { select: { id: true, name: true } },
         },
       });
+      const cuts = orgCan(org, 'market.products.manage')
+        ? await this.cutBasis(tx, org, o.timezone, [...new Set(lots.map((l) => l.productId))])
+        : null;
+      // Units of each product in batches that expire before the one being looked at.
+      const ahead = new Map<string, number>();
       return {
         windowDays: days,
         items: lots.map((l) => {
           const expiresOn = iso(l.expiresOn)!;
           const daysLeft = daysUntilExpiry(l.expiresOn!, today);
+          const basis = cuts?.get(l.productId);
+          const cut = basis
+            ? suggestMarkdown({
+                ahead: ahead.get(l.productId) ?? 0,
+                quantity: l.quantity,
+                daysLeft,
+                perDay: basis.perDay,
+                regular: basis.regular,
+                onSale: basis.sale?.salePrice ?? null,
+                expiresOn,
+              })
+            : null;
+          if (daysLeft >= 0) ahead.set(l.productId, (ahead.get(l.productId) ?? 0) + l.quantity);
           return {
             lotId: l.id,
             product: l.product,
@@ -1425,11 +1446,78 @@ export class InventoryService {
             lotCode: l.lotCode,
             daysLeft,
             expired: daysLeft < 0,
+            price: basis?.regular ?? null,
+            sale: basis?.sale ?? null,
+            markdown: cut
+              ? {
+                  ...cut,
+                  belowCost: basis!.cost === null ? null : cut.salePrice < basis!.cost,
+                }
+              : null,
           };
         }),
         nextCursor: null,
       };
     });
+  }
+
+  /**
+   * Decided 2026-12-30: what a price cut is worked out from, per product: its pace, its price, the
+   * sale in force and, for people who may see sales, what it was last bought for.
+   */
+  private async cutBasis(tx: Tx, org: OrgContext, tz: string, ids: string[]) {
+    const organizationId = org.organizationId;
+    const now = new Date();
+    const basis = new Map<
+      string,
+      {
+        perDay: number;
+        regular: number | null;
+        sale: { salePrice: number; until: string | null } | null;
+        cost: number | null;
+      }
+    >();
+    if (ids.length === 0) return basis;
+    const { days, sold } = await salesPace(tx, organizationId, tz, now);
+    const productId = { in: ids };
+    const prices = await tx.productPrice.findMany({
+      where: { organizationId, productId, effectiveFrom: { lte: now } },
+      distinct: ['productId'],
+      orderBy: [{ productId: 'asc' }, { effectiveFrom: 'desc' }, { createdAt: 'desc' }],
+      select: { productId: true, unitPrice: true },
+    });
+    const sales = await tx.productSale.findMany({
+      where: {
+        organizationId,
+        productId,
+        startsAt: { lte: now },
+        OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+      },
+      distinct: ['productId'],
+      orderBy: [{ productId: 'asc' }, { startsAt: 'desc' }, { createdAt: 'desc' }],
+      select: { productId: true, salePrice: true, endsAt: true },
+    });
+    const costs = orgCan(org, 'market.sales.read')
+      ? await tx.stockMovement.findMany({
+          where: { organizationId, productId, kind: 'receive', unitCost: { not: null } },
+          distinct: ['productId'],
+          orderBy: [{ productId: 'asc' }, { createdAt: 'desc' }],
+          select: { productId: true, unitCost: true },
+        })
+      : [];
+    const price = new Map(prices.map((p) => [p.productId, p.unitPrice]));
+    const sale = new Map(sales.map((s) => [s.productId, s]));
+    const cost = new Map(costs.map((c) => [c.productId, c.unitCost]));
+    for (const id of ids) {
+      const s = sale.get(id);
+      basis.set(id, {
+        perDay: (sold.get(id) ?? 0) / days,
+        regular: price.get(id) ?? null,
+        sale: s ? { salePrice: s.salePrice, until: lastSaleDay(s.endsAt) } : null,
+        cost: cost.get(id) ?? null,
+      });
+    }
+    return basis;
   }
 
   /**

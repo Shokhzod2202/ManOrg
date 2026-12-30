@@ -3244,6 +3244,17 @@ export const ko: Record<string, string> = {
   'I give up this money and these points.': '이 금액과 포인트를 포기합니다.',
   'Keep my account': '계정 유지',
   'Delete for good': '영구 삭제',
+  // A price cut suggested for a batch near its expiry
+  'Sale price': '할인가',
+  'On sale for {price}': '{price}에 할인 중',
+  'On sale for {price} until {date}': '{date}까지 {price}에 할인 중',
+  'Cut the price': '가격 내리기',
+  'Less than you paid for it': '매입가보다 낮음',
+  'Enter a price below {price}.': '{price}보다 낮은 가격을 입력하세요.',
+  'About {n} may not sell in time. Suggested price: {price} (−{percent}%)':
+    '약 {n}개가 기한 안에 안 팔릴 수 있습니다. 추천 가격: {price} (−{percent}%)',
+  'Every {product} sells at this price until {date}, not only this batch.':
+    '이 배치만이 아니라 모든 {product} 상품이 {date}까지 이 가격으로 판매됩니다.',
   // Suppliers’ items without a product, and the POS (issue 209)
   'Add to the list': '목록에 추가',
   'Added {name}. Set its box size and price below.':
