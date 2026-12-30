@@ -556,6 +556,7 @@ export const ko: Record<string, string> = {
   'No item has barcode {unknown}.': '바코드 {unknown}인 품목이 없습니다.',
   'No keys yet.': '아직 키가 없습니다.',
   'No listed distributors match.': '일치하는 유통업체가 없습니다.',
+  'No public suppliers yet.': '아직 공개된 공급업체가 없습니다.',
   'No manuals yet.': '아직 매뉴얼이 없습니다.',
   'No notifications yet.': '아직 알림이 없습니다.',
   'No orders for the next 7 days yet.': '앞으로 7일 동안 아직 주문이 없습니다.',

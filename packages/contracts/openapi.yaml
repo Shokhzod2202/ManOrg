@@ -10354,6 +10354,10 @@ paths:
     get:
       operationId: marketDirectory
       summary: Distributors listed in the directory (M1)
+      description: >-
+        Every distributor that chose to be listed, without searching; `q` narrows by name. Decided
+        2026-12-29 (owner): the ones with the most products first, then the ones most stores buy
+        from. Only the two numbers leave the distributor's own data.
       tags:
         - market
       x-tenant-scoped: false
@@ -10389,6 +10393,9 @@ paths:
                         - name
                         - type
                         - typeLabel
+                        - logoUrl
+                        - itemCount
+                        - storeCount
                       properties:
                         id:
                           type: string
@@ -10407,6 +10414,9 @@ paths:
                           type:
                             - string
                             - 'null'
+                        logoUrl: { type: [string, 'null'] }
+                        itemCount: { type: integer, description: Products in its catalog. }
+                        storeCount: { type: integer, description: Stores that buy from it. }
                   nextCursor:
                     $ref: '#/components/schemas/NextCursor'
         '400':
@@ -11715,23 +11725,21 @@ paths:
       operationId: searchPublicSuppliers
       x-tenant-scoped: true
       x-tenant-actor: contractor
-      summary: Find other stores' public Manual suppliers by name (store admins)
+      summary: Other stores' public Manual suppliers (store admins)
       description: >-
         Decided 2026-12-22 (owner): "Enable making public my manual suppliers so that my other
         organization or my friend's organization can set it up easily just by searching and adding
         that public manual Supplier." Only suppliers their owner made public, active, of other
-        organizations; at most 20, names that start with `q` first. `addedAs` is this store's copy
-        when it already added one. A row-level policy lets any organization read public suppliers;
+        organizations. `addedAs` is this store's copy when it already added one. Decided 2026-12-29
+        (owner): all of them are listed without searching, the ones with the most items first, then
+        the ones most stores use; `q` narrows by name. A row-level policy lets any organization read public suppliers;
         their items are read by the server inside the owner's organization only.
       tags: [market]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
-        - {
-            name: q,
-            in: query,
-            required: true,
-            schema: { type: string, minLength: 2, maxLength: 80 },
-          }
+        - { name: q, in: query, schema: { type: string, maxLength: 80, default: '' } }
+        - { name: limit, in: query, schema: *id002 }
+        - { name: cursor, in: query, schema: *id003 }
       responses:
         '200':
           description: OK.
@@ -11739,13 +11747,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, nextCursor]
                 properties:
                   items:
                     type: array
                     items:
                       type: object
-                      required: [id, name, logoUrl, phone, note, sharedBy, itemCount, addedAs]
+                      required:
+                        [id, name, logoUrl, phone, note, sharedBy, itemCount, storeCount, addedAs]
                       properties:
                         id: { type: string, format: uuid }
                         name: { type: string }
@@ -11755,7 +11764,11 @@ paths:
                         note: { type: [string, 'null'] }
                         sharedBy: { type: string, description: The owner store's name. }
                         itemCount: { type: integer }
+                        storeCount:
+                          type: integer
+                          description: The store that shares it and every store that added it.
                         addedAs: { type: [string, 'null'], format: uuid }
+                  nextCursor: { $ref: '#/components/schemas/NextCursor' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
