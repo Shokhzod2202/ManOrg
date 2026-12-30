@@ -3282,6 +3282,17 @@ export const ru: Record<string, string> = {
   'I give up this money and these points.': 'Я отказываюсь от этих денег и баллов.',
   'Keep my account': 'Оставить аккаунт',
   'Delete for good': 'Удалить навсегда',
+  // A price cut suggested for a batch near its expiry
+  'Sale price': 'Цена со скидкой',
+  'On sale for {price}': 'Со скидкой: {price}',
+  'On sale for {price} until {date}': 'Со скидкой до {date}: {price}',
+  'Cut the price': 'Снизить цену',
+  'Less than you paid for it': 'Ниже закупочной цены',
+  'Enter a price below {price}.': 'Введите цену ниже {price}.',
+  'About {n} may not sell in time. Suggested price: {price} (−{percent}%)':
+    'Около {n} шт. могут не продаться в срок. Рекомендуемая цена: {price} (−{percent}%)',
+  'Every {product} sells at this price until {date}, not only this batch.':
+    'Не только эта партия: весь товар «{product}» продаётся по этой цене до {date}.',
   // Prepare the orders (2026-12-30)
   'Prepare the orders': 'Подготовить заказы',
   'On the truck': 'На машине',
