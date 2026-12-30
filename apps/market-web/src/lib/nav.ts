@@ -220,6 +220,8 @@ const DISTRIBUTOR_ONLY = [
   '/app/orders/automation',
   '/app/organization/telegram',
 ];
+/** Pages under an open one that only stores use: what suppliers send that the POS has not got. */
+const STORE_ONLY = ['/app/inventory/unregistered'];
 /** Pages under Organization management (open to everyone) that only admins use. */
 const ADMINS_ONLY = ['/app/organization/notifications', '/app/organization/telegram'];
 
@@ -232,5 +234,6 @@ export function mayOpen(path: string, type: OrgType, role: 'admin' | 'employee',
   const open = [...allowedPaths(navFor(type, role, manager)), '/app/notifications'];
   if (!open.some((h) => isUnder(path, h))) return false;
   if (type !== 'distributor' && DISTRIBUTOR_ONLY.some((h) => isUnder(path, h))) return false;
+  if (type !== 'contractor' && STORE_ONLY.some((h) => isUnder(path, h))) return false;
   return role === 'admin' || !ADMINS_ONLY.some((h) => isUnder(path, h));
 }
