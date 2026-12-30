@@ -45,3 +45,6 @@ export { ORDER_PROMPT } from '../../market-web/src/lib/ai-prompts';
 export { categoriesOf, keyOf } from '../../market-web/src/lib/order-lines';
 export * from '../../market-web/src/lib/sell-unit';
 export { move, sortSuppliers } from '../../market-web/src/lib/supplier-sort';
+export * from '../../market-web/src/lib/checkout-lists';
+export * from '../../market-web/src/lib/coupon-lists';
+export { phoneText } from '../../market-web/src/lib/phone-text';

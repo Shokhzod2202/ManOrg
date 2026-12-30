@@ -85,7 +85,15 @@ export function AppBar({
             color={chipInk}
             onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))}
           />
-          <Txt size={18} w={700} color={ink} numberOfLines={1} style={{ flex: 1 }}>
+          {/* A long name stays whole on two smaller lines. */}
+          <Txt
+            size={(title?.length ?? 0) > 14 ? 15 : 18}
+            w={700}
+            color={ink}
+            numberOfLines={2}
+            maxFontSizeMultiplier={1.2}
+            style={{ flex: 1 }}
+          >
             {title}
           </Txt>
         </>
