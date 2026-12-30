@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ConfirmDialog, removalLine } from './confirm-dialog';
 import { ErrorNote, Loaded } from './ui';
 import { get, post, put } from '../lib/api';
-import { shortDate } from '../lib/format';
+import { shortDate, won } from '../lib/format';
 import { t } from '../lib/i18n';
 import { useAction, useLoad } from '../lib/use-load';
 
@@ -16,6 +16,16 @@ export interface NearLot {
   expiresOn: string;
   daysLeft: number;
   expired: boolean;
+  /** Prices are there only for people who manage products (decided 2026-12-30). */
+  price?: number | null;
+  sale?: { salePrice: number; until: string | null } | null;
+  markdown?: {
+    leftOver: number;
+    percent: number;
+    salePrice: number;
+    until: string;
+    belowCost: boolean | null;
+  } | null;
 }
 
 export interface NearExpiryListData {
@@ -110,6 +120,111 @@ export function FixExpiry({
       <div className="row">
         <button disabled={act.busy || !valid} data-testid={`fix-expiry-save-${lotId}`}>
           {t('Save date')}
+        </button>
+        <button type="button" className="ghost" disabled={act.busy} onClick={() => setOpen(false)}>
+          {t('Cancel')}
+        </button>
+      </div>
+      <ErrorNote error={act.error} />
+    </form>
+  );
+}
+
+/**
+ * Decided 2026-12-30 (owner): a batch that would not sell out in time suggests a price cut. The
+ * suggestion is grey until the person opens it; the price can be changed, and nothing goes on
+ * sale before Put on sale is pressed in the form.
+ */
+export function PriceCut({ lot, onDone }: { lot: NearLot; onDone: () => void }) {
+  const act = useAction();
+  const cut = lot.markdown;
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  if (!cut || lot.price == null)
+    return lot.sale ? (
+      <span className="small" data-testid={`on-sale-${lot.lotId}`}>
+        {lot.sale.until
+          ? t('On sale for {price} until {date}', {
+              price: won(lot.sale.salePrice),
+              date: shortDate(lot.sale.until),
+            })
+          : t('On sale for {price}', { price: won(lot.sale.salePrice) })}
+      </span>
+    ) : null;
+  const price = /^\d+$/.test(text) ? Number(text) : null;
+  const valid = price !== null && price > 0 && price < lot.price;
+  if (!open)
+    return (
+      <div className="price-cut" data-testid={`price-cut-${lot.lotId}`}>
+        <span className="muted small">
+          {t('About {n} may not sell in time. Suggested price: {price} (−{percent}%)', {
+            n: cut.leftOver,
+            price: won(cut.salePrice),
+            percent: cut.percent,
+          })}
+        </span>
+        <button
+          type="button"
+          className="ghost"
+          data-testid={`price-cut-open-${lot.lotId}`}
+          onClick={() => {
+            setText(String(cut.salePrice));
+            setOpen(true);
+          }}
+        >
+          {t('Cut the price')}
+        </button>
+      </div>
+    );
+  return (
+    <form
+      className="fix-expiry stack"
+      data-testid={`price-cut-form-${lot.lotId}`}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!valid) return;
+        const r = await act.run(() =>
+          put(`/market/products/${lot.product.id}/sale`, { salePrice: price, until: cut.until }),
+        );
+        if (r !== undefined) {
+          setOpen(false);
+          onDone();
+        }
+      }}
+    >
+      <label className="small muted">
+        {t('Sale price')}
+        <input
+          inputMode="numeric"
+          value={text}
+          aria-label={t('Sale price')}
+          data-testid={`price-cut-price-${lot.lotId}`}
+          onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
+        />
+      </label>
+      {valid ? (
+        <span className="small">
+          {won(lot.price)} → <b>{won(price)}</b>
+        </span>
+      ) : (
+        <span className="small muted">
+          {t('Enter a price below {price}.', { price: won(lot.price) })}
+        </span>
+      )}
+      {cut.belowCost && valid && price <= cut.salePrice ? (
+        <span className="small pill warn" style={{ justifySelf: 'start' }}>
+          {t('Less than you paid for it')}
+        </span>
+      ) : null}
+      <span className="small muted">
+        {t('Every {product} sells at this price until {date}, not only this batch.', {
+          product: lot.product.name,
+          date: shortDate(cut.until),
+        })}
+      </span>
+      <div className="row">
+        <button disabled={act.busy || !valid} data-testid={`price-cut-save-${lot.lotId}`}>
+          {t('Put on sale')}
         </button>
         <button type="button" className="ghost" disabled={act.busy} onClick={() => setOpen(false)}>
           {t('Cancel')}
@@ -228,6 +343,7 @@ export function NearExpiryList({
                     </button>
                     <FixExpiry lotId={l.lotId} expiresOn={l.expiresOn} onDone={onDone} />
                   </div>
+                  <PriceCut lot={l} onDone={onDone} />
                 </div>
               );
             })}
