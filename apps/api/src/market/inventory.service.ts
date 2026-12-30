@@ -22,6 +22,8 @@ import {
   type StockOutInput,
   type StockQuery,
 } from './inventory.schemas';
+import { freeSupplierOnlyBarcodes, linkItemsTo } from './item-link';
+import { posStatus } from './pos-status';
 import { sellAgain } from './selling';
 import {
   addStock,
@@ -323,10 +325,17 @@ export class InventoryService {
         d.lines.map((l) => l.productId),
       );
       const inStock = await deliveryInStock(tx, org.organizationId, d.id);
+      const pos = await posStatus(
+        tx,
+        org.organizationId,
+        d.lines.map((l) => found.get(l.productId)?.match?.id),
+      );
       return {
         received: inStock.size > 0,
         autoStockIn: await this.autoStockIn(tx, org, d.id, d.organizationId),
-        canCreate: orgCan(org, 'market.products.manage'),
+        // Decided 2026-12-30 (owner, issue 209): with a POS, products come from the POS only.
+        canCreate: !pos.posName && orgCan(org, 'market.products.manage'),
+        posName: pos.posName,
         takeOut: await this.takeOutPlan(tx, org, d, inStock, found),
         lines: d.lines
           .filter((l) => l.deliveredQuantity > 0)
@@ -338,6 +347,7 @@ export class InventoryService {
               deliveredQuantity: l.deliveredQuantity,
               barcodes: f?.supplier.barcodes.map((b) => b.barcode) ?? [],
               match: f?.match ?? null,
+              stockStatus: pos.of(f?.match?.id),
             };
           }),
       };
@@ -396,6 +406,14 @@ export class InventoryService {
         throw Errors.forbidden(
           'Only an admin can add new items. Ask an admin to take this delivery in.',
         );
+      if (input.lines.some((l) => l.create && !l.productId)) {
+        const { posName } = await posStatus(tx, org.organizationId, []);
+        if (posName)
+          throw Errors.unprocessable(
+            'REGISTER_IN_POS',
+            `Your products come from ${posName}. Register the new ones there first, or set them to 0.`,
+          );
+      }
       const found = await this.matches(
         tx,
         org,
@@ -608,6 +626,13 @@ export class InventoryService {
       | undefined,
     fallbackName: string,
   ): Promise<string> {
+    await freeSupplierOnlyBarcodes(
+      tx,
+      this.audit,
+      actorFor(user),
+      org.organizationId,
+      s?.barcodes.map((b) => b.barcode) ?? [],
+    );
     const taken = new Set(
       (
         await tx.productBarcode.findMany({
@@ -651,6 +676,7 @@ export class InventoryService {
         barcodes: s?.barcodes.map((b) => b.barcode) ?? [],
       },
     });
+    await linkItemsTo(tx, this.audit, actorFor(user), org.organizationId, product.id);
     return product.id;
   }
 
@@ -1474,6 +1500,7 @@ export class InventoryService {
         expiryAlertDays: o.expiryAlertDays,
         autoReceiveDeliveries: o.autoReceiveDeliveries,
         nearExpiryDays: o.nearExpiryDays,
+        posName: o.posName,
       };
     });
   }
@@ -1486,6 +1513,7 @@ export class InventoryService {
       expiryAlertDays?: number[];
       autoReceiveDeliveries?: boolean;
       nearExpiryDays?: number | null;
+      posName?: string | null;
     },
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
@@ -1498,12 +1526,14 @@ export class InventoryService {
       const auto = input.autoReceiveDeliveries ?? before.autoReceiveDeliveries;
       const near =
         input.nearExpiryDays === undefined ? before.nearExpiryDays : input.nearExpiryDays;
+      const posName = input.posName === undefined ? before.posName : input.posName;
       await tx.organization.update({
         where: { id: org.organizationId },
         data: {
           expiryAlertDays: sorted,
           autoReceiveDeliveries: auto,
           nearExpiryDays: near,
+          posName,
           version: { increment: 1 },
         },
       });
@@ -1517,10 +1547,21 @@ export class InventoryService {
           expiryAlertDays: before.expiryAlertDays,
           autoReceiveDeliveries: before.autoReceiveDeliveries,
           nearExpiryDays: before.nearExpiryDays,
+          posName: before.posName,
         },
-        after: { expiryAlertDays: sorted, autoReceiveDeliveries: auto, nearExpiryDays: near },
+        after: {
+          expiryAlertDays: sorted,
+          autoReceiveDeliveries: auto,
+          nearExpiryDays: near,
+          posName,
+        },
       });
-      return { expiryAlertDays: sorted, autoReceiveDeliveries: auto, nearExpiryDays: near };
+      return {
+        expiryAlertDays: sorted,
+        autoReceiveDeliveries: auto,
+        nearExpiryDays: near,
+        posName,
+      };
     });
   }
 

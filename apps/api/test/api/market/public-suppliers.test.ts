@@ -178,10 +178,10 @@ describe('public Manual suppliers', () => {
       .expect(404);
   });
 
-  it("adds a copy: items become the store's own, without prices", async () => {
+  it('adds a copy: its items come whole, make no product, and have no prices', async () => {
     await api.as(cashier, friendId).post(`/market/public-suppliers/${supplierId}/add`).expect(403);
     const r = await friend().post(`/market/public-suppliers/${supplierId}/add`).expect(201);
-    expect(r.body).toMatchObject({ name: 'KB Halal', items: 2, newProducts: 1 });
+    expect(r.body).toMatchObject({ name: 'KB Halal', items: 2, linked: 1, newProducts: 0 });
     copyId = r.body.customSupplierId;
     const copy = await friend().get(`/market/custom-suppliers/${copyId}`).expect(200);
     expect(copy.body).toMatchObject({ name: 'KB Halal', phone: '010-1234-5678', public: false });
@@ -201,16 +201,22 @@ describe('public Manual suppliers', () => {
       ['Basmati rice 5 kg', 'box', 4, null],
       ['Oil (ours)', 'piece', 1, null],
     ]);
-    // The new rice item has the barcode and its own copy of the picture.
-    const rice = await asOwner({ organizationId: friendId, userId: null }, (tx) =>
-      tx.product.findFirst({
-        where: { organizationId: friendId, name: 'Basmati rice 5 kg' },
-        include: { barcodes: true },
-      }),
+    // Issue 209: the rice is the supplier's item with its barcode and its own copy of the picture;
+    // the friend's products do not change.
+    const riceLine = (
+      copy.body.items as {
+        name: string;
+        productId: string | null;
+        barcode: string;
+        imageKey: string;
+      }[]
+    ).find((i) => i.name === 'Basmati rice 5 kg')!;
+    expect(riceLine).toMatchObject({ productId: null, barcode: '8801234500017' });
+    expect(riceLine.imageKey.startsWith(`${friendId}.product.`)).toBe(true);
+    const products = await asOwner({ organizationId: friendId, userId: null }, (tx) =>
+      tx.product.findMany({ where: { organizationId: friendId }, select: { name: true } }),
     );
-    expect(rice?.barcodes.map((b) => b.barcode)).toEqual(['8801234500017']);
-    expect(rice?.caseQuantity).toBe(4);
-    expect(rice?.imageUrl.startsWith(`${friendId}.product.`)).toBe(true);
+    expect(products).toEqual([{ name: 'Oil (ours)' }]);
     // The oil is the friend's own item, not a new one.
     const oils = await asOwner({ organizationId: friendId, userId: null }, (tx) =>
       tx.product.count({

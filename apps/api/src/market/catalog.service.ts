@@ -34,6 +34,7 @@ import { MAX_PRODUCT_IMAGE_BYTES } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
 import type { SellUnit } from './sell-unit';
 import { barcodeForms } from './gtin';
+import { freeSupplierOnlyBarcodes, linkItemsTo } from './item-link';
 import { parseScaleBarcode, scaleItemBarcodes } from './scale-barcode';
 import { productsNeedingCount } from './stock-ledger';
 import { GeocodeService } from '../organizations/geocode';
@@ -184,12 +185,19 @@ export class CatalogService {
       throw Errors.conflict('PRODUCT_CODE_TAKEN', 'Another product already uses this code.');
   }
 
-  private async assertBarcodeFree(tx: Tx, org: OrgContext, barcode: string) {
+  private async assertBarcodeFree(tx: Tx, user: AuthUser, org: OrgContext, barcode: string) {
+    await freeSupplierOnlyBarcodes(tx, this.audit, actorFor(user), org.organizationId, [barcode]);
     const taken = await tx.productBarcode.findFirst({
       where: { organizationId: org.organizationId, barcode },
       select: { id: true },
     });
     if (taken) throw Errors.conflict('BARCODE_TAKEN', 'Another product already has this barcode.');
+  }
+
+  /** Decided 2026-12-30 (owner, issue 209): suppliers' items with its barcode are linked to it. */
+  private async linkItems(tx: Tx, user: AuthUser, org: OrgContext, productId: string) {
+    if (org.organizationType === 'contractor')
+      await linkItemsTo(tx, this.audit, actorFor(user), org.organizationId, productId);
   }
 
   /**
@@ -389,7 +397,7 @@ export class CatalogService {
       if (codes.has(b.barcode))
         throw Errors.validation({ barcodes: ['The same barcode is listed twice.'] });
       codes.add(b.barcode);
-      await this.assertBarcodeFree(tx, org, b.barcode);
+      await this.assertBarcodeFree(tx, user, org, b.barcode);
     }
     if (input.typeId) await this.assertType(tx, org, input.typeId);
     if (input.imageKey) await this.assertImage(org, input.imageKey);
@@ -424,6 +432,7 @@ export class CatalogService {
           unitsPerScan: b.unitsPerScan,
         })),
       });
+      await this.linkItems(tx, user, org, created.id);
     }
     if (input.anchorPrice !== undefined) {
       await tx.productPrice.create({
@@ -468,7 +477,8 @@ export class CatalogService {
       if (input.typeId) await this.assertType(tx, org, input.typeId);
       if (input.imageKey) await this.assertImage(org, input.imageKey);
       if (input.moreImageKeys) await this.assertImages(org, input.moreImageKeys);
-      if (input.barcode !== undefined) await this.setOnlyBarcode(tx, org, before, input.barcode);
+      if (input.barcode !== undefined)
+        await this.setOnlyBarcode(tx, user, org, before, input.barcode);
       const result = await tx.product.updateMany({
         where: { id, organizationId: org.organizationId, version },
         data: {
@@ -553,12 +563,13 @@ export class CatalogService {
    */
   private async setOnlyBarcode(
     tx: Tx,
+    user: AuthUser,
     org: OrgContext,
     product: { id: string; barcodes: { id: string; barcode: string }[] },
     barcode: string | null,
   ) {
     const keep = product.barcodes.find((b) => b.barcode === barcode);
-    if (barcode && !keep) await this.assertBarcodeFree(tx, org, barcode);
+    if (barcode && !keep) await this.assertBarcodeFree(tx, user, org, barcode);
     await tx.productBarcode.deleteMany({
       where: {
         organizationId: org.organizationId,
@@ -570,6 +581,7 @@ export class CatalogService {
       await tx.productBarcode.create({
         data: { organizationId: org.organizationId, productId: product.id, barcode },
       });
+    if (barcode && !keep) await this.linkItems(tx, user, org, product.id);
   }
 
   setAnchorPrice(user: AuthUser, org: OrgContext, id: string, unitPrice: number) {
@@ -697,7 +709,7 @@ export class CatalogService {
   addBarcode(user: AuthUser, org: OrgContext, id: string, input: BarcodeInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
       await this.find(tx, org, id);
-      await this.assertBarcodeFree(tx, org, input.barcode);
+      await this.assertBarcodeFree(tx, user, org, input.barcode);
       const row = await tx.productBarcode.create({
         data: {
           organizationId: org.organizationId,
@@ -714,6 +726,7 @@ export class CatalogService {
         entityId: id,
         after: { barcode: row.barcode, unitsPerScan: row.unitsPerScan },
       });
+      await this.linkItems(tx, user, org, id);
       return this.view(tx, await this.find(tx, org, id));
     });
   }

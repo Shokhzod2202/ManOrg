@@ -799,6 +799,7 @@ describe('barcode and stock-in tools (decided 2026-12-11)', () => {
       expiryAlertDays: [5, 2],
       autoReceiveDeliveries: false,
       nearExpiryDays: null,
+      posName: null,
     });
   });
 });
@@ -1009,6 +1010,57 @@ describe('suppliers’ payments, tax invoices and details (decided 2026-12-29, i
         invoices: [{ approvalNumber: '2026122841000012ABCD1234', hasFile: false }],
       },
     ]);
+  });
+
+  // Decided 2026-12-30 (owner, issue 209): a price list never makes products in the store.
+  it('imports a price list, links an item, and reports what the POS has', async () => {
+    const c = await connect('write');
+    const use = async (name: string, args: object = {}) =>
+      (await call(c.access_token, name, args).expect(200)) as Answer;
+    const rows = [
+      { name: 'Кефир 1 л', barcodes: ['4600000009010'], price: 2_400, unit: 'piece' },
+      { name: 'Сыр', product_code: 'G-9', category: 'Молоко', units_per_box: 6, price: 30_000 },
+    ];
+    const products = async () =>
+      (await store().get('/market/products?limit=100').expect(200)).body.items.length;
+    const before = await products();
+    const send = () =>
+      use('import_manual_supplier_items', { supplier_id: supplierId, items: rows });
+    expect(json(await send())).toMatchObject({ added: 2, linked: 0 });
+    expect(json(await send())).toMatchObject({ added: 0, updated: 0, unchanged: 2 });
+    expect(await products()).toBe(before);
+
+    const list = json(await use('manual_supplier_items', { supplier_id: supplierId }));
+    const cheese = list.items.find((i: { name: string }) => i.name === 'Сыр');
+    expect(cheese).toMatchObject({ code: 'G-9', category: 'Молоко' });
+    expect(cheese).not.toHaveProperty('product_id');
+    const productId = (
+      await store()
+        .post('/market/products')
+        .send({ name: 'Cheese', barcodes: [{ barcode: '8800000099011' }] })
+        .expect(201)
+    ).body.id;
+    json(
+      await use('link_manual_supplier_item', {
+        supplier_id: supplierId,
+        item_id: cheese.id,
+        version: cheese.version,
+        product_id: productId,
+      }),
+    );
+
+    const report = { products: [{ barcode: '8800000099011' }, { barcode: '4600000009010' }] };
+    expect(text(await use('report_pos_products', report))).toContain('NO_POS');
+    expect(json(await use('set_stock_settings', { pos_name: 'UP Solution' })).posName).toBe(
+      'UP Solution',
+    );
+    expect(json(await use('report_pos_products', report))).toMatchObject({
+      registered: 1,
+      already: 0,
+      unknown: ['4600000009010'],
+    });
+    expect(json(await use('unregistered_products'))).toMatchObject({ posName: 'UP Solution' });
+    json(await use('set_stock_settings', { pos_name: null }));
   });
 
   it('fills in the business details it read', async () => {

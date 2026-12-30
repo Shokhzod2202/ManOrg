@@ -4,6 +4,7 @@ import { CatalogController } from './catalog.controller';
 import { CatalogService } from './catalog.service';
 import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
+import { PosProductsService } from './pos-products.service';
 import { JoinLinksController } from './join-links.controller';
 import { JoinLinksService } from './join-links.service';
 import { CatalogLinksController } from './catalog-links.controller';
@@ -82,6 +83,7 @@ import { GeocodeService } from '../organizations/geocode';
     CatalogService,
     GeocodeService,
     InventoryService,
+    PosProductsService,
     WorkplaceService,
     JoinLinksService,
     CatalogLinksService,

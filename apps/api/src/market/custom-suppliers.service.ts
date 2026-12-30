@@ -9,10 +9,13 @@ import { parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import { assertPieceFields, pricePerPiece } from './custom-item-units';
 import { assertCategory, workingCategories } from './custom-supplier-categories.service';
+import { type Code, itemCodes, linkForms, productIndex, soleMatch } from './item-link';
+import { posStatus, type StockStatus } from './pos-status';
 import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import {
   type AddCustomItemInput,
   type CreateCustomSupplierInput,
+  type ImportCustomItemsInput,
   type MergeCustomSupplierInput,
   type UpdateCustomItemInput,
   type UpdateCustomSupplierInput,
@@ -50,7 +53,10 @@ const ITEM_INCLUDE = {
 
 type ItemRow = {
   id: string;
-  productId: string;
+  /** Decided 2026-12-30 (owner, issue 209): null while the store has no product for it. */
+  productId: string | null;
+  barcodes: unknown;
+  productCode: string | null;
   supplierName: string | null;
   imageKey: string | null;
   unit: string;
@@ -70,13 +76,79 @@ type ItemRow = {
     productCode: string | null;
     caseQuantity: number | null;
     deletedAt: Date | null;
-    barcodes: { barcode: string; unitsPerScan: number }[];
-  };
+    barcodes: Code[];
+  } | null;
 };
 
+/** On the supplier's list now: not taken off, and its product (when it has one) is not deleted. */
+export const ON_LIST = {
+  archivedAt: null,
+  OR: [{ productId: null }, { product: { deletedAt: null } }],
+};
+
+type Named = { supplierName: string | null; product: { name: string } | null };
+/** The name on orders: the supplier's own, else the store's product. */
+export const itemName = (i: Named): string => i.supplierName ?? i.product?.name ?? '';
+
+/** The supplier's own barcodes, then those of the product it is linked to. */
+export function allCodes(i: { barcodes: unknown; product: { barcodes: Code[] } | null }): Code[] {
+  const own = itemCodes(i.barcodes);
+  const has = new Set(own.map((c) => c.barcode));
+  return [...own, ...(i.product?.barcodes ?? []).filter((c) => !has.has(c.barcode))];
+}
+
+/** What an item keeps of a product when the link goes, so nothing about it is lost. */
+export function detached(i: ItemRow) {
+  return {
+    productId: null,
+    supplierName: itemName(i),
+    imageKey: i.imageKey || i.product?.imageUrl || null,
+    barcodes: allCodes(i),
+    productCode: i.productCode ?? i.product?.productCode ?? null,
+  };
+}
+
+const isArchived = (i: ItemRow) => i.archivedAt !== null || !!i.product?.deletedAt;
+
 /** The item's own barcode: the one that counts one piece, or else the first one added. */
-export function itemBarcode(barcodes: { barcode: string; unitsPerScan: number }[]): string | null {
+export function itemBarcode(barcodes: Code[]): string | null {
   return (barcodes.find((b) => b.unitsPerScan === 1) ?? barcodes[0])?.barcode ?? null;
+}
+
+/** The item of the list a row means: the same barcode, else the same code, else the same name. */
+function listedAs(
+  list: ItemRow[],
+  r: { name: string; barcodes?: Code[]; productCode?: string | null },
+): ItemRow | undefined {
+  const codes = new Set((r.barcodes ?? []).map((c) => c.barcode));
+  const byCode = codes.size
+    ? list.find((i) => allCodes(i).some((c) => codes.has(c.barcode)))
+    : undefined;
+  if (byCode) return byCode;
+  const code = r.productCode;
+  const same = code ? list.find((i) => i.productCode === code) : undefined;
+  if (same) return same;
+  const name = r.name.trim().toLowerCase();
+  return list.find((i) => {
+    if (itemName(i).trim().toLowerCase() !== name) return false;
+    // The same name with another barcode or code is another item (another size, say).
+    if (codes.size && itemCodes(i.barcodes).length) return false;
+    return !(code && i.productCode);
+  });
+}
+
+const merged = (was: Code[], more: Code[]): Code[] => {
+  const given = new Set(more.map((c) => c.barcode));
+  return [...more, ...was.filter((c) => !given.has(c.barcode))];
+};
+
+/** Nothing in `data` differs from what the item has. */
+function sameAs(i: ItemRow, data: Record<string, unknown>): boolean {
+  return Object.entries(data).every(([k, v]) =>
+    k === 'barcodes'
+      ? JSON.stringify(itemCodes(i.barcodes)) === JSON.stringify(v)
+      : i[k as keyof ItemRow] === v,
+  );
 }
 
 /**
@@ -131,18 +203,19 @@ export class CustomSuppliersService {
     });
   }
 
-  async showItem(i: ItemRow) {
-    const key = i.imageKey || i.product.imageUrl || null;
+  async showItem(i: ItemRow, stockStatus?: StockStatus) {
+    const key = i.imageKey || i.product?.imageUrl || null;
     return {
       id: i.id,
       productId: i.productId,
-      name: i.product.name,
+      // The store's own name for it, or the supplier's when the store has no product for it.
+      name: i.product?.name ?? itemName(i),
       // Decided 2026-12-29 (issue 164): what the supplier calls it; orders carry this name.
       supplierName: i.supplierName,
       // Decided 2026-12-29 (issue 166): null is Other; an item of a removed category is there too.
       categoryId: i.category && !i.category.archivedAt ? i.categoryId : null,
-      productCode: i.product.productCode,
-      barcode: itemBarcode(i.product.barcodes),
+      productCode: i.productCode ?? i.product?.productCode ?? null,
+      barcode: itemBarcode(allCodes(i)),
       imageKey: i.imageKey,
       imageUrl: key ? await this.storage.signedUrl(key) : null,
       // Decided 2026-12-29 (issue 165): lists show the small copy; null when there is none yet.
@@ -155,7 +228,8 @@ export class CustomSuppliersService {
       pricePerPiece: pricePerPiece(i),
       alsoByPiece: i.alsoByPiece,
       starred: i.starred,
-      archived: i.archivedAt !== null || i.product.deletedAt !== null,
+      archived: isArchived(i),
+      ...(stockStatus ? { stockStatus } : {}),
       version: i.version,
     };
   }
@@ -203,23 +277,32 @@ export class CustomSuppliersService {
   }
 
   async get(user: AuthUser, org: OrgContext, id: string) {
-    const { supplier, items, categories } = await this.db.run(dbContext(user, org), async (tx) => {
-      const s = await this.find(tx, org, id);
-      const items = await this.itemRows(tx, org, id);
-      const count = items.filter((i) => !i.archivedAt && !i.product.deletedAt).length;
-      const categories = await workingCategories(tx, org, id);
-      return {
-        supplier: await this.shown(s, count, await this.orgNames(tx, [s])),
-        items,
-        categories,
-      };
-    });
+    const { supplier, items, categories, pos } = await this.db.run(
+      dbContext(user, org),
+      async (tx) => {
+        const s = await this.find(tx, org, id);
+        const items = await this.itemRows(tx, org, id);
+        const count = items.filter((i) => !isArchived(i)).length;
+        const categories = await workingCategories(tx, org, id);
+        return {
+          supplier: await this.shown(s, count, await this.orgNames(tx, [s])),
+          items,
+          categories,
+          pos: await posStatus(
+            tx,
+            org.organizationId,
+            items.map((i) => i.productId),
+          ),
+        };
+      },
+    );
     // Picture links ask the file storage, hundreds of times on a long list: not while a
     // transaction is open (issue 165).
     return {
       ...supplier,
       categories,
-      items: await Promise.all(items.map((i) => this.showItem(i))),
+      posName: pos.posName,
+      items: await Promise.all(items.map((i) => this.showItem(i, pos.of(i.productId)))),
     };
   }
 
@@ -372,30 +455,22 @@ export class CustomSuppliersService {
   }
 
   /**
-   * Adds one of the store's own items to the supplier's list. Box is the default with the item's
-   * case quantity as the pieces in a box; by the piece is always one. An item is listed once.
+   * Adds an item to the supplier's list: one of the store's own products, or (decided 2026-12-30,
+   * owner, issue 209) the supplier's item by its name, barcodes and product code. The second never
+   * makes a product: it is linked when exactly one product has its barcode, else it stands on its
+   * own. Box is the default with the product's case quantity as the pieces in a box; by the piece
+   * is always one. An item is listed once.
    */
   addItem(user: AuthUser, org: OrgContext, supplierId: string, input: AddCustomItemInput) {
     return this.db.run(dbContext(user, org), async (tx) => {
       const s = await this.find(tx, org, supplierId);
       if (s.archivedAt)
         throw Errors.conflict('SUPPLIER_ARCHIVED', 'Bring this supplier back before adding items.');
-      const product = await tx.product.findFirst({
-        where: { id: input.productId, organizationId: org.organizationId, deletedAt: null },
-        select: { id: true, caseQuantity: true },
-      });
-      if (!product) throw Errors.notFound('Product');
-      const listed = await tx.customSupplierItem.findFirst({
-        where: {
-          organizationId: org.organizationId,
-          supplierId,
-          productId: product.id,
-          archivedAt: null,
-        },
-        select: { id: true },
-      });
-      if (listed)
-        throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
+      const codes = input.barcodes ?? [];
+      const productId = input.productId ?? (await this.matching(tx, org, codes));
+      const product = productId ? await this.product(tx, org, productId) : null;
+      if (!product) await this.assertNotListed(tx, org, supplierId, input);
+      else await this.assertProductNotListed(tx, org, supplierId, product.id);
       if (input.imageKey) await this.assertImage(org, input.imageKey);
       assertPieceFields(input.unit, input);
       if (input.categoryId) await assertCategory(tx, org, supplierId, input.categoryId);
@@ -404,13 +479,15 @@ export class CustomSuppliersService {
         _max: { sortOrder: true },
       });
       const unitsPerBox =
-        input.unit === 'piece' ? 1 : (input.unitsPerBox ?? product.caseQuantity ?? 1);
+        input.unit === 'piece' ? 1 : (input.unitsPerBox ?? product?.caseQuantity ?? 1);
       const created = await tx.customSupplierItem.create({
         data: {
           organizationId: org.organizationId,
           supplierId,
-          productId: product.id,
+          productId: product?.id ?? null,
           supplierName: input.supplierName ?? null,
+          barcodes: codes,
+          productCode: input.productCode ?? null,
           categoryId: input.categoryId ?? null,
           unit: input.unit,
           unitsPerBox,
@@ -433,6 +510,166 @@ export class CustomSuppliersService {
       });
       return shown;
     });
+  }
+
+  /**
+   * Decided 2026-12-30 (owner, issue 209): a supplier's price list, many items in one call. A row is
+   * an item on the list when it has the same barcode, else the same product code, else the same
+   * name; what the row says is then changed, the rest stays. Other rows are added. Never makes a
+   * product, and never changes one. Audited per item.
+   */
+  importItems(user: AuthUser, org: OrgContext, supplierId: string, input: ImportCustomItemsInput) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const s = await this.find(tx, org, supplierId);
+      if (s.archivedAt)
+        throw Errors.conflict('SUPPLIER_ARCHIVED', 'Bring this supplier back before adding items.');
+      const where = { organizationId: org.organizationId, supplierId };
+      const list = (await this.itemRows(tx, org, supplierId)).filter((i) => !isArchived(i));
+      const index = await productIndex(
+        tx,
+        org.organizationId,
+        linkForms([
+          ...input.items.flatMap((r) => r.barcodes ?? []),
+          ...list.flatMap((i) => itemCodes(i.barcodes)),
+        ]),
+      );
+      const listed = new Set(list.flatMap((i) => (i.productId ? [i.productId] : [])));
+      const cats = new Map(
+        (await workingCategories(tx, org, supplierId)).map((c) => [c.name.toLowerCase(), c.id]),
+      );
+      const last = await tx.customSupplierItem.aggregate({ where, _max: { sortOrder: true } });
+      let sortOrder = last._max.sortOrder ?? -1;
+      const taken = new Set<string>();
+      const items: {
+        row: number;
+        itemId: string;
+        name: string;
+        productId: string | null;
+        result: 'added' | 'updated' | 'unchanged';
+      }[] = [];
+      for (const [row, r] of input.items.entries()) {
+        const problem = (field: string, why: string) =>
+          Errors.validation({ [`items.${row}.${field}`]: [why] });
+        const codes = r.barcodes ?? [];
+        const found = listedAs(list, r);
+        if (found && taken.has(found.id))
+          throw problem('name', 'Two rows are the same item: ' + r.name);
+        let categoryId = r.category ? cats.get(r.category.toLowerCase()) : undefined;
+        if (r.category && !categoryId) {
+          const c = await tx.customSupplierCategory.create({
+            data: { ...where, name: r.category, sortOrder: cats.size },
+            select: { id: true },
+          });
+          categoryId = c.id;
+          cats.set(r.category.toLowerCase(), c.id);
+        }
+        const unit = r.unit ?? found?.unit ?? 'box';
+        if (unit === 'piece' && (r.piecePrice != null || r.alsoByPiece))
+          throw problem('unit', 'An item sold by the piece has one price.');
+        const barcodes = codes.length
+          ? merged(found ? itemCodes(found.barcodes) : [], codes)
+          : null;
+        const match = soleMatch(index, barcodes ?? (found ? itemCodes(found.barcodes) : []));
+        const link = !found?.productId && match && !listed.has(match) ? match : null;
+        if (link) listed.add(link);
+        const data = {
+          supplierName: r.name,
+          unit,
+          unitsPerBox: unit === 'piece' ? 1 : (r.unitsPerBox ?? found?.unitsPerBox ?? 1),
+          ...(barcodes ? { barcodes: barcodes.map((c) => ({ ...c })) } : {}),
+          ...(r.productCode !== undefined ? { productCode: r.productCode } : {}),
+          ...(categoryId ? { categoryId } : {}),
+          ...(r.price !== undefined ? { price: r.price } : {}),
+          ...(unit === 'piece'
+            ? { piecePrice: null, alsoByPiece: false }
+            : {
+                ...(r.piecePrice !== undefined ? { piecePrice: r.piecePrice } : {}),
+                ...(r.alsoByPiece !== undefined ? { alsoByPiece: r.alsoByPiece } : {}),
+              }),
+          ...(link ? { productId: link } : {}),
+        };
+        let result: 'added' | 'updated' | 'unchanged' = 'added';
+        let after: ItemRow;
+        if (!found) {
+          sortOrder += 1;
+          after = await tx.customSupplierItem.create({
+            data: { ...where, ...data, sortOrder },
+            include: ITEM_INCLUDE,
+          });
+        } else if (sameAs(found, data)) {
+          result = 'unchanged';
+          after = found;
+        } else {
+          result = 'updated';
+          after = await tx.customSupplierItem.update({
+            where: { id: found.id },
+            data: { ...data, version: { increment: 1 } },
+            include: ITEM_INCLUDE,
+          });
+        }
+        taken.add(after.id);
+        if (result !== 'unchanged')
+          await this.audit.record(tx, {
+            organizationId: org.organizationId,
+            actor: actorFor(user),
+            action: found ? 'custom_supplier_item.update' : 'custom_supplier_item.add',
+            entity: 'custom_supplier_item',
+            entityId: after.id,
+            ...(found ? { before: this.auditItem(found) } : {}),
+            after: { ...this.auditItem(after), by: 'import' },
+          });
+        items.push({ row, itemId: after.id, name: r.name, productId: after.productId, result });
+      }
+      const count = (x: string) => items.filter((i) => i.result === x).length;
+      return {
+        added: count('added'),
+        updated: count('updated'),
+        unchanged: count('unchanged'),
+        linked: items.filter((i) => i.productId).length,
+        items,
+      };
+    });
+  }
+
+  /** The one product of the store with this barcode, when a barcode was given and it is sure. */
+  private async matching(tx: Tx, org: OrgContext, codes: Code[]): Promise<string | null> {
+    const forms = linkForms(codes);
+    if (!forms.length) return null;
+    return soleMatch(await productIndex(tx, org.organizationId, forms), codes);
+  }
+
+  private async product(tx: Tx, org: OrgContext, id: string) {
+    const product = await tx.product.findFirst({
+      where: { id, organizationId: org.organizationId, deletedAt: null },
+      select: { id: true, caseQuantity: true },
+    });
+    if (!product) throw Errors.notFound('Product');
+    return product;
+  }
+
+  private async assertProductNotListed(
+    tx: Tx,
+    org: OrgContext,
+    supplierId: string,
+    productId: string,
+  ) {
+    const listed = await tx.customSupplierItem.findFirst({
+      where: { organizationId: org.organizationId, supplierId, productId, archivedAt: null },
+      select: { id: true },
+    });
+    if (listed)
+      throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
+  }
+
+  private async assertNotListed(
+    tx: Tx,
+    org: OrgContext,
+    supplierId: string,
+    input: AddCustomItemInput,
+  ) {
+    const list = (await this.itemRows(tx, org, supplierId)).filter((i) => !isArchived(i));
+    if (listedAs(list, { ...input, name: input.supplierName! }))
+      throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
   }
 
   /** Decided 2026-12-29 (owner, issue 167): starred items come first; a mark, not an edit. */
@@ -487,8 +724,7 @@ export class CustomSuppliersService {
           organizationId: org.organizationId,
           supplierId,
           id: { in: guessed.map((g) => g.productId) },
-          archivedAt: null,
-          product: { deletedAt: null },
+          ...ON_LIST,
         },
         select: { id: true, unit: true, unitsPerBox: true, alsoByPiece: true },
       });
@@ -546,19 +782,15 @@ export class CustomSuppliersService {
     if (!before) throw Errors.notFound('Item');
     if (input.imageKey) await this.assertImage(org, input.imageKey);
     if (input.categoryId) await assertCategory(tx, org, supplierId, input.categoryId);
-    if (input.archived === false && before.archivedAt) {
-      const listed = await tx.customSupplierItem.findFirst({
-        where: {
-          organizationId: org.organizationId,
-          supplierId,
-          productId: before.productId,
-          archivedAt: null,
-        },
-        select: { id: true },
-      });
-      if (listed)
-        throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
-    }
+    const relinked = input.productId !== undefined && input.productId !== before.productId;
+    const productId = relinked ? input.productId! : before.productId;
+    const product = relinked && productId ? await this.product(tx, org, productId) : null;
+    if (productId && (relinked || (input.archived === false && before.archivedAt)))
+      await this.assertProductNotListed(tx, org, supplierId, productId);
+    // Without a product the item keeps everything it showed until now.
+    const kept = relinked && !productId ? detached(before) : null;
+    if (!productId && input.supplierName === null)
+      throw Errors.validation({ supplierName: ['Give the item a name.'] });
     const unit = input.unit ?? before.unit;
     assertPieceFields(unit, input);
     // From boxes to pieces: the price of a piece, when saved, becomes the item's price.
@@ -571,13 +803,17 @@ export class CustomSuppliersService {
         ? 1
         : (input.unitsPerBox ??
           (input.unit === 'box' && before.unit === 'piece'
-            ? (before.product.caseQuantity ?? 1)
+            ? ((product ?? before.product)?.caseQuantity ?? 1)
             : before.unitsPerBox));
     const result = await tx.customSupplierItem.updateMany({
       where: { id: itemId, organizationId: org.organizationId, version },
       data: {
         unit,
         unitsPerBox,
+        ...(relinked ? { productId } : {}),
+        ...(kept ? { ...kept, barcodes: kept.barcodes.map((c) => ({ ...c })) } : {}),
+        ...(input.barcodes !== undefined ? { barcodes: input.barcodes } : {}),
+        ...(input.productCode !== undefined ? { productCode: input.productCode } : {}),
         ...(input.supplierName !== undefined ? { supplierName: input.supplierName } : {}),
         ...(price !== undefined ? { price } : {}),
         ...(unit === 'piece'
@@ -614,8 +850,10 @@ export class CustomSuppliersService {
   private auditItem(i: ItemRow) {
     return {
       productId: i.productId,
-      name: i.product.name,
+      name: i.product?.name ?? itemName(i),
       supplierName: i.supplierName,
+      barcodes: itemCodes(i.barcodes).map((c) => c.barcode),
+      productCode: i.productCode,
       category: i.category?.name ?? null,
       unit: i.unit,
       unitsPerBox: i.unitsPerBox,
