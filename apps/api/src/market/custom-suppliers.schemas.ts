@@ -44,6 +44,9 @@ const pieces = { piecePrice: price, alsoByPiece: z.boolean() };
 /** Decided 2026-12-29 (issue 164): the supplier's own name for the item; null uses the store's. */
 const supplierName = z.string().trim().min(1).max(200).nullable();
 
+/** The fields of an item its supplier may also change on a shared list (issue 167). */
+export const customItemFields = { supplierName, unit, unitsPerBox, price, ...pieces };
+
 /** Decided 2026-12-29 (issue 166): one of this supplier's own categories; null is Other. */
 const categoryId = z.uuid().nullable();
 const categoryName = z.string().trim().min(1, 'Give the category a name.').max(60);

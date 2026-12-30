@@ -378,70 +378,73 @@ export class CatalogService {
   }
 
   createProduct(user: AuthUser, org: OrgContext, input: CreateMarketProductInput) {
-    return this.db.run(dbContext(user, org), async (tx) => {
-      if (input.productCode) await this.assertCodeFree(tx, org, input.productCode);
-      const codes = new Set<string>();
-      for (const b of input.barcodes) {
-        if (codes.has(b.barcode))
-          throw Errors.validation({ barcodes: ['The same barcode is listed twice.'] });
-        codes.add(b.barcode);
-        await this.assertBarcodeFree(tx, org, b.barcode);
-      }
-      if (input.typeId) await this.assertType(tx, org, input.typeId);
-      if (input.imageKey) await this.assertImage(org, input.imageKey);
-      await this.assertImages(org, input.moreImageKeys);
-      const created = await tx.product.create({
+    return this.db.run(dbContext(user, org), (tx) => this.createIn(tx, user, org, input));
+  }
+
+  /** The same inside another change, such as a product added from a shared list (issue 167). */
+  async createIn(tx: Tx, user: AuthUser, org: OrgContext, input: CreateMarketProductInput) {
+    if (input.productCode) await this.assertCodeFree(tx, org, input.productCode);
+    const codes = new Set<string>();
+    for (const b of input.barcodes) {
+      if (codes.has(b.barcode))
+        throw Errors.validation({ barcodes: ['The same barcode is listed twice.'] });
+      codes.add(b.barcode);
+      await this.assertBarcodeFree(tx, org, b.barcode);
+    }
+    if (input.typeId) await this.assertType(tx, org, input.typeId);
+    if (input.imageKey) await this.assertImage(org, input.imageKey);
+    await this.assertImages(org, input.moreImageKeys);
+    const created = await tx.product.create({
+      data: {
+        organizationId: org.organizationId,
+        name: input.name,
+        productCode: input.productCode ?? null,
+        packQuantity: input.packQuantity ?? null,
+        packUnit: input.packUnit ?? null,
+        caseQuantity: input.caseQuantity ?? null,
+        sellUnit: input.sellUnit,
+        halalStatus: input.halalStatus,
+        halalCertNo: input.halalCertNo ?? null,
+        halalCertUntil: dateOnly(input.halalCertUntil) ?? null,
+        hidden: input.hidden,
+        available: input.available,
+        shelfLifeDays: input.shelfLifeDays ?? null,
+        expiryDate: dateOnly(input.expiryDate) ?? null,
+        imageUrl: input.imageKey ?? '',
+        moreImageKeys: input.moreImageKeys,
+        typeId: input.typeId ?? null,
+      },
+    });
+    if (input.barcodes.length) {
+      await tx.productBarcode.createMany({
+        data: input.barcodes.map((b) => ({
+          organizationId: org.organizationId,
+          productId: created.id,
+          barcode: b.barcode,
+          unitsPerScan: b.unitsPerScan,
+        })),
+      });
+    }
+    if (input.anchorPrice !== undefined) {
+      await tx.productPrice.create({
         data: {
           organizationId: org.organizationId,
-          name: input.name,
-          productCode: input.productCode ?? null,
-          packQuantity: input.packQuantity ?? null,
-          packUnit: input.packUnit ?? null,
-          caseQuantity: input.caseQuantity ?? null,
-          sellUnit: input.sellUnit,
-          halalStatus: input.halalStatus,
-          halalCertNo: input.halalCertNo ?? null,
-          halalCertUntil: dateOnly(input.halalCertUntil) ?? null,
-          hidden: input.hidden,
-          available: input.available,
-          shelfLifeDays: input.shelfLifeDays ?? null,
-          expiryDate: dateOnly(input.expiryDate) ?? null,
-          imageUrl: input.imageKey ?? '',
-          moreImageKeys: input.moreImageKeys,
-          typeId: input.typeId ?? null,
+          productId: created.id,
+          unitPrice: input.anchorPrice,
+          createdById: user.userId,
         },
       });
-      if (input.barcodes.length) {
-        await tx.productBarcode.createMany({
-          data: input.barcodes.map((b) => ({
-            organizationId: org.organizationId,
-            productId: created.id,
-            barcode: b.barcode,
-            unitsPerScan: b.unitsPerScan,
-          })),
-        });
-      }
-      if (input.anchorPrice !== undefined) {
-        await tx.productPrice.create({
-          data: {
-            organizationId: org.organizationId,
-            productId: created.id,
-            unitPrice: input.anchorPrice,
-            createdById: user.userId,
-          },
-        });
-      }
-      const row = await this.find(tx, org, created.id);
-      await this.audit.record(tx, {
-        organizationId: org.organizationId,
-        actor: actorFor(user),
-        action: 'product.create',
-        entity: 'product',
-        entityId: row.id,
-        after: this.present(row),
-      });
-      return this.view(tx, row);
+    }
+    const row = await this.find(tx, org, created.id);
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action: 'product.create',
+      entity: 'product',
+      entityId: row.id,
+      after: this.present(row),
     });
+    return this.view(tx, row);
   }
 
   private async assertType(tx: Tx, org: OrgContext, typeId: string) {
