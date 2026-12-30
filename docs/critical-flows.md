@@ -221,3 +221,4 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
 - 2026-12-30: The HAYDAR SYSTEMS phone app draws Today for stores (approve a delivery, New order, Clients) and distributors (four tiles, then the orders); the website’s buttons did not move. Idea: a small widget with today’s sales on the phone’s home screen.
 - 2026-12-30: The HAYDAR SYSTEMS phone app draws a distributor’s Stores and one store’s page with its next order (the website’s buttons did not move; Accept and Save there now follow the language). Idea: call the store from the top of its page.
 - 2026-12-30: The HAYDAR SYSTEMS phone app draws a distributor’s Map, with the same code as HayPay’s map (no website button moved). Idea: mark the stores that already buy from you on the map.
+- 2026-12-30: The HAYDAR SYSTEMS phone app draws a producer’s Orders board: mark made, and Correct for admins (the website’s buttons did not move). Idea: a gentle sound when the last product of a store is made.

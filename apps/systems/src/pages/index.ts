@@ -47,7 +47,7 @@ const BODY: Record<PageName, PageBody> = {
 export function pageFor(path: string, org: Membership): PageBody | null {
   const name = pageName(path);
   if (name === 'checkout' && !drawn(path, org)) return null;
-  // A producer's orders are not a distributor's: they stay on its website until the app has them.
-  if (org.organization.type === 'provider' && name?.startsWith('sellerOrder')) return null;
+  // A producer has one board of what to make, not a page for each order.
+  if (org.organization.type === 'provider' && name === 'sellerOrder') return null;
   return name && BODY[name];
 }

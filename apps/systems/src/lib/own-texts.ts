@@ -17,6 +17,12 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Vazifani surat bilan yakunlash uchun kameraga ruxsat bering.',
     ru: 'Разрешите камеру, чтобы завершать задачи с фото.',
   },
+  'Cancel the order': { ko: '주문 취소', uz: 'Buyurtmani bekor qilish', ru: 'Отменить заказ' },
+  'Cancel this order?': {
+    ko: '이 주문을 취소할까요?',
+    uz: 'Bu buyurtma bekor qilinsinmi?',
+    ru: 'Отменить этот заказ?',
+  },
   'Changes are recorded with the old and new time.': {
     ko: '변경하면 이전 시간과 새 시간이 함께 기록됩니다.',
     uz: 'Oʻzgarishlar eski va yangi vaqti bilan yozib boriladi.',
@@ -71,6 +77,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ru: 'Это ещё не отправлено.',
   },
   Join: { ko: '참여', uz: 'Qoʻshilish', ru: 'Вступить' },
+  'Keep the order': { ko: '주문 유지', uz: 'Buyurtmani qoldirish', ru: 'Оставить заказ' },
   'New orders, tasks and approvals that wait for you. Choose which ones in All settings.': {
     ko: '새 주문, 작업, 승인할 일을 알려 드립니다. 받을 알림은 모든 설정에서 고르세요.',
     uz: 'Yangi buyurtmalar, vazifalar va tasdiq kutayotgan ishlar. Qaysilari kelishini Barcha sozlamalarda tanlang.',
@@ -125,6 +132,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ru: 'Для кнопок смены нужен интернет.',
   },
   'tab: Next order': { ko: '다음 주문', uz: 'Keyingisi', ru: 'Текущий' },
+  'tab: No time set': { ko: '시간 미정', uz: 'Vaqtsiz', ru: 'Без времени' },
   'Take again': { ko: '다시 찍기', uz: 'Qayta olish', ru: 'Переснять' },
   'Take away': { ko: '빼기', uz: 'Ayirish', ru: 'Списать' },
   'Take photo': { ko: '사진 찍기', uz: 'Suratga olish', ru: 'Сделать фото' },

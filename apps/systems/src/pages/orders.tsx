@@ -7,12 +7,14 @@ import { OrderCard } from '../parts/selling/order';
 import { SellerOrders } from '../parts/selling/orders';
 import type { SellerOrder } from '../shared';
 import { Invoices } from './invoices';
+import { ProducerOrdersPage } from './producer-orders';
 import type { PageProps } from './props';
 
-/** A distributor's orders from its stores. A store has Invoices instead; old links open those. */
+/** A producer's board, or a distributor's orders from its stores. A store has Invoices instead; old links open those. */
 export function SellerOrdersPage(props: PageProps) {
   const org = useOrg();
   const [round, setRound] = useState(0);
+  if (org.organization.type === 'provider') return <ProducerOrdersPage {...props} />;
   if (org.organization.type !== 'distributor') return <Invoices {...props} />;
   return (
     <Page

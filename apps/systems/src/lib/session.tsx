@@ -24,6 +24,7 @@ import {
   tokens,
   WHO,
 } from '@manorg/app-native';
+import type { BoardView, ProductSort } from '../shared';
 import { type Membership, openOrgs, pickOrg } from './menu';
 import { orgId, setOrgId } from './org';
 import { clearOutbox, loadOutbox } from './outbox';
@@ -39,6 +40,9 @@ export interface Me {
     smartDefaults?: boolean;
     supplierOrder?: Record<string, string[]>;
     showShiftPlan?: boolean;
+    /** How a producer's order board and product lists look for this person. */
+    ordersView?: BoardView;
+    productSort?: ProductSort;
   };
 }
 

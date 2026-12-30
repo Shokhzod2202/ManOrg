@@ -9,6 +9,8 @@ export {
   type OrgType,
 } from '../../market-web/src/lib/nav';
 export { navFor as producerMenu } from '../../web/src/lib/nav';
+export * from '../../web/src/lib/order-board';
+export type { ProductSort } from '../../web/src/lib/product-order';
 export {
   type Notice,
   noticeWords as storeNotice,
