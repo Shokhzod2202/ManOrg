@@ -60,7 +60,7 @@ export const ko: Record<string, string> = {
   'Join or pick a store first': '먼저 매장에 가입하거나 매장을 고르세요',
   Chrome: 'Chrome',
   'Clear & reset': '지우기 및 초기화',
-  Close: '마감',
+  Close: '닫기',
   'Close the camera': '카메라 닫기',
   Confirmed: '확인됨',
   'Continue here': '여기서 계속하기',
@@ -521,6 +521,7 @@ export const ko: Record<string, string> = {
   'Search by name': '이름으로 검색',
   'Close search': '검색 닫기',
   'No place with that name.': '그 이름의 장소가 없습니다.',
+  'Privacy policy': '개인정보 처리방침',
   'Delete my account': '내 계정 삭제',
   'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
     '{names}의 유일한 소유자입니다. 먼저 다른 사람에게 소유권을 넘기거나 조직을 삭제하세요.',

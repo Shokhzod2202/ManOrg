@@ -22,3 +22,6 @@ apps/web/AGENTS.md
 dump.rdb
 apps/*/next-env.d.ts
 apps/*/AGENTS.md
+# Native projects are generated from app.json
+apps/*/android/
+apps/*/ios/

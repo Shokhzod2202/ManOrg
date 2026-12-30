@@ -526,6 +526,7 @@ export const uz: Record<string, string> = {
   'Search by name': 'Nomi bo‘yicha qidirish',
   'Close search': 'Qidiruvni yopish',
   'No place with that name.': 'Bunday nomli joy yo‘q.',
+  'Privacy policy': 'Maxfiylik siyosati',
   'Delete my account': 'Hisobimni o‘chirish',
   'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
     'Siz {names}ning yagona egasisiz. Avval egalikni boshqaga bering yoki tashkilotni o‘chiring.',

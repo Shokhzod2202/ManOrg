@@ -12,3 +12,6 @@ CLAUDE.md
 docs/design/mockups
 apps/client-web/public/halal-places.json
 apps/market-web/public/halal-places.json
+# Native projects are generated from app.json
+apps/*/android/
+apps/*/ios/

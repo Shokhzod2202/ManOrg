@@ -126,7 +126,7 @@ export const ru: Record<string, string> = {
   Menu: 'Меню',
   Website: 'Сайт',
   'Mobile number': 'Номер мобильного',
-  Name: 'Название',
+  Name: 'Имя',
   'New here?': 'Впервые здесь?',
   'New in store': 'Новинки в магазине',
   'No camera was found on this device.': 'На этом устройстве камера не найдена.',
@@ -535,6 +535,7 @@ export const ru: Record<string, string> = {
   'Search by name': 'Поиск по названию',
   'Close search': 'Закрыть поиск',
   'No place with that name.': 'Места с таким названием нет.',
+  'Privacy policy': 'Политика конфиденциальности',
   'Delete my account': 'Удалить мой аккаунт',
   'You are the only owner of {names}. Hand ownership to someone first, or delete the organization.':
     'Вы единственный владелец {names}. Сначала передайте владение или удалите организацию.',
