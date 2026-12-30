@@ -20,10 +20,11 @@ import {
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 
-const kindLabel = (k: PartnerDoc['kind']) => t(DOC_KINDS.find(([v]) => v === k)?.[1] ?? k);
+export const docKindLabel = (k: PartnerDoc['kind']) =>
+  t(DOC_KINDS.find(([v]) => v === k)?.[1] ?? k);
 
 /** One line per detail that is filled in; empty ones are left out. */
-function DetailLines({ d }: { d: Partial<BusinessDetails> }) {
+export function DetailLines({ d }: { d: Partial<BusinessDetails> }) {
   const rows = DETAIL_FIELDS.filter(([k]) => d[k]);
   if (!rows.length) return <span className="muted small">{t('Nothing filled in yet.')}</span>;
   return (
@@ -46,7 +47,7 @@ function DetailLines({ d }: { d: Partial<BusinessDetails> }) {
   );
 }
 
-function DocRows({
+export function DocRows({
   docs,
   children,
 }: {
@@ -55,7 +56,7 @@ function DocRows({
 }) {
   const today = seoulDate();
   return (
-    <div className="list" style={{ padding: 0 }}>
+    <div className="list" style={{ padding: 0, border: 0, boxShadow: 'none' }}>
       {docs.map((d) => {
         const expired = d.validUntil !== null && d.validUntil < today;
         return (
@@ -66,7 +67,7 @@ function DocRows({
             <a className="grow" href={d.fileUrl} target="_blank" rel="noreferrer">
               <b>{d.title}</b>
               <span className={`small${expired ? ' bad-text' : ' muted'}`}>
-                {d.title === kindLabel(d.kind) ? t('Open file') : kindLabel(d.kind)}
+                {d.title === docKindLabel(d.kind) ? t('Open file') : docKindLabel(d.kind)}
                 {d.validUntil
                   ? ` · ${expired ? t('Expired {date}', { date: shortDate(d.validUntil) }) : t('Valid until {date}', { date: shortDate(d.validUntil) })}`
                   : ''}
@@ -100,7 +101,7 @@ export function MyDocuments() {
     const r = await up.run(() => post<{ fileKey: string }>('/market/document-files', form));
     if (r) {
       setFile({ fileKey: r.fileKey, name: picked.name });
-      if (!f.title) setF({ ...f, title: kindLabel(f.kind) });
+      if (!f.title) setF({ ...f, title: docKindLabel(f.kind) });
     }
   }
   async function save(e: FormEvent) {
