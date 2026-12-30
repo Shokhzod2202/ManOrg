@@ -7,10 +7,12 @@ import {
   type OrgContext,
   RequireOrg,
 } from '../common/request-context';
+import { paginationSchema } from '../common/pagination';
 import { ZodQuery } from '../common/zod';
 import { PublicSuppliersService } from './public-suppliers.service';
 
-const searchSchema = z.strictObject({ q: z.string().trim().min(2).max(80) });
+/** Decided 2026-12-29 (owner): every public supplier shows without searching; `q` narrows them. */
+const searchSchema = paginationSchema.extend({ q: z.string().trim().max(80).default('') }).strict();
 
 /** Decided 2026-12-22 (owner): find another store's public Manual supplier and add a copy. */
 @Controller('market/public-suppliers')
@@ -24,7 +26,7 @@ export class PublicSuppliersController {
     @CurrentOrg() org: OrgContext,
     @ZodQuery(searchSchema) query: z.infer<typeof searchSchema>,
   ) {
-    return this.suppliers.search(user, org, query.q);
+    return this.suppliers.search(user, org, query);
   }
 
   @Post(':id/add')

@@ -21,6 +21,13 @@ export function pageArgs(p: Pagination) {
   };
 }
 
+/** One page of a list that is sorted in memory (by counts no index holds). */
+export function pageOfSorted<T extends { id: string }>(all: T[], p: Pagination): Page<T> {
+  const from = p.cursor ? all.findIndex((r) => r.id === p.cursor) + 1 : 0;
+  const items = p.cursor && !from ? [] : all.slice(from, from + p.limit);
+  return { items, nextCursor: from + p.limit < all.length ? (items.at(-1)?.id ?? null) : null };
+}
+
 export function toPage<T extends { id: string }, R>(
   rows: T[],
   p: Pagination,
