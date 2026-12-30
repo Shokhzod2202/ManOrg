@@ -427,6 +427,9 @@ h2 {
   padding: 10px 12px;
   min-height: 80px;
 }
+.required {
+  color: var(--flag);
+}
 .field .err {
   color: var(--flag);
   font-weight: 600;
