@@ -3310,6 +3310,25 @@ export const uz: Record<string, string> = {
     'Taxminan {n} tasi muddatida sotilmasligi mumkin. Tavsiya narx: {price} (−{percent}%)',
   'Every {product} sells at this price until {date}, not only this batch.':
     'Faqat shu partiya emas, barcha {product} {date} gacha shu narxda sotiladi.',
+  // Margin per product and slow sellers (2026-12-30)
+  'Order of products in the sales report': 'Savdo hisobotidagi mahsulotlar tartibi',
+  'Most sales': 'Eng ko‘p savdo',
+  'Most profit': 'Eng ko‘p foyda',
+  'Lowest margin': 'Eng past marja',
+  'Slow sellers': 'Sekin sotiladiganlar',
+  'Nothing is slow. Items show here when the shelf would last more than 90 days.':
+    'Sekin sotiladigani yo‘q. Zaxirasi 90 kundan ortiq yetadigan mahsulotlar shu yerda chiqadi.',
+  'paid for {n} items that hardly sell': 'deyarli sotilmayotgan {n} ta mahsulotga to‘langan',
+  '{n} sold in {days} days': '{days} kunda {n} ta sotildi',
+  'none sold in {days} days': '{days} kunda sotilmadi',
+  'last sold {date}': 'oxirgi sotuv {date}',
+  'lasts about {n} days': 'taxminan {n} kunga yetadi',
+  'At this pace the shelf lasts more than {days} days. Items first stocked in the last {n} days are left out. A price cut, or asking the supplier to take some back, can free the money.':
+    'Shu sur’atda zaxira {days} kundan ortiq yetadi. Oxirgi {n} kunda birinchi marta kelganlari hisobga olinmaydi. Narxni tushirish yoki yetkazib beruvchiga qaytarish pulni bo‘shatishi mumkin.',
+  'Not in the money, with no bought price: {n}.':
+    '{n} tasining olish narxi yo‘q, shuning uchun pulga kirmagan.',
+  'no bought price': 'olish narxi yo‘q',
+  '{pct}% margin': 'marja {pct}%',
   // Suppliers’ items without a product, and the POS (issue 209)
   'Add to the list': 'Ro‘yxatga qo‘shish',
   'Added {name}. Set its box size and price below.':
