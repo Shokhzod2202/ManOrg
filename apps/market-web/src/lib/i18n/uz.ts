@@ -343,6 +343,12 @@ export const uz: Record<string, string> = {
   '{partnerName} confirmed what is owed: {amount}.': '{partnerName} qarzni tasdiqladi: {amount}.',
   'Someone asks to confirm what is owed': 'Qarzni tasdiqlash so‘raldi',
   'What is owed was confirmed': 'Qarz tasdiqlandi',
+  'File them with your AI assistant': 'AI yordamchi bilan kiritish',
+  'It reads your Hometax list and bank statement, and files the invoices and payments after you agree.':
+    'Hometax ro‘yxati va bank ko‘chirmasini o‘qiydi, siz rozi bo‘lgach hisob-fakturalar va to‘lovlarni kiritadi.',
+  'Fill in the details with your AI assistant': 'AI yordamchi bilan ma’lumotlarni to‘ldirish',
+  'It reads the business registration and fills in the details, after you agree.':
+    'Biznes guvohnomasini o‘qiydi va siz rozi bo‘lgach ma’lumotlarni to‘ldiradi.',
   'Back to Suppliers': 'Yetkazib beruvchilarga qaytish',
   'Bake, stock and supply,': 'Pishiring, saqlang va yetkazing,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

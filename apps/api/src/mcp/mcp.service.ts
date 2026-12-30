@@ -272,6 +272,7 @@ export class McpService {
     };
     if (call.body !== undefined) headers['content-type'] = 'application/json';
     if (call.ifMatch !== undefined) headers['if-match'] = String(call.ifMatch);
+    if (call.idempotencyKey) headers['idempotency-key'] = call.idempotencyKey;
     const r = await fetch(url, {
       method: call.method,
       headers,
@@ -336,7 +337,9 @@ function failure(status: number, body: unknown): string {
     ?.error;
   const parts = [`Refused (${status}${e?.code ? ` ${e.code}` : ''}): ${e?.message ?? 'error'}`];
   if (e?.fields && Object.keys(e.fields).length) parts.push(`Fields: ${JSON.stringify(e.fields)}`);
-  if (status === 409 || status === 412) {
+  // Already saved: reading it again and retrying would not help.
+  const saved = e?.code === 'ALREADY_FILED' || e?.code === 'IDEMPOTENCY_KEY_USED';
+  if ((status === 409 && !saved) || status === 412) {
     parts.push('Someone changed it since you read it: read it again and use the new version.');
   }
   return parts.join(' ');
