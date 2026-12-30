@@ -544,6 +544,7 @@ export const ru: Record<string, string> = {
   'What employees may read. Employees never edit orders.':
     'Что могут читать сотрудники. Сотрудники никогда не меняют заказы.',
   'What is wrong?': 'Что не так?',
+  'Still needed: {fields}': 'Ещё нужно заполнить: {fields}',
   'Where it is bought': 'Где покупается',
   'Who orders what and when, with prices that only change from today on.':
     'Кто что и когда заказывает, с ценами, которые меняются только с сегодняшнего дня.',
