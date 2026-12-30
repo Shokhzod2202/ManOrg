@@ -3318,6 +3318,25 @@ export const ru: Record<string, string> = {
     'У {n} нет закупочной цены, поэтому в сумму они не входят.',
   'no bought price': 'нет закупочной цены',
   '{pct}% margin': 'маржа {pct}%',
+  // Credit limit per store
+  'Credit limit': 'Кредитный лимит',
+  'Owes now': 'Долг сейчас',
+  'Orders not delivered yet': 'Ещё не доставленные заказы',
+  'Over the limit': 'Сверх лимита',
+  'Left to order': 'Осталось на заказы',
+  'This store may owe up to (₩, empty: no limit)':
+    'Магазин может быть должен не больше (₩, пусто: без лимита)',
+  'Refuse orders over the limit': 'Не принимать заказы сверх лимита',
+  'The store is asked to pay something first or order less.':
+    'Магазину предложат сначала оплатить часть долга или заказать меньше.',
+  'Off: the order comes in and waits for you to confirm it.':
+    'Выкл.: заказ поступает и ждёт вашего подтверждения.',
+  'Credit left after this order': 'Останется кредита после этого заказа',
+  '{over} over your credit limit. Pay something first, or order less.':
+    'Кредитный лимит превышен на {over}. Сначала оплатите часть долга или закажите меньше.',
+  '{over} over your credit limit. The supplier checks the order before confirming it.':
+    'Кредитный лимит превышен на {over}. Поставщик проверит заказ, прежде чем подтвердить.',
+  '{amount} over the credit limit': 'Сверх кредитного лимита: {amount}',
   // Decided 2026-12-30: a sales file from a kiosk or POS.
   'Bring in a sales file': 'Загрузить файл продаж',
   'From a kiosk or POS that cannot connect': 'Из киоска или кассы без подключения',
