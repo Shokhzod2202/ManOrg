@@ -39,8 +39,9 @@ page is a record, not a plan of work.
 
 - **Expiry and waste alerts with markdown suggestions.** Problem: stock expires on the shelf and
   is thrown away. Idea: warn before expiry and suggest a price cut to sell it in time. Status:
-  **partly built** (near-expiry list: `apps/market-web/src/components/near-expiry.tsx`); markdown
-  suggestions are an idea.
+  **partly built** (near-expiry list and a suggested price cut per batch:
+  [`decisions/2026-12-30-price-cut-near-expiry.md`](decisions/2026-12-30-price-cut-near-expiry.md));
+  learning from how past cuts sold is an idea.
 - **Auto reorder with low-stock alerts.** Problem: shops notice empty shelves too late. Idea:
   alert on low stock and prepare the next order from sales speed. Status: **partly built** (stock
   status, usual-order guess `apps/api/src/market/usual-order.ts`, order automation); alerts and
