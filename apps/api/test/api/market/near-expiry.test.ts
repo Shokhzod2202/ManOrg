@@ -111,6 +111,41 @@ describe('near expiry list', () => {
     expect((await a().get('/market/stock/expiring').expect(200)).body.windowDays).toBe(7);
   });
 
+  // Decided 2026-12-30 (owner): a batch that would not sell in time suggests a price cut.
+  it('suggests a price cut, which only a person puts on sale', async () => {
+    type Lot = { price: number | null; sale: unknown; markdown: unknown; expired: boolean };
+    const lots = async (as: ReturnType<typeof a>) =>
+      (await as.get('/market/stock/expiring').expect(200)).body.items as Lot[];
+    const [expired, soon] = await lots(a());
+    expect(expired).toMatchObject({ expired: true, price: 1000, markdown: null });
+    expect(soon).toMatchObject({
+      price: 1000,
+      sale: null,
+      markdown: {
+        leftOver: 3,
+        percent: 20,
+        salePrice: 800,
+        until: addDays(today(), 7),
+        belowCost: null,
+      },
+    });
+    // An employee sees the batches, without prices or a suggestion.
+    expect(await lots(api.as(clerk, orgA))).toMatchObject([
+      { price: null, sale: null, markdown: null },
+      { price: null, sale: null, markdown: null },
+    ]);
+    // Reading the suggestion changed nothing; the person sets the sale, and it is not repeated.
+    await a()
+      .put(`/market/products/${milkA}/sale`)
+      .send({ salePrice: 800, until: addDays(today(), 7) })
+      .expect(200);
+    expect((await lots(a()))[1]).toMatchObject({
+      sale: { salePrice: 800, until: addDays(today(), 7) },
+      markdown: null,
+    });
+    await a().post(`/market/products/${milkA}/sale/end`).expect(200);
+  });
+
   it('writes off the named lot and leaves a sooner lot', async () => {
     const list = await a().get('/market/stock/expiring').expect(200);
     const later = (
