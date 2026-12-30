@@ -232,3 +232,4 @@ Feature ideas beyond these flows go in [`roadmap.md`](roadmap.md).
 - 2026-12-30: The HAYDAR SYSTEMS phone app draws Work hours for a producer: Log advance and hourly pay (the website’s buttons did not move). Idea: a note before logging an advance larger than what was earned so far.
 - 2026-12-30: The HAYDAR SYSTEMS phone app’s Tasks has a producer’s voluntary and repeating tasks, Edit, reactions and comments (Take photo and finish did not move). Idea: offer the title of a voluntary task logged before.
 - 2026-12-30: In the HAYDAR SYSTEMS phone app a supplier’s first tab is called Order, and Disconnect moved from Documents to the gear, as on the website. Idea: show the next order time on the gear page too.
+- 2026-12-30: The HAYDAR SYSTEMS phone app approves a transfer, a payment or a person from the message on the phone, always asking once more; the buttons in the app did not move. Idea: a Reject with a ready reason next to Approve.

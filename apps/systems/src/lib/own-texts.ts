@@ -90,6 +90,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
   },
   Join: { ko: '참여', uz: 'Qoʻshilish', ru: 'Вступить' },
   'Keep the order': { ko: '주문 유지', uz: 'Buyurtmani qoldirish', ru: 'Оставить заказ' },
+  'Look at it first': { ko: '먼저 확인하기', uz: 'Avval koʻrib chiqish', ru: 'Сначала посмотреть' },
   'Made alone as well?': {
     ko: '혼자서도 만들었나요?',
     uz: 'Yolgʻiz ham tayyorladingizmi?',
@@ -137,6 +138,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Maxfiylik siyosati',
     ru: 'Политика конфиденциальности',
   },
+  Reply: { ko: '답장', uz: 'Javob yozish', ru: 'Ответить' },
   'Save this order?': {
     ko: '이 주문을 저장할까요?',
     uz: 'Bu buyurtma saqlansinmi?',

@@ -3,7 +3,6 @@ import { Linking, View } from 'react-native';
 import {
   addProof,
   api,
-  ApiError,
   Btn,
   C,
   ErrorNote,
@@ -24,7 +23,8 @@ import {
   won,
 } from '@manorg/app-native';
 import { recentDay, seoulDate } from '../../lib/days';
-import { type Balance, type Payment, payStatus, splitPayment, type Unpaid } from '../../shared';
+import { confirmPayment } from '../../lib/payments';
+import { type Balance, type Payment, payStatus } from '../../shared';
 import { ConfirmSheet } from '../confirm-sheet';
 import { DateField } from '../date-field';
 import { PickField, PickSheet } from '../pick-item';
@@ -298,10 +298,7 @@ export function SendPayment({
   );
 }
 
-/**
- * A distributor checks a payment. Confirming splits it over the store's unpaid deliveries, oldest
- * first; the server checks the split again.
- */
+/** A distributor checks a payment. */
 export function Review({ p, onDone }: { p: Payment; onDone: () => void }) {
   const [open, setOpen] = useState<'confirm' | 'reject' | null>(null);
   const [amount, setAmount] = useState(String(p.submittedAmount));
@@ -311,23 +308,7 @@ export function Review({ p, onDone }: { p: Payment; onDone: () => void }) {
   const approve = async () => {
     if (!(await prove(t('Confirm {amount}', { amount: won(Number(amount)) })))) return;
     await act.run(async () => {
-      const owed = await api.get<{ items: Unpaid[] }>(
-        `/finance/deliveries?contractor_id=${p.contractor!.id}&from=${seoulDate(-339)}&to=${seoulDate(60)}`,
-      );
-      const { allocations, left } = splitPayment(Number(amount), owed.items);
-      if (left > 0)
-        throw new ApiError(
-          400,
-          'OVER_BALANCE',
-          t('This is {left} more than the store owes for delivered goods. Lower the amount.', {
-            left: won(left),
-          }),
-        );
-      await api.post(`/payments/${p.id}/approve`, {
-        approvedAmount: Number(amount),
-        paymentDate: date,
-        allocations,
-      });
+      await confirmPayment(p, Number(amount), date);
       good();
       setOpen(null);
       onDone();
