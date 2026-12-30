@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { DeleteAccount } from '../../../components/delete-account';
@@ -167,6 +168,9 @@ function MemberSettings() {
       >
         {t('Sign out')}
       </button>
+      <p className="small" style={{ textAlign: 'center', margin: 0 }}>
+        <Link href="/privacy">{t('Privacy policy')}</Link>
+      </p>
       <DeleteAccount onDeleted={() => void signOut().then(() => router.replace('/signin'))} />
     </div>
   );
