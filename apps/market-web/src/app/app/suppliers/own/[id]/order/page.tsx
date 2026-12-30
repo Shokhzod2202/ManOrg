@@ -7,6 +7,12 @@ import { OrderReviewSheet } from '../../../../../../components/order-review-shee
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
+import {
+  SupplierHead,
+  type SupplierTab,
+  SupplierTabs,
+} from '../../../../../../components/supplier-page';
+import { OwnSupplierOrders } from '../../../../../../components/own-supplier-orders';
 import { CategoryChips } from '../../../../../../components/supplier-categories';
 import { ShowMore, useParts } from '../../../../../../components/show-more';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
@@ -19,12 +25,12 @@ import {
   supplierNamed,
   switchedOwn,
 } from '../../../../../../lib/own-items';
+import { mark, t } from '../../../../../../lib/i18n';
 import {
   type CatFilter,
   inCategory,
   type SupplierCategory,
 } from '../../../../../../lib/supplier-categories';
-import { t } from '../../../../../../lib/i18n';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
 
@@ -44,6 +50,8 @@ interface Item extends OwnSold {
 interface Supplier {
   id: string;
   name: string;
+  logoUrl?: string | null;
+  mergedInto?: { id: string; name: string | null } | null;
   archived: boolean;
   categories?: SupplierCategory[];
   items: Item[];
@@ -65,6 +73,12 @@ interface OrderDetail {
   version: number;
   lines: { itemId: string; quantity: number; unit: OwnUnit }[];
 }
+
+type Tab = 'order' | 'invoices';
+const TABS: SupplierTab<Tab>[] = [
+  ['order', mark('Order'), 'tag'],
+  ['invoices', mark('Invoices'), 'receipt'],
+];
 
 /** Cards drawn at a time on a long list. */
 const PART = 40;
@@ -100,6 +114,10 @@ export default function OrderFromOwnSupplier() {
  * Decided 2026-12-27 (owner): items added from Scan wait on the truck, so this page opens with what
  * is on the truck for this supplier. Leaving with a changed order keeps it on the truck, and
  * placing it takes it off. ?review=1 (the truck's Place order) opens the review.
+ *
+ * Decided 2026-12-29 (owner, issue 167): a tap on a Manual supplier opens this page, as it does for
+ * a connected one. The gear opens its settings, and the Invoices tab (?tab=invoices) lists its
+ * orders. What was picked stays while another tab is open.
  */
 function OrderForm() {
   const { id } = useParams<{ id: string }>();
@@ -119,6 +137,7 @@ function OrderForm() {
   const [qty, setQty] = useState<Record<string, number>>({});
   /** Decided 2026-12-29 (issue 163): box or piece, for each item sold both ways, once chosen. */
   const [units, setUnits] = useState<Record<string, OwnUnit>>({});
+  const [tab, setTab] = useState<Tab>(search.get('tab') === 'invoices' ? 'invoices' : 'order');
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<CatFilter>('');
   const [pickupOn, setPickupOn] = useState(seoulDate(1));
@@ -209,6 +228,9 @@ function OrderForm() {
           (i.barcode ?? '').includes(needle),
       )
     : items;
+  /** Archived, or moved to its own account: nothing new is ordered here. */
+  const closed = !editId && !!supplier.data?.archived;
+  const ordering = tab === 'order' && !closed;
   // Decided 2026-12-29 (issue 166): the supplier's own categories, as chips.
   const shown = found.filter((i) => inCategory(cat, i));
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -272,6 +294,13 @@ function OrderForm() {
       .catch(() => undefined);
   }
 
+  const choose = (k: Tab) => {
+    setTab(k);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', k);
+    window.history.replaceState(null, '', url);
+  };
+
   function close() {
     setReviewing(false);
     if (placed) router.push(`/app/suppliers/own/${id}/orders/${placed.id}`);
@@ -322,16 +351,48 @@ function OrderForm() {
 
   return (
     <div className="stack order-form">
-      <PageHead
-        title={
-          editing
-            ? t('Change order #{n}', { n: editing.number })
-            : (supplier.data?.name ?? t('New order'))
-        }
-      />
+      {editId ? (
+        <PageHead
+          title={editing ? t('Change order #{n}', { n: editing.number }) : t('New order')}
+        />
+      ) : (
+        <>
+          <SupplierHead
+            org={{ type: 'store', logoUrl: supplier.data?.logoUrl }}
+            name={supplier.data?.name ?? t('Manual supplier')}
+            sub={
+              supplier.data
+                ? `${t('Manual')} · ${t('{n} items', { n: items.length })}`
+                : t('Manual')
+            }
+            settingsHref={`/app/suppliers/own/${id}`}
+          />
+          <SupplierTabs
+            label={supplier.data?.name ?? t('Manual supplier')}
+            tabs={TABS}
+            tab={tab}
+            onPick={choose}
+          />
+        </>
+      )}
+      {tab === 'invoices' ? <OwnSupplierOrders supplierId={id} /> : null}
+      {closed ? (
+        <div className="notice row between" data-testid="supplier-closed">
+          <span>
+            {supplier.data?.mergedInto
+              ? t('Now on Haydar Store as {name}.', {
+                  name: supplier.data.mergedInto.name ?? supplier.data.name,
+                })
+              : t('This supplier is archived.')}
+          </span>
+          <Link className="btn ghost" href={`/app/suppliers/own/${id}`}>
+            {t('Supplier settings')}
+          </Link>
+        </div>
+      ) : null}
       <ErrorNote error={reviewing ? null : act.error} />
       {/* Decided 2026-12-29 (issue 165): the search is here at once, while a long list loads. */}
-      {!supplier.error && (items.length || !supplier.data) ? (
+      {ordering && !supplier.error && (items.length || !supplier.data) ? (
         <div className="order-search">
           <span className="order-search-box">
             <Icon name="search" size={18} />
@@ -356,46 +417,55 @@ function OrderForm() {
           />
         </div>
       ) : null}
-      <Loaded
-        state={supplier}
-        isEmpty={() => !items.length}
-        empty={t('No items yet. Scan or search for an item you already sell.')}
-      >
-        {() => (
-          <>
-            {!editing ? (
-              <div className="row">
-                <button className="ghost" disabled={act.busy} onClick={repeat}>
-                  {t('Repeat last order')}
-                </button>
-                {repeatNote ? <span className="muted small">{repeatNote}</span> : null}
+      {ordering ? (
+        <Loaded
+          state={supplier}
+          isEmpty={() => !items.length}
+          empty={
+            <>
+              {t('No items yet. Add what you buy here, then order it.')}{' '}
+              <Link href={`/app/suppliers/own/${id}`} data-testid="add-items">
+                {t('Add items')}
+              </Link>
+            </>
+          }
+        >
+          {() => (
+            <>
+              {!editing ? (
+                <div className="row">
+                  <button className="ghost" disabled={act.busy} onClick={repeat}>
+                    {t('Repeat last order')}
+                  </button>
+                  {repeatNote ? <span className="muted small">{repeatNote}</span> : null}
+                </div>
+              ) : null}
+              <CategoryChips
+                cats={supplier.data?.categories ?? []}
+                items={found}
+                cat={cat}
+                onPick={setCat}
+              />
+              {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
+              <div className="catalog-grid">
+                {shown.slice(0, parts.n).map((i) => (
+                  <ItemCard
+                    key={i.id}
+                    i={i}
+                    n={qty[i.id] ?? 0}
+                    unit={unitOf(i.id)}
+                    setLine={setLine}
+                    switchUnit={switchUnit}
+                  />
+                ))}
               </div>
-            ) : null}
-            <CategoryChips
-              cats={supplier.data?.categories ?? []}
-              items={found}
-              cat={cat}
-              onPick={setCat}
-            />
-            {!shown.length ? <div className="empty">{t('No items match.')}</div> : null}
-            <div className="catalog-grid">
-              {shown.slice(0, parts.n).map((i) => (
-                <ItemCard
-                  key={i.id}
-                  i={i}
-                  n={qty[i.id] ?? 0}
-                  unit={unitOf(i.id)}
-                  setLine={setLine}
-                  switchUnit={switchUnit}
-                />
-              ))}
-            </div>
-            <ShowMore n={parts.n} total={shown.length} more={parts.more} />
-          </>
-        )}
-      </Loaded>
+              <ShowMore n={parts.n} total={shown.length} more={parts.more} />
+            </>
+          )}
+        </Loaded>
+      ) : null}
 
-      {lines.length && !reviewing ? (
+      {ordering && lines.length && !reviewing ? (
         <button
           type="button"
           className="order-pill"
