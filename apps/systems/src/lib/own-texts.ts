@@ -79,11 +79,17 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Aloqa yoʻq: sanoq shu telefonda turadi va oʻzi yuboriladi.',
     ru: 'Нет связи: пересчёт сохранён на телефоне и отправится сам.',
   },
+  'Not on the truck yet. Open it to go on or to save it on the truck.': {
+    ko: '아직 트럭에 없습니다. 열어서 이어서 하거나 트럭에 저장하세요.',
+    uz: 'Hali yuk mashinasida emas. Davom etish yoki yuk mashinasiga saqlash uchun oching.',
+    ru: 'Пока не на машине. Откройте, чтобы продолжить или сохранить на машине.',
+  },
   'Not saved: {title}': {
     ko: '저장되지 않음: {title}',
     uz: 'Saqlanmadi: {title}',
     ru: 'Не сохранено: {title}',
   },
+  'On this phone': { ko: '이 휴대폰에만 있음', uz: 'Shu telefonda', ru: 'Только на этом телефоне' },
   'Privacy policy': {
     ko: '개인정보 처리방침',
     uz: 'Maxfiylik siyosati',
@@ -93,6 +99,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '반응, 댓글, 반복 작업',
     uz: 'Reaksiyalar, izohlar va takrorlanuvchi vazifalar',
     ru: 'Реакции, комментарии и повторяющиеся задачи',
+  },
+  'Save this order?': {
+    ko: '이 주문을 저장할까요?',
+    uz: 'Bu buyurtma saqlansinmi?',
+    ru: 'Сохранить этот заказ?',
   },
   'Send the link': { ko: '링크 보내기', uz: 'Havolani yuborish', ru: 'Отправить ссылку' },
   'Shift buttons need a connection.': {

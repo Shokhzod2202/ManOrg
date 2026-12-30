@@ -1,0 +1,23 @@
+/**
+ * Which pages the app draws itself, by their website address. Only addresses listed here, with
+ * only what is listed after them, are drawn; everything else opens the website, signed in.
+ */
+const ID = '[0-9a-zA-Z-]+';
+const PAGES = {
+  today: /^\/app$/,
+  more: /^\/app\/more$/,
+  scan: /^\/app\/scan$/,
+  // A message can open one part of Stock.
+  stock: /^\/app\/inventory(\?view=\w+)?$/,
+  tasks: /^\/app\/tasks$/,
+  suppliers: /^\/app\/distributors$/,
+  supplier: new RegExp(`^/app/distributors/${ID}(\\?tab=(catalog|order))?$`),
+  order: new RegExp(`^/app/order(\\?supplier=${ID}(&review=1)?)?$`),
+  truck: /^\/app\/truck$/,
+} as const;
+export type PageName = keyof typeof PAGES;
+
+export function pageName(path: string): PageName | null {
+  const p = path.replace(/#.*$/, '');
+  return (Object.keys(PAGES) as PageName[]).find((k) => PAGES[k].test(p)) ?? null;
+}

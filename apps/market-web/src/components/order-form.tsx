@@ -27,6 +27,7 @@ import {
   toItems,
   type Unit,
 } from '../lib/sell-unit';
+import { categoriesOf, keyOf } from '../lib/order-lines';
 import { OnBody } from './on-body';
 
 interface Item {
@@ -62,14 +63,6 @@ interface Promoted {
 
 /** What a line needs for the total and the review: from the catalog or from the truck. */
 type Named = { name: string; yourPrice: number | null; caseQuantity?: number | null };
-
-/** The lines as one string, to tell whether they changed since the truck last saved them. */
-const keyOf = (qty: Record<string, number>) =>
-  JSON.stringify(
-    Object.entries(qty)
-      .filter(([, n]) => n > 0)
-      .sort(([a], [b]) => a.localeCompare(b)),
-  );
 
 /**
  * Decided 2026-12-08 (owner): ordering is the supplier's catalog and nothing else. Search (or scan)
@@ -931,16 +924,4 @@ export function OrderForm({
   );
 }
 
-/** The categories in a catalog, in the order it lists them, each with its product count. */
-export function categoriesOf(
-  items: { type?: { id: string; name: string } | null }[],
-): { id: string; name: string; n: number }[] {
-  const out = new Map<string, { id: string; name: string; n: number }>();
-  for (const i of items) {
-    if (!i.type) continue;
-    const c = out.get(i.type.id);
-    if (c) c.n += 1;
-    else out.set(i.type.id, { id: i.type.id, name: i.type.name, n: 1 });
-  }
-  return [...out.values()];
-}
+export { categoriesOf };

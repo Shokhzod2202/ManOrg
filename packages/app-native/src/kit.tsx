@@ -216,6 +216,7 @@ export function IconBtn({
   back = C.card,
   badge,
   testID,
+  filled,
   disabled,
 }: {
   name: IconName;
@@ -226,6 +227,7 @@ export function IconBtn({
   back?: string;
   badge?: number;
   testID?: string;
+  filled?: boolean;
   disabled?: boolean;
 }) {
   return (
@@ -248,7 +250,7 @@ export function IconBtn({
         (pressed || disabled) && { opacity: 0.5 },
       ]}
     >
-      <Icon name={name} size={Math.round(size / 2)} color={color} />
+      <Icon filled={filled} name={name} size={Math.round(size / 2)} color={color} />
       {badge ? <Badge n={badge} /> : null}
     </Pressable>
   );

@@ -53,7 +53,15 @@ export function ItemPictures({ productId }: { productId: string }) {
 }
 
 /** The pictures over the whole screen: swipe for the next, pinch to look closer on iPhone. */
-function Viewer({ urls, name, onClose }: { urls: string[]; name: string; onClose: () => void }) {
+export function Viewer({
+  urls,
+  name,
+  onClose,
+}: {
+  urls: string[];
+  name: string;
+  onClose: () => void;
+}) {
   const { width, height } = useWindowDimensions();
   const inset = useSafeAreaInsets();
   return (
