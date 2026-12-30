@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
+import { once } from '../common/once';
 import { type AuthUser, dbContext, type OrgContext, orgCan } from '../common/request-context';
 import { addDays, localDate } from '../common/time';
 import { DatabaseService } from '../database/database.service';
@@ -251,8 +252,19 @@ export class InventoryService {
 
   // ---------------------------------------------------------------- movements
 
-  receive(user: AuthUser, org: OrgContext, input: ReceiveInput) {
-    return this.db.run(dbContext(user, org), async (tx) => {
+  /** One change in one transaction; the same key a second time gets the first answer (`once`). */
+  private onceOnly<R>(
+    user: AuthUser,
+    org: OrgContext,
+    request: { key: string | undefined; action: string; body: unknown },
+    change: (tx: Tx) => Promise<R>,
+  ): Promise<R> {
+    const who = { organizationId: org.organizationId, userId: user.userId };
+    return this.db.run(dbContext(user, org), (tx) => once(tx, who, request, () => change(tx)));
+  }
+
+  receive(user: AuthUser, org: OrgContext, input: ReceiveInput, key?: string) {
+    return this.onceOnly(user, org, { key, action: 'stock.receive', body: input }, async (tx) => {
       await this.assertProducts(
         tx,
         org,
@@ -647,12 +659,12 @@ export class InventoryService {
    * audited), its lines may name products by barcode or product code, and an import key makes a
    * repeated import a no-op. Stock always moves now; only the sale's time is earlier.
    */
-  stockOut(user: AuthUser, org: OrgContext, input: StockOutInput) {
+  stockOut(user: AuthUser, org: OrgContext, input: StockOutInput, key?: string) {
     const backDated = !!input.soldAt || input.lines.some((l) => l.soldAt);
     if ((backDated || input.importKey) && !orgCan(org, 'market.stock.adjust')) {
       throw Errors.forbidden('Only an admin records sales for an earlier time or imports them.');
     }
-    return this.db.run(dbContext(user, org), async (tx) => {
+    return this.onceOnly(user, org, { key, action: 'stock.out', body: input }, async (tx) => {
       const tz =
         (
           await tx.organization.findUnique({
@@ -896,9 +908,9 @@ export class InventoryService {
    * Store plan (decided 2026-12-06): an admin's count applies at once; an employee's count waits
    * for an admin. Either way the count is kept with what the app showed at counting time.
    */
-  count(user: AuthUser, org: OrgContext, input: CountInput) {
+  count(user: AuthUser, org: OrgContext, input: CountInput, key?: string) {
     const admin = orgCan(org, 'market.stock.adjust');
-    return this.db.run(dbContext(user, org), async (tx) => {
+    return this.onceOnly(user, org, { key, action: 'stock.count', body: input }, async (tx) => {
       await this.assertProducts(
         tx,
         org,

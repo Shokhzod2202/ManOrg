@@ -12517,6 +12517,8 @@ export interface components {
     };
     parameters: {
         IdPath: string;
+        /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+        IdempotencyKey: string;
         /** @description The organization the request acts in; must be one of the caller's active memberships. */
         OrganizationId: string;
         OptionalOrganizationId: string;
@@ -26450,6 +26452,8 @@ export interface operations {
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path?: never;
             cookie?: never;
@@ -26489,6 +26493,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     previewDeliveryStock: {
@@ -26762,6 +26767,8 @@ export interface operations {
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path?: never;
             cookie?: never;
@@ -26824,6 +26831,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     adjustStock: {
@@ -26878,6 +26886,8 @@ export interface operations {
             header: {
                 /** @description The organization the request acts in; must be one of the caller's active memberships. */
                 "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description Optional, 8 to 100 characters, a new one for each change. Decided 2026-12-29 (owner, native apps plan): the phone app sends a stock change again when the connection broke off, so the same key from the same person in the same organization is done once and answered as the first time. A change that failed leaves no key. 409 IDEMPOTENCY_KEY_REUSED when the key was already used for a different change; 400 INVALID_IDEMPOTENCY_KEY when it is too short or too long. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
             };
             path?: never;
             cookie?: never;
@@ -26923,6 +26933,7 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listStockCounts: {
