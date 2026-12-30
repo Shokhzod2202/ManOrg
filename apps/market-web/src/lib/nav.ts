@@ -71,6 +71,8 @@ const TASKS: NavItem = { href: '/app/tasks', label: mark('Tasks'), icon: 'tasks'
 const SHIFTS: NavItem = { href: '/app/shifts', label: mark('Shifts and hours'), icon: 'cal' };
 const MY_SHIFT: NavItem = { ...SHIFTS, label: mark('My shift and hours') };
 const PAYMENTS: NavItem = { href: '/app/payments', label: mark('Payments'), icon: 'wallet' };
+/** Decided 2026-12-30: the day's deliveries in driving order, for admins and drivers. */
+const ROUTE: NavItem = { href: '/app/route', label: mark('Delivery route'), icon: 'truck' };
 /** Decided 2026-12-10 (owner): sales by hour, day, month and product. */
 const REPORTS: NavItem = { href: '/app/reports', label: mark('Sales reports'), icon: 'chart' };
 
@@ -87,7 +89,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee', manager = fals
       return {
         tabs: [TODAY, warehouse, SCAN, TASKS, MORE],
         groups: [
-          { name: mark('Team'), items: [MY_SHIFT, MANUALS] },
+          { name: mark('Team'), items: [ROUTE, MY_SHIFT, MANUALS] },
           { name: mark('Organization'), items: [ORGANIZATION] },
         ],
       };
@@ -104,6 +106,7 @@ export function navFor(type: OrgType, role: 'admin' | 'employee', manager = fals
           name: mark('Selling'),
           items: [
             ORDERS,
+            ROUTE,
             { href: '/app/products', label: mark('Catalog & Products'), icon: 'tag' },
             { href: '/app/promotions', label: mark('Promotions'), icon: 'star' },
             { href: '/app/tiers', label: mark('Price tiers'), icon: 'wallet' },
