@@ -1,11 +1,13 @@
 'use client';
 import { type FormEvent, useState } from 'react';
+import { AiPrompt } from './ai-prompt';
 import { ConfirmDialog } from './confirm-dialog';
 import { DateField } from './date-field';
 import { Icon } from './icons';
 import { DOC_KINDS, type PartnerDoc as Doc } from '../lib/partner-docs';
 import { DetailLines, DocRows, docKindLabel } from './shared-docs';
 import { ErrorNote, FieldError, Loaded } from './ui';
+import { supplierDetailsPrompt } from '../lib/ai-prompts';
 import { get, patch, post } from '../lib/api';
 import { mark, t } from '../lib/i18n';
 import { useAction, useLoad } from '../lib/use-load';
@@ -31,7 +33,7 @@ const FIELDS: [keyof Details, string, string][] = [
  * Decided 2026-12-29 (owner, issue 167): the Documents tab of a Manual supplier. The store fills in
  * its business details and files its documents; nobody else sees them.
  */
-export function OwnSupplierDocs({ supplierId }: { supplierId: string }) {
+export function OwnSupplierDocs({ supplierId, name }: { supplierId: string; name: string }) {
   const at = `/market/custom-suppliers/${supplierId}`;
   const state = useLoad(() => get<Papers>(`${at}/documents`), [supplierId]);
   const [open, setOpen] = useState<'details' | 'add' | null>(null);
@@ -97,6 +99,14 @@ export function OwnSupplierDocs({ supplierId }: { supplierId: string }) {
               </div>
             )}
           </section>
+          <AiPrompt
+            title={t('Fill in the details with your AI assistant')}
+            intro={t(
+              'It reads the business registration and fills in the details, after you agree.',
+            )}
+            prompt={supplierDetailsPrompt(name)}
+            testId="supplier-details-prompt"
+          />
           {removing ? (
             <ConfirmDialog
               title={t('Take {title} off this supplier?', { title: removing.title })}

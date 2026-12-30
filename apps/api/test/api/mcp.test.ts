@@ -10,6 +10,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Api, auditFor, createTestApp, type Session } from '../helpers/app';
+import { addDays, localDate } from '../../src/common/time';
 import { seoulDay } from '../../src/mcp/tools';
 import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 
@@ -914,6 +915,142 @@ describe('order processing tools (decided 2026-12-10)', () => {
     const names = await toolNames(key);
     expect(names).toEqual(
       expect.arrayContaining(['process_order', 'set_order_handling', 'order_pick_list']),
+    );
+  });
+});
+
+describe('suppliers’ payments, tax invoices and details (decided 2026-12-29, issue 167)', () => {
+  type Answer = { body: { result: { isError: boolean; content: { text: string }[] } } };
+  const text = (res: Answer) => res.body.result.content[0]!.text;
+  const json = (res: Answer) => {
+    expect(res.body.result.isError, text(res)).toBe(false);
+    return JSON.parse(text(res));
+  };
+  const day = (n: number) => addDays(localDate('Asia/Seoul'), n);
+  const NUMBER = '20261228-41000012-abcd1234';
+  let supplierId: string;
+
+  beforeAll(async () => {
+    supplierId = (
+      await store().post('/market/custom-suppliers').send({ name: 'Global Service' }).expect(201)
+    ).body.id;
+  });
+
+  it('logs a payment once for one key, and corrects it', async () => {
+    const c = await connect('write');
+    const use = async (name: string, args: object = {}) =>
+      (await call(c.access_token, name, args).expect(200)) as Answer;
+    const pay = {
+      supplier_id: supplierId,
+      amount: 458000,
+      paid_on: day(-2),
+      payment_key: 'bank-458000-1',
+    };
+    const early = await use('log_manual_supplier_payment', pay);
+    expect(text(early)).toContain('MONEY_NOT_STARTED');
+    const { version } = (
+      await store().get(`/market/custom-suppliers/${supplierId}/finance`).expect(200)
+    ).body;
+    await store()
+      .put(`/market/custom-suppliers/${supplierId}/finance/start`)
+      .set('If-Match', String(version))
+      .send({ startedOn: day(-10), openingBalance: 1000000 })
+      .expect(200);
+    const first = json(await use('log_manual_supplier_payment', pay));
+    expect(json(await use('log_manual_supplier_payment', pay)).id).toBe(first.id);
+    const other = await use('log_manual_supplier_payment', { ...pay, amount: 1 });
+    expect(text(other)).toContain('IDEMPOTENCY_KEY_USED');
+    expect(text(other)).not.toContain('read it again');
+    const noKey = await use('log_manual_supplier_payment', { ...pay, payment_key: undefined });
+    expect(noKey.body.result.isError).toBe(true);
+    const list = json(await use('manual_supplier_payments', { supplier_id: supplierId }));
+    expect(list).toMatchObject({ owed: 542000 });
+    expect(list.entries).toHaveLength(1);
+    json(
+      await use('change_manual_supplier_payment', {
+        supplier_id: supplierId,
+        payment_id: first.id,
+        version: list.entries[0].version,
+        amount: 442000,
+      }),
+    );
+    expect(json(await use('manual_supplier_balances')).items).toMatchObject([
+      { supplierId, name: 'Global Service', owed: 558000 },
+    ]);
+  });
+
+  it('files a tax invoice once, and compares', async () => {
+    const c = await connect('write');
+    const add = () =>
+      call(c.access_token, 'add_tax_invoice', {
+        supplier_kind: 'manual',
+        supplier_id: supplierId,
+        issued_on: day(-1),
+        supply_amount: 400000,
+        vat: 40000,
+        approval_number: NUMBER,
+      }).expect(200) as unknown as Promise<Answer>;
+    json(await add());
+    const again = await add();
+    expect(text(again)).toContain('ALREADY_FILED');
+    expect(text(again)).not.toContain('read it again');
+    const seen = json(
+      (await call(c.access_token, 'tax_invoices', { from: day(-10), to: day(0) }).expect(
+        200,
+      )) as Answer,
+    );
+    expect(seen.suppliers).toMatchObject([
+      {
+        supplier_kind: 'manual',
+        supplier_id: supplierId,
+        paid: 442000,
+        invoiced: 440000,
+        difference: 2000,
+        invoices: [{ approvalNumber: '2026122841000012ABCD1234', hasFile: false }],
+      },
+    ]);
+  });
+
+  it('fills in the business details it read', async () => {
+    const c = await connect('write');
+    const read = async () =>
+      json(
+        (await call(c.access_token, 'manual_supplier_details', {
+          supplier_id: supplierId,
+        }).expect(200)) as Answer,
+      );
+    const { version } = await read();
+    json(
+      (await call(c.access_token, 'set_manual_supplier_details', {
+        supplier_id: supplierId,
+        version,
+        business_number: '123-45-67890',
+      }).expect(200)) as Answer,
+    );
+    expect(await read()).toMatchObject({
+      details: { businessNumber: '123-45-67890', address: null },
+      documents: [],
+    });
+  });
+
+  it('a connection for orders only never sees the money', async () => {
+    const orders = await connect('write', ['orders']);
+    const names = await toolNames(orders.access_token);
+    expect(names).toContain('manual_supplier_details');
+    for (const n of ['manual_supplier_balances', 'log_manual_supplier_payment', 'tax_invoices'])
+      expect(names).not.toContain(n);
+    const direct = (token: string, path: string) =>
+      http()
+        .get(`/api/v1${path}`)
+        .set('Authorization', `Bearer ${token}`)
+        .set('x-organization-id', storeId);
+    await direct(orders.access_token, '/market/custom-suppliers').expect(200);
+    await direct(orders.access_token, '/market/custom-suppliers/balances').expect(403);
+    const money = await connect('read', ['finance']);
+    await direct(money.access_token, '/market/custom-suppliers/balances').expect(200);
+    await direct(money.access_token, '/market/custom-suppliers').expect(403);
+    expect(await toolNames(money.access_token)).toEqual(
+      expect.arrayContaining(['tax_invoices', 'manual_supplier_payments']),
     );
   });
 });
