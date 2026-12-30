@@ -11,7 +11,12 @@ import { useSession } from './session';
  * Decided 2026-12-10 (owner, SDD-1 to SDD-7): deleting is hard to reach and undoable for 30 days.
  */
 export type HabitKey =
-  'reports.view' | 'reports.range' | 'stock.cover' | 'pick.copy' | 'shifts.span';
+  | 'reports.view'
+  | 'reports.range'
+  | 'stock.cover'
+  | 'pick.copy'
+  | 'shifts.span'
+  | 'supplier.paidBy';
 
 export interface Habit {
   key: HabitKey;
