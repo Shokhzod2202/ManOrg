@@ -194,6 +194,14 @@ export function allowedPaths(nav: Nav): string[] {
   ];
 }
 
+/**
+ * The path whose menu item is shown as open. A Manual supplier's page is a supplier's page, so it
+ * lights Suppliers, not Find suppliers (owner, 2026-12-29, issue 167).
+ */
+export function litPath(path: string): string {
+  return isUnder(path, '/app/suppliers/own') ? '/app/distributors' : path;
+}
+
 /** True when the path is this item's page or one under it ('/app' matches only itself). */
 export function isUnder(path: string, href: string): boolean {
   return href === '/app' ? path === '/app' : path === href || path.startsWith(`${href}/`);
