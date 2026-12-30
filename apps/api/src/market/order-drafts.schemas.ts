@@ -25,6 +25,11 @@ export const saveDraftSchema = z.strictObject({
 });
 export type SaveDraftInput = z.infer<typeof saveDraftSchema>;
 
+/** How many days of sales the next orders should last. */
+export const suggestedQuery = z.strictObject({
+  cover: z.coerce.number().int().min(1).max(90).default(14),
+});
+
 export const closeDraftSchema = z.strictObject({
   reason: z.enum(['discarded', 'placed']).default('discarded'),
 });
