@@ -20,3 +20,13 @@ export {
   noticeWords as producerNotice,
 } from '../../web/src/lib/notice-words';
 export { mark } from '../../market-web/src/lib/mark';
+export * from '../../market-web/src/lib/offers';
+export * from '../../market-web/src/lib/own-items';
+export { parseDay } from '../../market-web/src/lib/parse-day';
+export {
+  barcodeToSave,
+  parseScaleBarcode,
+  type ScaleLabel,
+  scaleItemBarcodes,
+} from '../../market-web/src/lib/scale-barcode';
+export { scanConfirmCopy } from '../../market-web/src/lib/scan-confirm';

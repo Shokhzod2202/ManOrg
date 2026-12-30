@@ -207,6 +207,22 @@ describe('work that waits for a signal', () => {
     expect(o.list('s')).toEqual([]);
   });
 
+  it('keeps new work at once while the ones before it are being tried', async () => {
+    let answer: () => void = () => undefined;
+    let slow = false;
+    const { o } = box((j) => (slow ? new Promise((r) => (answer = () => r(j.body))) : gone()));
+    await o.add('s', 'rice');
+    slow = true;
+    const flushed = o.flush('s', () => undefined);
+    await new Promise((r) => setTimeout(r, 0));
+    // The first is still on its way; the second does not wait for it.
+    expect(await o.add('s', 'oil')).toEqual({ kind: 'waiting' });
+    expect(o.list('s').map((j) => j.body)).toEqual(['rice', 'oil']);
+    answer();
+    await flushed;
+    expect(o.list('s').map((j) => j.body)).toEqual(['oil']);
+  });
+
   it('continues after the app was closed, and drops what is too old', async () => {
     const saved: Job[] = [
       { id: 'old', scope: 's', body: 'old', createdAt: 1000 },
