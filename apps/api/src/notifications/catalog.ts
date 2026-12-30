@@ -236,6 +236,8 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     employees: true,
     orgs: MARKET,
   },
+  // Decided 2026-12-30: items that started to run out, once a day at most.
+  { type: 'stock.low', group: 'stock', audience: 'admins', employees: true, orgs: STORE },
   {
     type: 'stock.count_submitted',
     group: 'stock',
