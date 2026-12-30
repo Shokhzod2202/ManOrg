@@ -194,3 +194,18 @@ export function Chat({ partnerId, partnerName }: { partnerId: string; partnerNam
     </div>
   );
 }
+
+/** How many messages from one partner are unread; 0 while nobody is there (null). */
+export function useChatUnread(partnerId: string | null) {
+  const chats = useLoad(
+    () =>
+      partnerId
+        ? get<{ items: { partnerId: string; unread: number }[] }>('/market/chats').catch(() => null)
+        : Promise.resolve(null),
+    [partnerId],
+  );
+  return {
+    unread: chats.data?.items.find((c) => c.partnerId === partnerId)?.unread ?? 0,
+    reload: () => void chats.reload(),
+  };
+}

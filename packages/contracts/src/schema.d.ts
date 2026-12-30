@@ -4404,7 +4404,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Each trading partner with the last chat message and the unread count (decided 2026-12-08) */
+        /**
+         * Each trading partner with the last chat message and the unread count (decided 2026-12-08)
+         * @description Decided 2026-12-29 (owner, issue 167). A store and the supplier that looks after one of its Manual suppliers can write to each other too, without being connected. The message endpoints of a partner accept both; everything else shared between partners still needs a connection.
+         */
         get: operations["listPartnerChats"];
         put?: never;
         post?: never;
@@ -10295,6 +10298,16 @@ export interface components {
             partnerId: string;
             partnerName: string;
             unread: number;
+            /**
+             * Format: uuid
+             * @description The store's own page this supplier looks after, when the two are not connected (decided 2026-12-29, owner, issue 167).
+             */
+            manualSupplierId: string | null;
+            /**
+             * Format: uuid
+             * @description The same page from the supplier's side.
+             */
+            sharedListId: string | null;
             last: null | {
                 body: string;
                 photo: boolean;
