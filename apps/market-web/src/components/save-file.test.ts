@@ -13,4 +13,16 @@ describe('saveFile on a phone (decided 2026-12-15)', () => {
     expect(share).toHaveBeenCalledTimes(1);
     expect(share).toHaveBeenCalledWith({ files: [file] });
   });
+
+  it('is given to the Haydar Systems app, which opens the share sheet', async () => {
+    const postMessage = vi.fn();
+    vi.stubGlobal('window', { __HAYDAR_APP__: true, ReactNativeWebView: { postMessage } });
+    await saveFile(new File(['hello'], 'a.txt', { type: 'text/plain' }));
+    expect(JSON.parse(postMessage.mock.calls[0]![0] as string)).toEqual({
+      type: 'file',
+      name: 'a.txt',
+      mime: 'text/plain',
+      base64: btoa('hello'),
+    });
+  });
 });

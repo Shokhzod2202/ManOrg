@@ -19,6 +19,11 @@ const nextConfig: NextConfig = {
         source: '/.well-known/:doc(oauth-authorization-server|openid-configuration)',
         destination: `${API_ORIGIN}/api/v1/.well-known/:doc`,
       },
+      // Decided 2026-12-29 (owner): a store's QR poster opens the HayPay app when it is installed.
+      {
+        source: '/.well-known/:doc(apple-app-site-association|assetlinks.json)',
+        destination: `${API_ORIGIN}/api/v1/.well-known/:doc`,
+      },
       {
         source: '/.well-known/oauth-protected-resource',
         destination: `${API_ORIGIN}/api/v1/.well-known/oauth-protected-resource`,
