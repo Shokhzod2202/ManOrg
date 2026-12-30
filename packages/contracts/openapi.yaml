@@ -532,7 +532,7 @@ paths:
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -7865,6 +7865,10 @@ paths:
       operationId: listPartnerChats
       x-tenant-scoped: true
       summary: Each trading partner with the last chat message and the unread count (decided 2026-12-08)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). A store and the supplier that looks after one of its
+        Manual suppliers can write to each other too, without being connected. The message endpoints
+        of a partner accept both; everything else shared between partners still needs a connection.
       tags: [market]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -10871,6 +10875,772 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /market/tax-invoices:
+    get:
+      operationId: compareTaxInvoices
+      summary: Tax invoices from suppliers next to what was paid (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167): "I will add my every payment and at the end log their
+        Hometax invoices and see the difference at the end of the tax period." Per supplier, Manual or
+        connected, for the chosen days: what the store paid (a connected supplier's approved payments,
+        a Manual one's logged payments), the invoices filed (with VAT) and the difference. It only
+        keeps track; nothing is issued and no supplier sees it.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxInvoiceComparison' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: addTaxInvoice
+      summary: File a tax invoice a supplier issued (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The supplier is one of the store's Manual suppliers or
+        one it is or was connected with. VAT is 0 for VAT-free goods; amounts are negative on a
+        reducing correction. The same Hometax number is kept once (409 ALREADY_FILED). Audited.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [supplierKind, supplierId, issuedOn, supplyAmount]
+              properties:
+                supplierKind: { type: string, enum: [manual, connected] }
+                supplierId: { type: string, format: uuid }
+                issuedOn: { type: string, format: date }
+                supplyAmount: { type: integer, description: Without VAT. }
+                vat: { type: integer, default: 0 }
+                approvalNumber:
+                  {
+                    type: string,
+                    description: 'Hometax number, 24 letters and digits; dashes are dropped.',
+                  }
+                note: { type: string, maxLength: 500 }
+                file:
+                  {
+                    type: string,
+                    format: binary,
+                    description: 'JPEG, PNG, WebP or PDF up to 10 MB.',
+                  }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/tax-invoices/{id}:
+    patch:
+      operationId: updateTaxInvoice
+      summary: Correct a filed tax invoice (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Audited with the old and new values.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                issuedOn: { type: string, format: date }
+                supplyAmount: { type: integer }
+                vat: { type: integer }
+                approvalNumber: { type: [string, 'null'] }
+                note: { type: [string, 'null'], maxLength: 500 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/tax-invoices/{id}/file:
+    post:
+      operationId: setTaxInvoiceFile
+      summary: Add or replace a tax invoice's file (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The old file is kept in storage. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  {
+                    type: string,
+                    format: binary,
+                    description: 'JPEG, PNG, WebP or PDF up to 10 MB.',
+                  }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /market/tax-invoices/{id}/remove:
+    post:
+      operationId: removeTaxInvoice
+      summary: Take out a tax invoice filed by mistake (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Nothing is deleted: it stays in the list, marked, and
+        no longer counts. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/tax-invoices/{id}/restore:
+    post:
+      operationId: restoreTaxInvoice
+      summary: Put a removed tax invoice back (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierTaxInvoice' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/access:
+    get:
+      operationId: getSupplierAccess
+      summary: Who looks after this Manual supplier's page
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). `access` is null when nobody has access.
+        Managers read it too.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierAccessState' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: offerSupplierAccess
+      summary: Give the real supplier access (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Offers a distributor access to the page of
+        this Manual supplier: one the store is connected with, one listed in the directory,
+        or the account it was moved to before. Anything else is 404. Nothing moves, nothing
+        is archived; a supplier moved over the old way comes back with everything it had.
+        One account at a time (409 ACCESS_OPEN). Audited; the distributor is told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [organizationId]
+              properties:
+                organizationId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Offered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierAccessState' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/custom-suppliers/{id}/access/end:
+    post:
+      operationId: endSupplierAccess
+      summary: Take the access back (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Any time, offered or active. The page stays
+        with the store as it is that day. Audited; the distributor is told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierAccessState' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists:
+    get:
+      operationId: listSharedLists
+      summary: Lists stores shared with this distributor
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The Manual supplier pages this distributor
+        was offered or looks after; offers come first. Read from the access rows of this
+        distributor only.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: distributor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/SharedList' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/shared-lists/{id}:
+    get:
+      operationId: getSharedList
+      summary: One shared list with its items and orders
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Items with prices and the latest 100 orders.
+        The store's private note, files, business details, payments, what it owes, tax
+        invoices and reminders are never sent. 404 for any other distributor and after the
+        access ended.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: distributor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SharedListDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /market/shared-lists/{id}/decide:
+    post:
+      operationId: decideSharedList
+      summary: Accept or decline a list a store offered
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Answered once (409 ALREADY_DECIDED).
+        Accepting changes nothing on the page itself. Audited in the store; its admins and
+        Managers are told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [accept]
+              properties:
+                accept: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [active, declined] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/end:
+    post:
+      operationId: endSharedList
+      summary: Stop looking after a list
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The store keeps the page as it is that day
+        and manages it again. 409 NOT_ACTIVE before the offer was accepted. Audited in the
+        store; it is told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [ended] }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/items/{itemId}:
+    patch:
+      operationId: updateSharedListItem
+      summary: Change an item of a list this distributor looks after
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Name, box or piece, prices, and whether it is
+        still sold (`archived`). The category, photo and star stay the store's. A new price
+        counts at once and the store is told the old and the new one; placed orders keep
+        their price. Audited in the store with the supplier's name.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                supplierName: { type: string, minLength: 1, maxLength: 200, nullable: true }
+                unit: { type: string, enum: [box, piece] }
+                unitsPerBox: { type: integer, minimum: 1, maximum: 10000 }
+                price: { type: integer, minimum: 0, maximum: 100000000, nullable: true }
+                piecePrice: { type: integer, minimum: 0, maximum: 100000000, nullable: true }
+                alsoByPiece: { type: boolean }
+                archived: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, name, price, version]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  price: { type: integer, nullable: true }
+                  version: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/items/{itemId}/product:
+    put:
+      operationId: linkSharedListItem
+      summary: Say which of the supplier's own products an item is
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Items with the same barcode (counting the same number
+        of pieces) are linked without this. `productId` null says the barcode or the suggested name
+        is wrong. What a person said wins. The supplier's own note: the store's page does not
+        change. Audited in the supplier's organization.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId]
+              properties:
+                productId: { type: string, format: uuid, nullable: true }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itemId, productId]
+                properties:
+                  itemId: { type: string, format: uuid }
+                  productId: { type: string, format: uuid, nullable: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      operationId: addSharedListItemAsProduct
+      summary: Add an item to the supplier's own products and link it
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Takes the name, barcodes and box size of the list. The
+        product is hidden and has no price, so the price agreed with this store is not shown to
+        other stores by accident. 409 ALREADY_LINKED, or BARCODE_TAKEN when another product has it.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itemId, productId]
+                properties:
+                  itemId: { type: string, format: uuid }
+                  productId: { type: string, format: uuid }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/custom-suppliers/{id}/balance:
+    get:
+      operationId: getOwnSupplierBalance
+      summary: What is owed, as both sides confirm it (the store)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Store admins only, not Managers. `supplier`
+        is null while nobody looks after the page. `count` is what the store's own record
+        came to at the end of `asOf` (yesterday), to start from; the supplier never gets it.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalanceStore' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      operationId: proposeOwnSupplierBalance
+      summary: Name the amount owed at the end of a day
+      description: >-
+        The other side confirms it or names another. A new amount from either side takes the
+        place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes
+        in any record yet. Audited; the other side's admins are told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposeSupplierBalance' }
+      responses:
+        '201':
+          description: Named.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/custom-suppliers/{id}/balance/confirm:
+    post:
+      operationId: confirmOwnSupplierBalance
+      summary: Confirm the amount the other side named
+      description: >-
+        409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took
+        its place. The store's own record then starts from the agreed amount the next
+        morning, unless it already comes to it; its orders and payments stay. Audited on
+        both sides.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: { type: string, format: uuid, description: The open amount the person saw. }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/balance:
+    get:
+      operationId: getSharedListBalance
+      summary: What is owed, as both sides confirm it (the supplier)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Only the amounts the two sides named here:
+        never the store's payments or its own count. 409 NOT_ACTIVE before the list is
+        accepted.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: distributor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      operationId: proposeSharedListBalance
+      summary: Name the amount owed at the end of a day
+      description: >-
+        The other side confirms it or names another. A new amount from either side takes the
+        place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes
+        in any record yet. Audited; the other side's admins are told.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposeSupplierBalance' }
+      responses:
+        '201':
+          description: Named.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/shared-lists/{id}/balance/confirm:
+    post:
+      operationId: confirmSharedListBalance
+      summary: Confirm the amount the other side named
+      description: >-
+        409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took
+        its place. The store's own record then starts from the agreed amount the next
+        morning, unless it already comes to it; its orders and payments stay. Audited on
+        both sides.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id]
+              properties:
+                id: { type: string, format: uuid, description: The open amount the person saw. }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierBalance' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /market/supplier-reminders/{kind}/{supplierId}:
+    get:
+      operationId: getSupplierReminders
+      summary: The store's own reminders about one supplier (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The same for a Manual supplier and a connected one.
+        Before the first save `version` is 0 and all three are off. `usualWeekday` is the weekday the
+        store placed most of its orders there in the last 8 weeks (from two orders up), offered as
+        the first choice; null when there is none.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - {
+            name: kind,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [manual, connected] },
+          }
+        - { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierReminders' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: saveSupplierReminders
+      summary: Save the store's reminders about one supplier (store admins, not Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Each reminder goes to the app and Telegram, as set
+        under Notifications, at `time` in the store's time zone and at most once a day. Nothing is
+        ordered or paid. `order`: on the chosen weekdays, unless an order was already placed there
+        that day (also to Managers). `pay`: on that day of the month, only when something is owed.
+        `taxInvoice`: on that day of the month, only when goods came or money was paid last month and
+        no tax invoice dated last month is filed. A day the month does not have means its last day.
+        `version` is the one read (0 for the first save). Audited.
+      tags: [market]
+      parameters:
+        - {
+            name: kind,
+            in: path,
+            required: true,
+            schema: { type: string, enum: [manual, connected] },
+          }
+        - { name: supplierId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version, time, order, pay, taxInvoice]
+              properties:
+                version: { type: integer, minimum: 0 }
+                time: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+                order: { $ref: '#/components/schemas/SupplierOrderReminder' }
+                pay: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+                taxInvoice: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierReminders' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /market/custom-suppliers/balances:
     get:
       operationId: listCustomSupplierBalances
@@ -11210,6 +11980,200 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/documents:
+    get:
+      operationId: getCustomSupplierDocuments
+      summary: A Manual supplier's business details and documents (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167): a Manual supplier has the Documents tab a connected one
+        has. Private to the store, also when the supplier is public.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPapers' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: addCustomSupplierDocument
+      summary: File a document of a Manual supplier (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). A PDF or picture up to 10 MB. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [kind, title, file]
+              properties:
+                kind: { type: string, enum: [business_registration, halal_certificate, other] }
+                title: { type: string, minLength: 1, maxLength: 120 }
+                validUntil: { type: string, format: date }
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierDocument' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/documents/{documentId}/remove:
+    post:
+      operationId: removeCustomSupplierDocument
+      summary: Take a document off a Manual supplier (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Nothing is deleted: the row and the file are kept.
+        Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: documentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { type: object, required: [ok], properties: { ok: { type: boolean } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/details:
+    patch:
+      operationId: setCustomSupplierDetails
+      summary: Fill in a Manual supplier's business details (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). An empty value clears the detail. Audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                businessNumber: { type: [string, 'null'], maxLength: 40 }
+                representative: { type: [string, 'null'], maxLength: 120 }
+                address: { type: [string, 'null'], maxLength: 300 }
+                phone: { type: [string, 'null'], maxLength: 40 }
+                invoiceEmail: { type: [string, 'null'], description: An email address. }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomSupplierPapers' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+  /market/custom-suppliers/{id}/usual:
+    get:
+      operationId: customSupplierUsualOrder
+      summary: What this store usually orders from a Manual supplier, as a guess for the order form
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). The same rule as for a connected supplier (at most 8
+        orders within 8 weeks before the date; the same weekday when there are 2 such orders), with
+        boxes and pieces counted together. The guess comes in the unit the item is ordered in now.
+        Shown greyed until the person accepts it.
+      tags: [market]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: date
+          in: query
+          required: true
+          description: The pickup day the guess is for.
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, basedOn, sameWeekday, items]
+                properties:
+                  date: { type: string, format: date }
+                  basedOn: { type: integer }
+                  sameWeekday: { type: boolean }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [itemId, unit, quantity, times]
+                      properties:
+                        itemId: { type: string, format: uuid }
+                        unit: { type: string, enum: [box, piece] }
+                        quantity: { type: integer }
+                        times: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/custom-suppliers/{id}/items/{itemId}/star:
+    put:
+      operationId: starCustomSupplierItem
+      summary: Star an item of a Manual supplier, or take the star off (store admins and Managers)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). Starred items come first on the order page. A mark
+        for the store, not an edit, so it needs no version and is not audited.
+      tags: [market]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [starred]
+              properties:
+                starred: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [itemId, starred]
+                properties:
+                  itemId: { type: string, format: uuid }
+                  starred: { type: boolean }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/custom-suppliers/{id}/logo:
     post:
       operationId: setCustomSupplierLogo
@@ -11277,7 +12241,8 @@ paths:
         (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and
         points at the real account; its open orders stay, so the store can still take them into
         stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived
-        false) undoes the merge. Audited.
+        false) undoes the merge. Audited. Since 2026-12-29 no screen uses it: the store gives the
+        real account access instead (POST .../access), and nothing is archived.
       tags: [market]
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
@@ -20981,6 +21946,194 @@ components:
             name: { type: [string, 'null'] }
         itemCount: { type: integer }
         version: { type: integer }
+    SupplierOrderReminder:
+      type: object
+      additionalProperties: false
+      required: [on, weekdays]
+      properties:
+        on: { type: boolean }
+        weekdays:
+          type: array
+          maxItems: 7
+          description: 0 is Sunday; at least one when `on`.
+          items: { type: integer, minimum: 0, maximum: 6 }
+    SupplierMonthlyReminder:
+      type: object
+      additionalProperties: false
+      required: [on, day]
+      properties:
+        on: { type: boolean }
+        day: { type: integer, minimum: 1, maximum: 31 }
+    SupplierAccessState:
+      type: object
+      required: [access]
+      properties:
+        access:
+          type: object
+          nullable: true
+          required: [id, status, organization, offeredAt, acceptedAt]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [offered, active] }
+            organization:
+              type: object
+              required: [id, name]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+            offeredAt: { type: string, format: date-time }
+            acceptedAt: { type: string, format: date-time, nullable: true }
+
+    SharedList:
+      type: object
+      required: [id, status, store, supplierName, archived, itemCount, openOrders, offeredAt]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [offered, active] }
+        store:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        supplierName: { type: string, description: What the store calls this supplier. }
+        archived: { type: boolean }
+        itemCount: { type: integer }
+        openOrders: { type: integer }
+        offeredAt: { type: string, format: date-time }
+
+    SharedItemProduct:
+      type: object
+      nullable: true
+      description: One of the supplier's own products; `price` is its own price per pack.
+      required: [id, name, price]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        price: { type: integer, nullable: true }
+
+    SharedListDetail:
+      allOf:
+        - $ref: '#/components/schemas/SharedList'
+        - type: object
+          required: [items, orders]
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                required:
+                  - id
+                  - name
+                  - barcode
+                  - imageUrl
+                  - thumbnailUrl
+                  - unit
+                  - unitsPerBox
+                  - price
+                  - piecePrice
+                  - pricePerPiece
+                  - alsoByPiece
+                  - archived
+                  - version
+                  - product
+                  - linkedBy
+                  - suggestion
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  barcode: { type: string, nullable: true }
+                  imageUrl: { type: string, nullable: true }
+                  thumbnailUrl: { type: string, nullable: true }
+                  unit: { type: string, enum: [box, piece] }
+                  unitsPerBox: { type: integer }
+                  price: { type: integer, nullable: true }
+                  piecePrice: { type: integer, nullable: true }
+                  pricePerPiece: { type: integer, nullable: true }
+                  alsoByPiece: { type: boolean }
+                  archived: { type: boolean }
+                  version: { type: integer }
+                  product: { $ref: '#/components/schemas/SharedItemProduct' }
+                  linkedBy:
+                    type: string
+                    nullable: true
+                    enum: [barcode, person, null]
+                    description: Null when no product of the supplier is linked yet.
+                  suggestion: { $ref: '#/components/schemas/SharedItemProduct' }
+            orders:
+              type: array
+              items:
+                type: object
+                required: [id, number, pickupOn, placedAt, status, lineCount, total, sharePath]
+                properties:
+                  id: { type: string, format: uuid }
+                  number: { type: integer }
+                  pickupOn: { type: string, format: date }
+                  placedAt: { type: string, format: date-time }
+                  status: { type: string, enum: [placed, cancelled, received] }
+                  lineCount: { type: integer }
+                  total: { type: integer }
+                  sharePath:
+                    type: string
+                    nullable: true
+                    description: The order's own page, where the supplier answers it.
+
+    ProposeSupplierBalance:
+      type: object
+      additionalProperties: false
+      required: [asOf, amount]
+      properties:
+        asOf: { type: string, format: date, description: What was owed at the end of this day. }
+        amount: { type: integer, description: Won; negative when the store paid ahead. }
+
+    NamedBalance:
+      type: object
+      nullable: true
+      required: [id, asOf, amount, mine, decidedAt]
+      properties:
+        id: { type: string, format: uuid }
+        asOf: { type: string, format: date }
+        amount: { type: integer }
+        mine: { type: boolean, description: This side named it. }
+        decidedAt: { type: string, format: date-time, nullable: true }
+
+    SupplierBalance:
+      type: object
+      required: [open, agreed]
+      properties:
+        open: { $ref: '#/components/schemas/NamedBalance' }
+        agreed: { $ref: '#/components/schemas/NamedBalance' }
+        asOf: { type: string, format: date, description: Yesterday at the store (GET only). }
+
+    SupplierBalanceStore:
+      type: object
+      required: [supplier, open, agreed, asOf, count]
+      properties:
+        supplier:
+          type: object
+          nullable: true
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+        open: { $ref: '#/components/schemas/NamedBalance' }
+        agreed: { $ref: '#/components/schemas/NamedBalance' }
+        asOf: { type: string, format: date, nullable: true }
+        count: { type: integer, nullable: true }
+
+    SupplierReminders:
+      type: object
+      required: [supplierKind, supplierId, version, time, order, pay, taxInvoice, usualWeekday]
+      properties:
+        supplierKind: { type: string, enum: [manual, connected] }
+        supplierId: { type: string, format: uuid }
+        version: { type: integer }
+        time: { type: string }
+        order: { $ref: '#/components/schemas/SupplierOrderReminder' }
+        pay: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+        taxInvoice: { $ref: '#/components/schemas/SupplierMonthlyReminder' }
+        usualWeekday: { type: integer, nullable: true }
+
     CustomSupplierItem:
       type: object
       required:
@@ -21001,6 +22154,7 @@ components:
           piecePrice,
           pricePerPiece,
           alsoByPiece,
+          starred,
           archived,
           version,
         ]
@@ -21037,6 +22191,7 @@ components:
           description: >-
             What one piece costs: piecePrice, else the box price divided by its pieces (rounded);
             null without a price.
+        starred: { type: boolean, description: Comes first on the order page. }
         alsoByPiece: { type: boolean, description: Sold by the box and orderable by the piece too. }
         archived: { type: boolean }
         version: { type: integer }
@@ -21076,6 +22231,96 @@ components:
           description: >-
             Decided 2026-12-29 (issue 163). What quantity counts. Left out, the unit the item already
             has on this order, else the item's own. piece on an item sold by the box needs alsoByPiece.
+    CustomSupplierDocument:
+      type: object
+      required: [id, kind, title, validUntil, fileUrl, fileType, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [business_registration, halal_certificate, other] }
+        title: { type: string }
+        validUntil: { type: [string, 'null'], format: date }
+        fileUrl: { type: string }
+        fileType: { type: string, enum: [pdf, image] }
+        createdAt: { type: string, format: date-time }
+    CustomSupplierPapers:
+      type: object
+      required: [details, documents, version]
+      properties:
+        details:
+          type: object
+          required: [businessNumber, representative, address, phone, invoiceEmail]
+          properties:
+            businessNumber: { type: [string, 'null'] }
+            representative: { type: [string, 'null'] }
+            address: { type: [string, 'null'] }
+            phone: { type: [string, 'null'] }
+            invoiceEmail: { type: [string, 'null'] }
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/CustomSupplierDocument' }
+        version: { type: integer }
+    SupplierTaxInvoice:
+      type: object
+      required:
+        [
+          id,
+          supplierKind,
+          supplierId,
+          issuedOn,
+          supplyAmount,
+          vat,
+          total,
+          approvalNumber,
+          note,
+          removed,
+          fileUrl,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        supplierKind: { type: string, enum: [manual, connected] }
+        supplierId: { type: string, format: uuid }
+        issuedOn: { type: string, format: date }
+        supplyAmount: { type: integer }
+        vat: { type: integer }
+        total: { type: integer }
+        approvalNumber: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        removed: { type: boolean }
+        fileUrl: { type: [string, 'null'] }
+        version: { type: integer }
+    TaxInvoiceTotals:
+      type: object
+      required: [paid, invoiced, supplyAmount, vat, difference]
+      properties:
+        paid: { type: integer }
+        invoiced: { type: integer, description: With VAT. }
+        supplyAmount: { type: integer }
+        vat: { type: integer }
+        difference:
+          type: integer
+          description: Paid minus invoiced; more than 0 is paid but not invoiced yet.
+    TaxInvoiceComparison:
+      type: object
+      required: [from, to, totals, items]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        totals: { $ref: '#/components/schemas/TaxInvoiceTotals' }
+        items:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/TaxInvoiceTotals'
+              - type: object
+                required: [kind, supplierId, name, invoices]
+                properties:
+                  kind: { type: string, enum: [manual, connected] }
+                  supplierId: { type: string, format: uuid }
+                  name: { type: string }
+                  invoices:
+                    type: array
+                    items: { $ref: '#/components/schemas/SupplierTaxInvoice' }
     CustomSupplierBalance:
       type: object
       required: [supplierId, name, archived, startedOn, owed, unpricedLines]
@@ -21898,11 +23143,21 @@ components:
           type: integer
     PartnerChat:
       type: object
-      required: [partnerId, partnerName, unread, last]
+      required: [partnerId, partnerName, unread, manualSupplierId, sharedListId, last]
       properties:
         partnerId: { type: string, format: uuid }
         partnerName: { type: string }
         unread: { type: integer }
+        manualSupplierId:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            The store's own page this supplier looks after, when the two are not connected (decided
+            2026-12-29, owner, issue 167).
+        sharedListId:
+          type: [string, 'null']
+          format: uuid
+          description: The same page from the supplier's side.
         last:
           oneOf:
             - type: 'null'
