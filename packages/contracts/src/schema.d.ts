@@ -3907,6 +3907,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A day's deliveries in the order to drive them (2026-12-30)
+         * @description The stops of one delivery day in the shortest order, measured in straight lines, from the seller's own place and back when it is set. Without a date it is the earliest day that still has something to deliver, so it does not change at midnight. Delivered stops keep their place. A saved order of the stops (PUT) comes before the shortest one. No money in it.
+         */
+        get: operations["getDeliveryRoute"];
+        /**
+         * Save a person's own order of the stops, or go back to the shortest (2026-12-30)
+         * @description Admins arrange any order of the day, a driver only the orders they drive (403 otherwise). Only where a stop comes in the route changes, not the order itself, so its version stays. Audited.
+         */
+        put: operations["arrangeDeliveryRoute"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/employees/{id}/orders/due-next": {
         parameters: {
             query?: never;
@@ -6841,6 +6865,50 @@ export interface paths {
         /** Sales by hour, day, month or product over a date range, by when they happened (decided 2026-12-10) */
         get: operations["marketSalesBreakdown"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shelves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which shelf each product is on (2026-12-30)
+         * @description For a store that turned shelf locations on. Everything it sells, with the label of its shelf (null when it is not on one yet) and its barcodes, so a scan is found on the phone at once. Turned off, `on` is false and the lists are empty; what was recorded is kept.
+         */
+        get: operations["listShelves"];
+        /**
+         * Turn shelf locations on or off (2026-12-30)
+         * @description Each shop decides for itself. Off keeps what was recorded. Audited.
+         */
+        put: operations["turnShelves"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shelves/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put products on a shelf (2026-12-30)
+         * @description Staff scan a shelf's label, then the products on it. A product has one shelf, so this moves it; `shelf` null takes it off. 409 SHELVES_OFF while the shop has it turned off. The product's version stays. Audited per product.
+         */
+        put: operations["placeOnShelf"];
         post?: never;
         delete?: never;
         options?: never;
@@ -12549,6 +12617,92 @@ export interface components {
             creditOver?: number | null;
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
+        };
+        Shelves: {
+            on: boolean;
+            /** @description The labels in use. */
+            shelves: string[];
+            items: {
+                /** Format: uuid */
+                productId: string;
+                name: string;
+                productCode: string | null;
+                shelf: string | null;
+                barcodes: string[];
+            }[];
+        };
+        DeliveryRouteStop: {
+            /** Format: uuid */
+            orderId: string;
+            /** Format: date */
+            date: string;
+            store: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                address: string | null;
+            };
+            /** @description HH:MM it is expected. */
+            time: string | null;
+            /** Format: uuid */
+            driverId: string | null;
+            delivered: boolean;
+            products: number;
+            units: number;
+            latitude: number;
+            longitude: number;
+            /** @description Straight line from the stop before. */
+            legMetres: number;
+            /** @description Came after a person arranged the stops. */
+            addedLater: boolean;
+        };
+        DeliveryRouteUnplaced: {
+            /** Format: uuid */
+            orderId: string;
+            /** Format: date */
+            date: string;
+            store: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                address: string | null;
+            };
+            /** @description HH:MM it is expected. */
+            time: string | null;
+            /** Format: uuid */
+            driverId: string | null;
+            delivered: boolean;
+            products: number;
+            units: number;
+        };
+        DeliveryRoute: {
+            /**
+             * Format: date
+             * @description Null when nothing waits.
+             */
+            date: string | null;
+            /** @description Every day with something left to deliver. */
+            days: {
+                /** Format: date */
+                date: string;
+                stops: number;
+            }[];
+            drivers: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                stops: number;
+            }[];
+            start: {
+                name: string;
+                latitude: number;
+                longitude: number;
+            } | null;
+            /** @description A person's own order of the stops. */
+            arranged: boolean;
+            metres: number;
+            stops: components["schemas"]["DeliveryRouteStop"][];
+            unplaced: components["schemas"]["DeliveryRouteUnplaced"][];
         };
         SuggestedOrders: {
             cover: number;
@@ -20989,6 +21143,74 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    getDeliveryRoute: {
+        parameters: {
+            query?: {
+                date?: string;
+                /** @description Only the orders this person drives. */
+                driver_id?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryRoute"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    arrangeDeliveryRoute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    date: string;
+                    orderIds: string[];
+                    /** @enum {string} */
+                    order: "mine" | "shortest";
+                };
+            };
+        };
+        responses: {
+            /** @description The whole day's route. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryRoute"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getEmployeeOrdersDueNext: {
         parameters: {
             query?: {
@@ -27653,6 +27875,109 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listShelves: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shelves"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    turnShelves: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    on: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shelves"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    placeOnShelf: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description One or two letters and a number, like A1. */
+                    shelf: string | null;
+                    productIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Where each one was before, to put it back. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        shelf: string | null;
+                        items: {
+                            /** Format: uuid */
+                            productId: string;
+                            name: string;
+                            before: string | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     marketSlowSellers: {
