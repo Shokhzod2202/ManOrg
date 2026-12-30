@@ -5,10 +5,10 @@ import { useEffect, useState } from 'react';
 import { QuickAutoStockIn } from '../../../components/auto-stock-in';
 import { Avatar } from '../../../components/settings-sections';
 import { SupplierForm } from '../../../components/own-supplier-form';
-import { SharedSuppliers } from '../../../components/public-suppliers';
+import { PublicSuppliers } from '../../../components/public-suppliers';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
 import { get, patch, post } from '../../../lib/api';
-import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
+import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
 import { runsStore, useSession } from '../../../lib/session';
 import { type PastSupplier } from '../../../lib/suppliers';
@@ -40,27 +40,12 @@ interface OwnSupplier {
   itemCount: number;
   version: number;
 }
-interface Listed {
-  id: string;
-  name: string;
-  typeLabel: string;
-  address: string | null;
-  description: string | null;
-}
-
-/** A store's suppliers, and the directory of distributors to ask (store platform M1). */
+/** A store's suppliers, and every public supplier to add or ask (store platform M1). */
 export default function Suppliers() {
   const mine = useLoad(() => get<{ items: Supplier[] }>('/market/suppliers'));
-  const [q, setQ] = useState('');
-  const query = useDebounced(q);
-  const dir = useLoad(
-    () => get<{ items: Listed[] }>(`/market/directory?limit=50&q=${encodeURIComponent(query)}`),
-    [query],
-  );
-  const act = useAction();
   const { org } = useSession();
   const admin = runsStore(org);
-  const linked = new Set((mine.data?.items ?? []).map((s) => s.organization.id));
+  const links = new Map((mine.data?.items ?? []).map((s) => [s.organization.id, s.status]));
 
   return (
     <div className="stack">
@@ -110,41 +95,7 @@ export default function Suppliers() {
       </Loaded>
       {admin ? <OwnSuppliers /> : null}
       {admin ? <PastSuppliers onAsked={() => void mine.reload()} /> : null}
-      <h2 style={{ marginTop: '1rem' }}>{t('Find a distributor')}</h2>
-      <input placeholder={t('Search by name')} value={q} onChange={(e) => setQ(e.target.value)} />
-      <ErrorNote error={act.error} />
-      <Loaded
-        state={dir}
-        isEmpty={(d) => !d.items.length}
-        empty={t('No listed distributors match.')}
-      >
-        {(d) => (
-          <div className="grid2">
-            {d.items.map((o) => (
-              <div key={o.id} className="card stack">
-                <h3>{o.name}</h3>
-                <span className="muted small">{o.address}</span>
-                {o.description ? <p className="small">{o.description}</p> : null}
-                {linked.has(o.id) ? (
-                  <span className="pill">{t('Already linked')}</span>
-                ) : (
-                  <button
-                    disabled={act.busy}
-                    onClick={() =>
-                      void act
-                        .run(() => post(`/organizations/${o.id}/applications`))
-                        .then(() => mine.reload())
-                    }
-                  >
-                    {t('Ask to buy from them')}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Loaded>
-      {admin ? <SharedSuppliers query={query} /> : null}
+      <PublicSuppliers links={links} shared={admin} onAsked={() => void mine.reload()} />
     </div>
   );
 }
