@@ -288,7 +288,7 @@ export const TOOLS: Tool[] = [
     name: 'expiring_stock',
     title: 'Stock expiring soon',
     description:
-      "Lots that expire within `days` days, and lots already expired, soonest first. Leave `days` out to use this organization's near-expiry window (default 7). Each lot has lotId, product, quantity, expiresOn and daysLeft (negative when expired).",
+      "Lots that expire within `days` days, and lots already expired, soonest first. Leave `days` out to use this organization's near-expiry window (default 7). Each lot has lotId, product, quantity, expiresOn and daysLeft (negative when expired). `markdown` is a suggested price cut when the lot would not sell out in time at the present pace: leftOver, percent, salePrice, until, and belowCost (true when that is less than it was bought for). It is null when none is needed. Show the suggestion and wait for a yes; then set_product_sale puts the product on sale. A sale covers every batch of the product.",
     input: z.object({ days: z.number().int().min(0).max(365).optional() }),
     write: false,
     scope: 'inventory',

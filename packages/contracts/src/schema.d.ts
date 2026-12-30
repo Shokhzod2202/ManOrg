@@ -7066,7 +7066,7 @@ export interface paths {
         };
         /**
          * Lots expiring within some days, or already expired (M3)
-         * @description Decided 2026-12-15: lists lots with quantity above 0 whose expiry is on or before today plus the window, soonest expiry first. Lots already expired are included and marked, with daysLeft negative. When `days` is omitted the organization's nearExpiryDays is used, or 7 when that is null.
+         * @description Decided 2026-12-15: lists lots with quantity above 0 whose expiry is on or before today plus the window, soonest expiry first. Lots already expired are included and marked, with daysLeft negative. When `days` is omitted the organization's nearExpiryDays is used, or 7 when that is null. Decided 2026-12-30: a lot that would not sell out by its last day, at the pace of the last 28 days and with the lots that expire first going first, carries a suggested price cut (`markdown`): half price on the last day or the day before, 30% off within 3 days, 20% before that. It is only a suggestion: nothing goes on sale until a person sets it with PUT /market/products/{id}/sale. `price`, `sale` and `markdown` are null for people who may not manage products, and `belowCost` is null for people who may not see sales or when the cost is not known.
          */
         get: operations["listExpiringStock"];
         put?: never;
@@ -28385,6 +28385,24 @@ export interface operations {
                             /** @description Whole days until expiry. Negative when the lot has expired. */
                             daysLeft: number;
                             expired: boolean;
+                            /** @description The product's regular price in won. */
+                            price: number | null;
+                            /** @description The sale in force now. */
+                            sale: {
+                                salePrice: number;
+                                /** @description Last day of the sale (YYYY-MM-DD), or null for no end. */
+                                until: string | null;
+                            } | null;
+                            /** @description The suggested price cut, or null when none is needed. */
+                            markdown: {
+                                /** @description Units expected to be left on the last day. */
+                                leftOver: number;
+                                percent: number;
+                                salePrice: number;
+                                /** @description Last day of the sale, the lot's expiry date. */
+                                until: string;
+                                belowCost: boolean | null;
+                            } | null;
                         }[];
                         nextCursor: components["schemas"]["NextCursor"];
                     };
