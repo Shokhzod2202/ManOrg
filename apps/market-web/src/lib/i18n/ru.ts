@@ -160,6 +160,186 @@ export const ru: Record<string, string> = {
   'Payment saved.': 'Оплата сохранена.',
   'Owed for goods taken into stock': 'Долг за принятый товар',
   'How you pay Manual suppliers': 'Как вы платите поставщикам «вручную»',
+  'Tax invoices': 'Налоговые счета',
+  'Add a tax invoice': 'Добавить налоговый счёт',
+  'Tax period': 'Налоговый период',
+  Quarter: 'Квартал',
+  'Half year': 'Полугодие',
+  'Set to the period you usually pick.': 'Выбран период, который вы обычно смотрите.',
+  'Invoiced more than you paid': 'Счетов больше, чем вы оплатили',
+  'Paid, but no tax invoice yet': 'Оплачено, но налогового счёта ещё нет',
+  'You paid': 'Вы оплатили',
+  'Tax invoices, VAT included': 'Налоговые счета, с НДС',
+  'VAT on them': 'НДС в них',
+  'No payments or tax invoices in these dates.': 'За эти даты нет ни оплат, ни налоговых счетов.',
+  '{amount} not invoiced': 'Нет счёта на {amount}',
+  '{amount} more invoiced': 'Счетов больше на {amount}',
+  Matches: 'Совпадает',
+  'Paid {paid}, tax invoices {invoiced}': 'Оплачено {paid}, налоговые счета {invoiced}',
+  'No tax invoice filed in these dates.': 'За эти даты налоговых счетов нет.',
+  'Issued {date}': 'Выписан {date}',
+  'VAT {amount}': 'НДС {amount}',
+  'VAT-free': 'Без НДС',
+  'With VAT': 'С НДС',
+  'For your own records. Your supplier issues it on Hometax; nothing is sent from here.':
+    'Только для вашего учёта. Счёт выписывает поставщик в Hometax; отсюда ничего не отправляется.',
+  'Issued on': 'Дата выписки',
+  'Amount without VAT (₩)': 'Сумма без НДС (₩)',
+  'VAT (₩)': 'НДС (₩)',
+  'Total {amount}': 'Итого {amount}',
+  'Hometax approval number (optional)': 'Номер подтверждения Hometax (необязательно)',
+  'Tax invoice: picture or PDF (optional)': 'Налоговый счёт: фото или PDF (необязательно)',
+  'Remove this tax invoice of {amount}?': 'Убрать этот налоговый счёт на {amount}?',
+  'Tax invoice period': 'Период налоговых счетов',
+  'Compare what you paid with the tax invoices you got.':
+    'Сравните оплаты с полученными налоговыми счетами.',
+  VAT: 'НДС',
+  File: 'Файл',
+  Year: 'Год',
+  'No file': 'Файла нет',
+  'Only your store sees these.': 'Это видит только ваш магазин.',
+  'No documents yet. Add a halal certificate or business registration.':
+    'Документов пока нет. Добавьте халяль-сертификат или свидетельство о регистрации бизнеса.',
+  'Take {title} off this supplier?': 'Убрать «{title}» у этого поставщика?',
+  'The file is kept, but it no longer shows here.':
+    'Файл сохранится, но здесь больше не будет показан.',
+  'Save document': 'Сохранить документ',
+  'Remind me to order': 'Напоминать о заказе',
+  'Remind me to pay': 'Напоминать об оплате',
+  'Ask for the tax invoice': 'Запросить налоговый счёт',
+  'Only you are told. Nothing is ordered or paid by itself.':
+    'Сообщаем только вам. Ничего не заказывается и не оплачивается само.',
+  'Starts on the day you usually order. Change it if you like.':
+    'Выбран день, когда вы обычно заказываете. При желании измените.',
+  'Not sent on a day you already ordered here.': 'Не приходит в день, когда вы уже заказали здесь.',
+  'Only when you owe something.': 'Только если есть долг.',
+  'Only when last month’s is not under Tax invoices yet.':
+    'Только если счёта за прошлый месяц ещё нет в «Налоговых счетах».',
+  'Day of the month': 'День месяца',
+  'Sent in the app and on Telegram.': 'Приходит в приложение и в Telegram.',
+  'Choose who gets them': 'Выбрать, кто получает',
+  'Reminder: order from {supplierName} today.': 'Напоминание: сегодня закажите у {supplierName}.',
+  'Reminder: you owe {supplierName} {due}.': 'Напоминание: вы должны {supplierName} {due}.',
+  'No tax invoice from {supplierName} for {month} yet.':
+    'Налогового счёта от {supplierName} за {month} ещё нет.',
+  'Our reminder to order from a supplier': 'Наше напоминание о заказе у поставщика',
+  'Our reminder to pay a supplier': 'Наше напоминание об оплате поставщику',
+  'A supplier’s tax invoice is missing': 'Нет налогового счёта от поставщика',
+  'Let the supplier look after this page': 'Пусть поставщик ведёт эту страницу',
+  'Take the access back from {name}? The page stays as it is.':
+    'Забрать доступ у {name}? Страница останется как есть.',
+  'Now looked after by {name}. Everything you had is still here.':
+    'Теперь страницу ведёт {name}. Всё, что у вас было, на месте.',
+  'Waiting for {name} to accept. You keep ordering as before.':
+    'Ждём согласия {name}. Заказывайте как раньше.',
+  'Take the access back': 'Забрать доступ',
+  'You moved to {name} before. Bring this page back with everything it had, and let them look after it.':
+    'Раньше вы перешли на {name}. Верните эту страницу со всем содержимым, и пусть её ведут они.',
+  'Bring it back and give {name} access': 'Вернуть и дать доступ {name}',
+  'If this supplier uses Haydar, they can keep the items and prices right for you. Nothing is moved or removed.':
+    'Если поставщик пользуется Haydar, он сам будет следить за товарами и ценами. Ничего не переносится и не удаляется.',
+  'Give the supplier access': 'Дать доступ поставщику',
+  'What {name} gets': 'Что получит {name}',
+  'They see and change the items, their names and prices.':
+    'Видят и меняют товары, названия и цены.',
+  'They see your past orders, and get new ones in their Haydar app.':
+    'Видят ваши прошлые заказы, а новые получают в приложении Haydar.',
+  'A new price counts at once. You are told the old and the new one.':
+    'Новая цена действует сразу. Вам сообщат старую и новую.',
+  'They never see your note, files, payments or tax invoices.':
+    'Не видят вашу заметку, файлы, платежи и налоговые счета.',
+  'You can take the access back at any time.': 'Доступ можно забрать в любой момент.',
+  'Give {name} access': 'Дать доступ {name}',
+  'Pick another account': 'Выбрать другой аккаунт',
+  'Find the Haydar account of {name}': 'Найдите аккаунт {name} в Haydar',
+  'No account found. Ask them to list themselves in Find suppliers, or connect first.':
+    'Аккаунт не найден. Попросите их открыть себя в поиске поставщиков или сначала подключитесь.',
+  'Looked after by {name}': 'Ведёт {name}',
+  'Lists you look after': 'Списки, которые вы ведёте',
+  Answer: 'Ответить',
+  'Stop looking after this list? The store keeps it as it is.':
+    'Перестать вести этот список? У магазина он останется как есть.',
+  'Its list of your products': 'Список ваших товаров у магазина',
+  '{name} asks you to look after this list': '{name} просит вас вести этот список',
+  'You keep the names and prices of your products right.':
+    'Вы следите за названиями и ценами своих товаров.',
+  'New orders come to your Haydar app.': 'Новые заказы приходят в ваше приложение Haydar.',
+  'The store is told when you change a price.': 'Магазин узнает, когда вы измените цену.',
+  'You can stop at any time. The store keeps the list.':
+    'Можно прекратить в любой момент. Список останется у магазина.',
+  'Start looking after it': 'Начать вести',
+  'Stop looking after this list': 'Перестать вести этот список',
+  'No items on this list yet.': 'В этом списке пока нет товаров.',
+  'Not sold': 'Не продаётся',
+  'Price per box': 'Цена за коробку',
+  'Price per piece': 'Цена за штуку',
+  'Your name for it': 'Ваше название',
+  'Sell it again': 'Продавать снова',
+  'I no longer sell this': 'Больше не продаю',
+  '{storeName} asks you to look after its list of your products.':
+    '{storeName} просит вас вести список ваших товаров.',
+  '{supplierName} now looks after its list in your Suppliers.':
+    '{supplierName} теперь ведёт свой список у вас.',
+  '{supplierName} did not take over its list. You manage it as before.':
+    '{supplierName} не взял список. Вы ведёте его как раньше.',
+  '{storeName} took back its list. You no longer see it.':
+    '{storeName} забрал свой список. Вы его больше не видите.',
+  '{supplierName} no longer looks after its list. You manage it again.':
+    '{supplierName} больше не ведёт свой список. Вы снова ведёте его сами.',
+  '{supplierName} changed a price: {item}, {from} → {to}.':
+    '{supplierName} изменил цену: {item}, {from} → {to}.',
+  '{storeName} placed order #{number}.': '{storeName} сделал заказ №{number}.',
+  '{storeName} changed order #{number}.': '{storeName} изменил заказ №{number}.',
+  '{storeName} cancelled order #{number}.': '{storeName} отменил заказ №{number}.',
+  'A store asks you to look after its list': 'Магазин просит вести его список',
+  'A supplier accepted or declined our list': 'Поставщик принял или отклонил наш список',
+  'A shared list ended': 'Общий список закрыт',
+  'A supplier changed a price on our list': 'Поставщик изменил цену в нашем списке',
+  'An order on a list you look after': 'Заказ по списку, который вы ведёте',
+  'No orders yet.': 'Заказов пока нет.',
+  '{n} of {total} are linked to your products': '{n} из {total} связаны с вашими товарами',
+  'The same barcode links by itself. Check the rest once.':
+    'Одинаковый штрихкод связывается сам. Остальные проверьте один раз.',
+  'Use your price: {price}': 'Поставить вашу цену: {price}',
+  'It is not {name}': 'Это не {name}',
+  'Your product: {name}': 'Ваш товар: {name}',
+  'Is this your {name}?': 'Это ваш товар {name}?',
+  'Same item': 'Это он',
+  'Not this': 'Не он',
+  'Which of your products is this?': 'Какой это из ваших товаров?',
+  Link: 'Связать',
+  'Add as new': 'Добавить новый',
+  'A new one stays hidden from stores until you set its price and show it.':
+    'Новый товар скрыт от магазинов, пока вы не зададите цену и не покажете его.',
+  'Search your products': 'Поиск по вашим товарам',
+  'What is owed, agreed by both': 'Долг, подтверждённый обеими сторонами',
+  '{amount} paid ahead': '{amount} оплачено вперёд',
+  'Waiting for {name} to confirm the amount at the end of {date}:':
+    'Ждём, пока {name} подтвердит сумму на конец {date}:',
+  '{name} asks you to confirm the amount owed at the end of {date}:':
+    '{name} просит подтвердить долг на конец {date}:',
+  'Your own record comes to the same.': 'Ваш учёт показывает столько же.',
+  'Your own record comes to {amount}. If you confirm, it starts from their amount.':
+    'По вашему учёту {amount}. Если подтвердите, учёт начнётся с их суммы.',
+  'Yes, this is right': 'Да, верно',
+  'Change it': 'Изменить',
+  'Another amount': 'Другая сумма',
+  'Both agreed at the end of {date}:': 'Обе стороны подтвердили на конец {date}:',
+  'Agree on it once, so {name} and you start from the same number.':
+    'Согласуйте один раз, чтобы вы и {name} начали с одной суммы.',
+  'Agree on a new amount': 'Согласовать новую сумму',
+  'Name the amount': 'Указать сумму',
+  'At the end of': 'На конец дня',
+  'Starts from your own record. Change it if needed.':
+    'Начинается с вашего учёта. Измените, если нужно.',
+  'Ask them to confirm': 'Попросить подтвердить',
+  'The payments the store logs are its own and are not shown here.':
+    'Платежи, которые ведёт магазин, видит только он, здесь их нет.',
+  '{partnerName} asks you to confirm what is owed: {amount}.':
+    '{partnerName} просит подтвердить долг: {amount}.',
+  '{partnerName} confirmed what is owed: {amount}.': '{partnerName} подтвердил долг: {amount}.',
+  'Someone asks to confirm what is owed': 'Просят подтвердить долг',
+  'What is owed was confirmed': 'Долг подтверждён',
   'Back to Suppliers': 'Назад к поставщикам',
   'Bake, stock and supply,': 'Печь, хранить и поставлять —',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':
@@ -1335,13 +1515,9 @@ export const ru: Record<string, string> = {
   'Stock you already took in stays as it is.': 'Уже оприходованный товар остаётся как есть.',
   'Your changes go on this invoice now. {name} is not asked.':
     'Ваши изменения сразу попадут в этот счёт. {name} не спрашивают.',
-  'Connect with them under suppliers first.': 'Сначала подключитесь к ним в разделе поставщиков.',
-  'Joined Haydar Store?': 'Вступили в Haydar Store?',
-  'Move over': 'Пересесть',
   'Now on Haydar Store as {name}.': 'Теперь в Haydar Store как {name}.',
   'On Haydar Store': 'В Haydar Store',
   'Order from them': 'Заказать у них',
-  'Their Haydar Store account': 'Их аккаунт Haydar Store',
   'Undo move': 'Отменить перенос',
   'Note to them (optional)': 'Примечание для них (необязательно)',
   'Nothing added yet': 'Пока ничего не добавлено',
