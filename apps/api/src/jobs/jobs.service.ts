@@ -17,6 +17,7 @@ import { PaymentRequestsService } from '../finance/payment-requests.service';
 import { CatalogPostsService } from '../telegram/catalog-posts.service';
 import { TelegramGroupsService } from '../telegram/telegram-groups.service';
 import { TelegramService } from '../telegram/telegram.service';
+import { OrderSuggestionsService } from '../market/order-suggestions.service';
 import { UnregisteredScansService } from '../checkout/unregistered-scans.service';
 
 /** Repeating work, by job name: what it does and how often. */
@@ -37,6 +38,8 @@ const SCHEDULE = {
   'task-overdue': 15 * 60_000,
   /** Store platform M3: per-lot expiry alerts, and one daily near-expiry count per organization. */
   'stock-expiry': 60 * 60_000,
+  /** Decided 2026-12-30: a store is told when items start to run out. */
+  'stock-low': 60 * 60_000,
   /** Store platform M5: announcements with push or Telegram go out when they start. */
   'announcements-send': 5 * 60_000,
   /** Decided 2026-12-10 (owner): distributors' scheduled catalog posts to Telegram. */
@@ -97,6 +100,8 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
       return this.moduleRef.get(AnnouncementsService, { strict: false }).sendDue();
     if (name === 'stock-expiry')
       return this.moduleRef.get(InventoryService, { strict: false }).sendExpiryAlerts();
+    if (name === 'stock-low')
+      return this.moduleRef.get(OrderSuggestionsService, { strict: false }).sendLowStock();
     if (name === 'unregistered-scans-retention')
       return this.moduleRef.get(UnregisteredScansService, { strict: false }).removeOld();
     if (name === 'habits-purge')
