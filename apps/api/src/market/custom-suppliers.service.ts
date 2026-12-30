@@ -9,6 +9,7 @@ import { parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import { assertPieceFields, pricePerPiece } from './custom-item-units';
 import { assertCategory, workingCategories } from './custom-supplier-categories.service';
+import { USUAL_LOOKBACK_DAYS, USUAL_MAX_ORDERS, usualQuantities } from './usual-order';
 import {
   type AddCustomItemInput,
   type CreateCustomSupplierInput,
@@ -57,6 +58,7 @@ type ItemRow = {
   price: number | null;
   piecePrice: number | null;
   alsoByPiece: boolean;
+  starred: boolean;
   categoryId: string | null;
   category: { name: string; archivedAt: Date | null } | null;
   sortOrder: number;
@@ -120,7 +122,16 @@ export class CustomSuppliersService {
     };
   }
 
-  private async item(i: ItemRow) {
+  /** Every item of a supplier, archived ones too, in the store's order; or just one of them. */
+  itemRows(tx: Tx, org: OrgContext, supplierId: string, id?: string): Promise<ItemRow[]> {
+    return tx.customSupplierItem.findMany({
+      where: { organizationId: org.organizationId, supplierId, id },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      include: ITEM_INCLUDE,
+    });
+  }
+
+  async showItem(i: ItemRow) {
     const key = i.imageKey || i.product.imageUrl || null;
     return {
       id: i.id,
@@ -143,6 +154,7 @@ export class CustomSuppliersService {
       piecePrice: i.piecePrice,
       pricePerPiece: pricePerPiece(i),
       alsoByPiece: i.alsoByPiece,
+      starred: i.starred,
       archived: i.archivedAt !== null || i.product.deletedAt !== null,
       version: i.version,
     };
@@ -193,11 +205,7 @@ export class CustomSuppliersService {
   async get(user: AuthUser, org: OrgContext, id: string) {
     const { supplier, items, categories } = await this.db.run(dbContext(user, org), async (tx) => {
       const s = await this.find(tx, org, id);
-      const items = await tx.customSupplierItem.findMany({
-        where: { organizationId: org.organizationId, supplierId: id },
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-        include: ITEM_INCLUDE,
-      });
+      const items = await this.itemRows(tx, org, id);
       const count = items.filter((i) => !i.archivedAt && !i.product.deletedAt).length;
       const categories = await workingCategories(tx, org, id);
       return {
@@ -208,7 +216,11 @@ export class CustomSuppliersService {
     });
     // Picture links ask the file storage, hundreds of times on a long list: not while a
     // transaction is open (issue 165).
-    return { ...supplier, categories, items: await Promise.all(items.map((i) => this.item(i))) };
+    return {
+      ...supplier,
+      categories,
+      items: await Promise.all(items.map((i) => this.showItem(i))),
+    };
   }
 
   update(
@@ -410,7 +422,7 @@ export class CustomSuppliersService {
         },
         include: ITEM_INCLUDE,
       });
-      const shown = await this.item(created);
+      const shown = await this.showItem(created);
       await this.audit.record(tx, {
         organizationId: org.organizationId,
         actor: actorFor(user),
@@ -423,6 +435,81 @@ export class CustomSuppliersService {
     });
   }
 
+  /** Decided 2026-12-29 (owner, issue 167): starred items come first; a mark, not an edit. */
+  star(user: AuthUser, org: OrgContext, supplierId: string, itemId: string, starred: boolean) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const r = await tx.customSupplierItem.updateMany({
+        where: { id: itemId, supplierId, organizationId: org.organizationId },
+        data: { starred },
+      });
+      if (r.count === 0) throw Errors.notFound('Item');
+      return { itemId, starred };
+    });
+  }
+
+  /**
+   * Decided 2026-12-29 (owner, issue 167): what the store usually orders from this Manual supplier
+   * for a pickup day, by the same rule as for a connected one (usual-order.ts). Boxes and pieces of
+   * one item are counted together, and the guess comes back the way the item is ordered now.
+   */
+  usual(user: AuthUser, org: OrgContext, supplierId: string, date: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      await this.find(tx, org, supplierId);
+      const day = new Date(`${date}T00:00:00Z`);
+      const from = new Date(day);
+      from.setUTCDate(from.getUTCDate() - USUAL_LOOKBACK_DAYS);
+      const orders = await tx.customSupplierOrder.findMany({
+        where: {
+          organizationId: org.organizationId,
+          supplierId,
+          status: { not: 'cancelled' },
+          pickupOn: { gte: from, lt: day },
+        },
+        orderBy: [{ pickupOn: 'desc' }, { number: 'desc' }],
+        take: USUAL_MAX_ORDERS,
+        select: {
+          pickupOn: true,
+          lines: { select: { itemId: true, unit: true, unitsPerBox: true, quantity: true } },
+        },
+      });
+      const { items: guessed, ...rule } = usualQuantities(
+        orders.map((o) => ({
+          deliveryDate: o.pickupOn.toISOString().slice(0, 10),
+          lines: o.lines.map((l) => ({
+            productId: l.itemId,
+            quantity: l.unit === 'box' ? l.quantity * l.unitsPerBox : l.quantity,
+          })),
+        })),
+        date,
+      );
+      const now = await tx.customSupplierItem.findMany({
+        where: {
+          organizationId: org.organizationId,
+          supplierId,
+          id: { in: guessed.map((g) => g.productId) },
+          archivedAt: null,
+          product: { deletedAt: null },
+        },
+        select: { id: true, unit: true, unitsPerBox: true, alsoByPiece: true },
+      });
+      const byId = new Map(now.map((i) => [i.id, i]));
+      const items = guessed.flatMap((g) => {
+        const i = byId.get(g.productId);
+        if (!i) return [];
+        const loose = i.unit === 'piece' || (i.alsoByPiece && g.quantity % i.unitsPerBox !== 0);
+        return [
+          {
+            itemId: i.id,
+            unit: loose ? ('piece' as const) : ('box' as const),
+            quantity: loose ? g.quantity : Math.ceil(g.quantity / i.unitsPerBox),
+            times: g.times,
+          },
+        ];
+      });
+      return { ...rule, date, items };
+    });
+  }
+
   updateItem(
     user: AuthUser,
     org: OrgContext,
@@ -432,78 +519,96 @@ export class CustomSuppliersService {
     input: UpdateCustomItemInput,
   ) {
     return this.db.run(dbContext(user, org), async (tx) => {
-      await this.find(tx, org, supplierId);
-      const before = await tx.customSupplierItem.findFirst({
-        where: { id: itemId, organizationId: org.organizationId, supplierId },
-        include: ITEM_INCLUDE,
-      });
-      if (!before) throw Errors.notFound('Item');
-      if (input.imageKey) await this.assertImage(org, input.imageKey);
-      if (input.categoryId) await assertCategory(tx, org, supplierId, input.categoryId);
-      if (input.archived === false && before.archivedAt) {
-        const listed = await tx.customSupplierItem.findFirst({
-          where: {
-            organizationId: org.organizationId,
-            supplierId,
-            productId: before.productId,
-            archivedAt: null,
-          },
-          select: { id: true },
-        });
-        if (listed)
-          throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
-      }
-      const unit = input.unit ?? before.unit;
-      assertPieceFields(unit, input);
-      // From boxes to pieces: the price of a piece, when saved, becomes the item's price.
-      const price =
-        input.price === undefined && unit === 'piece' && before.piecePrice !== null
-          ? before.piecePrice
-          : input.price;
-      const unitsPerBox =
-        unit === 'piece'
-          ? 1
-          : (input.unitsPerBox ??
-            (input.unit === 'box' && before.unit === 'piece'
-              ? (before.product.caseQuantity ?? 1)
-              : before.unitsPerBox));
-      const result = await tx.customSupplierItem.updateMany({
-        where: { id: itemId, organizationId: org.organizationId, version },
-        data: {
-          unit,
-          unitsPerBox,
-          ...(input.supplierName !== undefined ? { supplierName: input.supplierName } : {}),
-          ...(price !== undefined ? { price } : {}),
-          ...(unit === 'piece'
-            ? { piecePrice: null, alsoByPiece: false }
-            : { piecePrice: input.piecePrice, alsoByPiece: input.alsoByPiece }),
-          ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
-          ...(input.imageKey !== undefined ? { imageKey: input.imageKey } : {}),
-          ...(input.archived !== undefined
-            ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
-            : {}),
-          version: { increment: 1 },
-        },
-      });
-      if (result.count === 0) throw Errors.versionConflict();
-      const after = await tx.customSupplierItem.findUniqueOrThrow({
-        where: { id: itemId },
-        include: ITEM_INCLUDE,
-      });
-      await this.audit.record(tx, {
-        organizationId: org.organizationId,
-        actor: actorFor(user),
-        action:
-          input.archived === true && !before.archivedAt
-            ? 'custom_supplier_item.archive'
-            : 'custom_supplier_item.update',
-        entity: 'custom_supplier_item',
-        entityId: itemId,
-        before: this.auditItem(before),
-        after: this.auditItem(after),
-      });
-      return this.item(after);
+      const { after } = await this.changeItem(tx, user, org, supplierId, itemId, version, input);
+      return this.showItem(after);
     });
+  }
+
+  /**
+   * One change to an item, by the store or by the supplier that looks after the list (issue 167);
+   * `via` then says who, next to the person, in the audit log.
+   */
+  async changeItem(
+    tx: Tx,
+    user: AuthUser,
+    org: OrgContext,
+    supplierId: string,
+    itemId: string,
+    version: number,
+    input: UpdateCustomItemInput,
+    via: Record<string, string> = {},
+  ): Promise<{ before: ItemRow; after: ItemRow }> {
+    await this.find(tx, org, supplierId);
+    const before = await tx.customSupplierItem.findFirst({
+      where: { id: itemId, organizationId: org.organizationId, supplierId },
+      include: ITEM_INCLUDE,
+    });
+    if (!before) throw Errors.notFound('Item');
+    if (input.imageKey) await this.assertImage(org, input.imageKey);
+    if (input.categoryId) await assertCategory(tx, org, supplierId, input.categoryId);
+    if (input.archived === false && before.archivedAt) {
+      const listed = await tx.customSupplierItem.findFirst({
+        where: {
+          organizationId: org.organizationId,
+          supplierId,
+          productId: before.productId,
+          archivedAt: null,
+        },
+        select: { id: true },
+      });
+      if (listed)
+        throw Errors.conflict('ITEM_LISTED', 'This item is already on this supplier’s list.');
+    }
+    const unit = input.unit ?? before.unit;
+    assertPieceFields(unit, input);
+    // From boxes to pieces: the price of a piece, when saved, becomes the item's price.
+    const price =
+      input.price === undefined && unit === 'piece' && before.piecePrice !== null
+        ? before.piecePrice
+        : input.price;
+    const unitsPerBox =
+      unit === 'piece'
+        ? 1
+        : (input.unitsPerBox ??
+          (input.unit === 'box' && before.unit === 'piece'
+            ? (before.product.caseQuantity ?? 1)
+            : before.unitsPerBox));
+    const result = await tx.customSupplierItem.updateMany({
+      where: { id: itemId, organizationId: org.organizationId, version },
+      data: {
+        unit,
+        unitsPerBox,
+        ...(input.supplierName !== undefined ? { supplierName: input.supplierName } : {}),
+        ...(price !== undefined ? { price } : {}),
+        ...(unit === 'piece'
+          ? { piecePrice: null, alsoByPiece: false }
+          : { piecePrice: input.piecePrice, alsoByPiece: input.alsoByPiece }),
+        ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+        ...(input.imageKey !== undefined ? { imageKey: input.imageKey } : {}),
+        ...(input.archived !== undefined
+          ? { archivedAt: input.archived ? (before.archivedAt ?? new Date()) : null }
+          : {}),
+        version: { increment: 1 },
+      },
+    });
+    if (result.count === 0) throw Errors.versionConflict();
+    const after = await tx.customSupplierItem.findUniqueOrThrow({
+      where: { id: itemId },
+      include: ITEM_INCLUDE,
+    });
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action:
+        input.archived === true && !before.archivedAt
+          ? 'custom_supplier_item.archive'
+          : 'custom_supplier_item.update',
+      entity: 'custom_supplier_item',
+      entityId: itemId,
+      before: this.auditItem(before),
+      after: { ...this.auditItem(after), ...via },
+    });
+    return { before, after };
   }
 
   private auditItem(i: ItemRow) {
@@ -520,6 +625,28 @@ export class CustomSuppliersService {
       imageKey: i.imageKey,
       archived: i.archivedAt !== null,
     };
+  }
+
+  /**
+   * Decided 2026-12-29 (owner, issue 167): a supplier moved over the old way comes back with
+   * everything it had, before its account is given access.
+   */
+  async bringBack(tx: Tx, user: AuthUser, org: OrgContext, id: string): Promise<void> {
+    const before = await this.find(tx, org, id);
+    if (before.archivedAt) await this.assertNameFree(tx, org, before.name);
+    await tx.customSupplier.updateMany({
+      where: { id, organizationId: org.organizationId },
+      data: { archivedAt: null, mergedIntoOrgId: null, version: { increment: 1 } },
+    });
+    await this.audit.record(tx, {
+      organizationId: org.organizationId,
+      actor: actorFor(user),
+      action: 'custom_supplier.update',
+      entity: 'custom_supplier',
+      entityId: id,
+      before: this.supplier(before),
+      after: this.supplier(await this.find(tx, org, id)),
+    });
   }
 
   /** Names of the real organizations merged suppliers moved to (any signed-in user reads them). */

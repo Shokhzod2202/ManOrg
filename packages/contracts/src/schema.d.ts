@@ -4407,7 +4407,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Each trading partner with the last chat message and the unread count (decided 2026-12-08) */
+        /**
+         * Each trading partner with the last chat message and the unread count (decided 2026-12-08)
+         * @description Decided 2026-12-29 (owner, issue 167). A store and the supplier that looks after one of its Manual suppliers can write to each other too, without being connected. The message endpoints of a partner accept both; everything else shared between partners still needs a connection.
+         */
         get: operations["listPartnerChats"];
         put?: never;
         post?: never;
@@ -5633,6 +5636,390 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/tax-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tax invoices from suppliers next to what was paid (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167): "I will add my every payment and at the end log their Hometax invoices and see the difference at the end of the tax period." Per supplier, Manual or connected, for the chosen days: what the store paid (a connected supplier's approved payments, a Manual one's logged payments), the invoices filed (with VAT) and the difference. It only keeps track; nothing is issued and no supplier sees it.
+         */
+        get: operations["compareTaxInvoices"];
+        put?: never;
+        /**
+         * File a tax invoice a supplier issued (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The supplier is one of the store's Manual suppliers or one it is or was connected with. VAT is 0 for VAT-free goods; amounts are negative on a reducing correction. The same Hometax number is kept once (409 ALREADY_FILED). Audited.
+         */
+        post: operations["addTaxInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Correct a filed tax invoice (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Audited with the old and new values.
+         */
+        patch: operations["updateTaxInvoice"];
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add or replace a tax invoice's file (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The old file is kept in storage. Audited.
+         */
+        post: operations["setTaxInvoiceFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take out a tax invoice filed by mistake (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Nothing is deleted: it stays in the list, marked, and no longer counts. Audited.
+         */
+        post: operations["removeTaxInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/tax-invoices/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a removed tax invoice back (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Audited.
+         */
+        post: operations["restoreTaxInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who looks after this Manual supplier's page
+         * @description Decided 2026-12-29 (owner, issue 167). `access` is null when nobody has access. Managers read it too.
+         */
+        get: operations["getSupplierAccess"];
+        put?: never;
+        /**
+         * Give the real supplier access (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Offers a distributor access to the page of this Manual supplier: one the store is connected with, one listed in the directory, or the account it was moved to before. Anything else is 404. Nothing moves, nothing is archived; a supplier moved over the old way comes back with everything it had. One account at a time (409 ACCESS_OPEN). Audited; the distributor is told.
+         */
+        post: operations["offerSupplierAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/access/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the access back (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Any time, offered or active. The page stays with the store as it is that day. Audited; the distributor is told.
+         */
+        post: operations["endSupplierAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists stores shared with this distributor
+         * @description Decided 2026-12-29 (owner, issue 167). The Manual supplier pages this distributor was offered or looks after; offers come first. Read from the access rows of this distributor only.
+         */
+        get: operations["listSharedLists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One shared list with its items and orders
+         * @description Decided 2026-12-29 (owner, issue 167). Items with prices and the latest 100 orders. The store's private note, files, business details, payments, what it owes, tax invoices and reminders are never sent. 404 for any other distributor and after the access ended.
+         */
+        get: operations["getSharedList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept or decline a list a store offered
+         * @description Decided 2026-12-29 (owner, issue 167). Answered once (409 ALREADY_DECIDED). Accepting changes nothing on the page itself. Audited in the store; its admins and Managers are told.
+         */
+        post: operations["decideSharedList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop looking after a list
+         * @description Decided 2026-12-29 (owner, issue 167). The store keeps the page as it is that day and manages it again. 409 NOT_ACTIVE before the offer was accepted. Audited in the store; it is told.
+         */
+        post: operations["endSharedList"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an item of a list this distributor looks after
+         * @description Decided 2026-12-29 (owner, issue 167). Name, box or piece, prices, and whether it is still sold (`archived`). The category, photo and star stay the store's. A new price counts at once and the store is told the old and the new one; placed orders keep their price. Audited in the store with the supplier's name.
+         */
+        patch: operations["updateSharedListItem"];
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/items/{itemId}/product": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say which of the supplier's own products an item is
+         * @description Decided 2026-12-29 (owner, issue 167). Items with the same barcode (counting the same number of pieces) are linked without this. `productId` null says the barcode or the suggested name is wrong. What a person said wins. The supplier's own note: the store's page does not change. Audited in the supplier's organization.
+         */
+        put: operations["linkSharedListItem"];
+        /**
+         * Add an item to the supplier's own products and link it
+         * @description Decided 2026-12-29 (owner, issue 167). Takes the name, barcodes and box size of the list. The product is hidden and has no price, so the price agreed with this store is not shown to other stores by accident. 409 ALREADY_LINKED, or BARCODE_TAKEN when another product has it.
+         */
+        post: operations["addSharedListItemAsProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is owed, as both sides confirm it (the store)
+         * @description Decided 2026-12-29 (owner, issue 167). Store admins only, not Managers. `supplier` is null while nobody looks after the page. `count` is what the store's own record came to at the end of `asOf` (yesterday), to start from; the supplier never gets it.
+         */
+        get: operations["getOwnSupplierBalance"];
+        put?: never;
+        /**
+         * Name the amount owed at the end of a day
+         * @description The other side confirms it or names another. A new amount from either side takes the place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes in any record yet. Audited; the other side's admins are told.
+         */
+        post: operations["proposeOwnSupplierBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/balance/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the amount the other side named
+         * @description 409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took its place. The store's own record then starts from the agreed amount the next morning, unless it already comes to it; its orders and payments stay. Audited on both sides.
+         */
+        post: operations["confirmOwnSupplierBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What is owed, as both sides confirm it (the supplier)
+         * @description Decided 2026-12-29 (owner, issue 167). Only the amounts the two sides named here: never the store's payments or its own count. 409 NOT_ACTIVE before the list is accepted.
+         */
+        get: operations["getSharedListBalance"];
+        put?: never;
+        /**
+         * Name the amount owed at the end of a day
+         * @description The other side confirms it or names another. A new amount from either side takes the place of the open one. `asOf` is yesterday or earlier at the store. Nothing changes in any record yet. Audited; the other side's admins are told.
+         */
+        post: operations["proposeSharedListBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/shared-lists/{id}/balance/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the amount the other side named
+         * @description 409 OWN_AMOUNT for the side that named it, AMOUNT_CHANGED when another amount took its place. The store's own record then starts from the agreed amount the next morning, unless it already comes to it; its orders and payments stay. Audited on both sides.
+         */
+        post: operations["confirmSharedListBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/supplier-reminders/{kind}/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's own reminders about one supplier (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). The same for a Manual supplier and a connected one. Before the first save `version` is 0 and all three are off. `usualWeekday` is the weekday the store placed most of its orders there in the last 8 weeks (from two orders up), offered as the first choice; null when there is none.
+         */
+        get: operations["getSupplierReminders"];
+        /**
+         * Save the store's reminders about one supplier (store admins, not Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Each reminder goes to the app and Telegram, as set under Notifications, at `time` in the store's time zone and at most once a day. Nothing is ordered or paid. `order`: on the chosen weekdays, unless an order was already placed there that day (also to Managers). `pay`: on that day of the month, only when something is owed. `taxInvoice`: on that day of the month, only when goods came or money was paid last month and no tax invoice dated last month is filed. A day the month does not have means its last day. `version` is the one read (0 for the first save). Audited.
+         */
+        put: operations["saveSupplierReminders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/balances": {
         parameters: {
             query?: never;
@@ -5817,6 +6204,110 @@ export interface paths {
         patch: operations["updateCustomSupplier"];
         trace?: never;
     };
+    "/market/custom-suppliers/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Manual supplier's business details and documents (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167): a Manual supplier has the Documents tab a connected one has. Private to the store, also when the supplier is public.
+         */
+        get: operations["getCustomSupplierDocuments"];
+        put?: never;
+        /**
+         * File a document of a Manual supplier (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). A PDF or picture up to 10 MB. Audited.
+         */
+        post: operations["addCustomSupplierDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/documents/{documentId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a document off a Manual supplier (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Nothing is deleted: the row and the file are kept. Audited.
+         */
+        post: operations["removeCustomSupplierDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Fill in a Manual supplier's business details (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). An empty value clears the detail. Audited.
+         */
+        patch: operations["setCustomSupplierDetails"];
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/usual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this store usually orders from a Manual supplier, as a guess for the order form
+         * @description Decided 2026-12-29 (owner, issue 167). The same rule as for a connected supplier (at most 8 orders within 8 weeks before the date; the same weekday when there are 2 such orders), with boxes and pieces counted together. The guess comes in the unit the item is ordered in now. Shown greyed until the person accepts it.
+         */
+        get: operations["customSupplierUsualOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/items/{itemId}/star": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Star an item of a Manual supplier, or take the star off (store admins and Managers)
+         * @description Decided 2026-12-29 (owner, issue 167). Starred items come first on the order page. A mark for the store, not an edit, so it needs no version and is not audited.
+         */
+        put: operations["starCustomSupplierItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/custom-suppliers/{id}/logo": {
         parameters: {
             query?: never;
@@ -5852,7 +6343,7 @@ export interface paths {
         put?: never;
         /**
          * Move a private supplier over to its real ManOrg account (store admins)
-         * @description Decided 2026-12-13 (owner). The supplier joined ManOrg and the store is connected with it (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and points at the real account; its open orders stay, so the store can still take them into stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived false) undoes the merge. Audited.
+         * @description Decided 2026-12-13 (owner). The supplier joined ManOrg and the store is connected with it (asked or approved; 422 NOT_CONNECTED otherwise). The private supplier is archived and points at the real account; its open orders stay, so the store can still take them into stock or cancel them. 409 ALREADY_MERGED. Bringing the supplier back (PATCH archived false) undoes the merge. Audited. Since 2026-12-29 no screen uses it: the store gives the real account access instead (POST .../access), and nothing is archived.
          */
         post: operations["mergeCustomSupplier"];
         delete?: never;
@@ -9121,6 +9612,151 @@ export interface components {
             itemCount?: number;
             version: number;
         };
+        SupplierOrderReminder: {
+            on: boolean;
+            /** @description 0 is Sunday; at least one when `on`. */
+            weekdays: number[];
+        };
+        SupplierMonthlyReminder: {
+            on: boolean;
+            day: number;
+        };
+        SupplierAccessState: {
+            access: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                status: "offered" | "active";
+                organization: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                };
+                /** Format: date-time */
+                offeredAt: string;
+                /** Format: date-time */
+                acceptedAt: string | null;
+            } | null;
+        };
+        SharedList: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "offered" | "active";
+            store: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            /** @description What the store calls this supplier. */
+            supplierName: string;
+            archived: boolean;
+            itemCount: number;
+            openOrders: number;
+            /** Format: date-time */
+            offeredAt: string;
+        };
+        /** @description One of the supplier's own products; `price` is its own price per pack. */
+        SharedItemProduct: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            price: number | null;
+        } | null;
+        SharedListDetail: components["schemas"]["SharedList"] & {
+            items: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                barcode: string | null;
+                imageUrl: string | null;
+                thumbnailUrl: string | null;
+                /** @enum {string} */
+                unit: "box" | "piece";
+                unitsPerBox: number;
+                price: number | null;
+                piecePrice: number | null;
+                pricePerPiece: number | null;
+                alsoByPiece: boolean;
+                archived: boolean;
+                version: number;
+                product: components["schemas"]["SharedItemProduct"];
+                /**
+                 * @description Null when no product of the supplier is linked yet.
+                 * @enum {string|null}
+                 */
+                linkedBy: "barcode" | "person" | null;
+                suggestion: components["schemas"]["SharedItemProduct"];
+            }[];
+            orders: {
+                /** Format: uuid */
+                id: string;
+                number: number;
+                /** Format: date */
+                pickupOn: string;
+                /** Format: date-time */
+                placedAt: string;
+                /** @enum {string} */
+                status: "placed" | "cancelled" | "received";
+                lineCount: number;
+                total: number;
+                /** @description The order's own page, where the supplier answers it. */
+                sharePath: string | null;
+            }[];
+        };
+        ProposeSupplierBalance: {
+            /**
+             * Format: date
+             * @description What was owed at the end of this day.
+             */
+            asOf: string;
+            /** @description Won; negative when the store paid ahead. */
+            amount: number;
+        };
+        NamedBalance: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            asOf: string;
+            amount: number;
+            /** @description This side named it. */
+            mine: boolean;
+            /** Format: date-time */
+            decidedAt: string | null;
+        } | null;
+        SupplierBalance: {
+            open: components["schemas"]["NamedBalance"];
+            agreed: components["schemas"]["NamedBalance"];
+            /**
+             * Format: date
+             * @description Yesterday at the store (GET only).
+             */
+            asOf?: string;
+        };
+        SupplierBalanceStore: {
+            supplier: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            open: components["schemas"]["NamedBalance"];
+            agreed: components["schemas"]["NamedBalance"];
+            /** Format: date */
+            asOf: string | null;
+            count: number | null;
+        };
+        SupplierReminders: {
+            /** @enum {string} */
+            supplierKind: "manual" | "connected";
+            /** Format: uuid */
+            supplierId: string;
+            version: number;
+            time: string;
+            order: components["schemas"]["SupplierOrderReminder"];
+            pay: components["schemas"]["SupplierMonthlyReminder"];
+            taxInvoice: components["schemas"]["SupplierMonthlyReminder"];
+            usualWeekday: number | null;
+        };
         CustomSupplierItem: {
             /** Format: uuid */
             id: string;
@@ -9150,6 +9786,8 @@ export interface components {
             piecePrice: number | null;
             /** @description What one piece costs: piecePrice, else the box price divided by its pieces (rounded); null without a price. */
             pricePerPiece: number | null;
+            /** @description Comes first on the order page. */
+            starred: boolean;
             /** @description Sold by the box and orderable by the piece too. */
             alsoByPiece: boolean;
             archived: boolean;
@@ -9177,6 +9815,73 @@ export interface components {
              * @enum {string}
              */
             unit?: "box" | "piece";
+        };
+        CustomSupplierDocument: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "business_registration" | "halal_certificate" | "other";
+            title: string;
+            /** Format: date */
+            validUntil: string | null;
+            fileUrl: string;
+            /** @enum {string} */
+            fileType: "pdf" | "image";
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CustomSupplierPapers: {
+            details: {
+                businessNumber: string | null;
+                representative: string | null;
+                address: string | null;
+                phone: string | null;
+                invoiceEmail: string | null;
+            };
+            documents: components["schemas"]["CustomSupplierDocument"][];
+            version: number;
+        };
+        SupplierTaxInvoice: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            supplierKind: "manual" | "connected";
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: date */
+            issuedOn: string;
+            supplyAmount: number;
+            vat: number;
+            total: number;
+            approvalNumber: string | null;
+            note: string | null;
+            removed: boolean;
+            fileUrl: string | null;
+            version: number;
+        };
+        TaxInvoiceTotals: {
+            paid: number;
+            /** @description With VAT. */
+            invoiced: number;
+            supplyAmount: number;
+            vat: number;
+            /** @description Paid minus invoiced; more than 0 is paid but not invoiced yet. */
+            difference: number;
+        };
+        TaxInvoiceComparison: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            totals: components["schemas"]["TaxInvoiceTotals"];
+            items: (components["schemas"]["TaxInvoiceTotals"] & {
+                /** @enum {string} */
+                kind: "manual" | "connected";
+                /** Format: uuid */
+                supplierId: string;
+                name: string;
+                invoices: components["schemas"]["SupplierTaxInvoice"][];
+            })[];
         };
         CustomSupplierBalance: {
             /** Format: uuid */
@@ -9596,6 +10301,16 @@ export interface components {
             partnerId: string;
             partnerName: string;
             unread: number;
+            /**
+             * Format: uuid
+             * @description The store's own page this supplier looks after, when the two are not connected (decided 2026-12-29, owner, issue 167).
+             */
+            manualSupplierId: string | null;
+            /**
+             * Format: uuid
+             * @description The same page from the supplier's side.
+             */
+            sharedListId: string | null;
             last: null | {
                 body: string;
                 photo: boolean;
@@ -12776,7 +13491,7 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other. */
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
                     value: string;
                 };
             };
@@ -24006,6 +24721,874 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    compareTaxInvoices: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxInvoiceComparison"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    supplierKind: "manual" | "connected";
+                    /** Format: uuid */
+                    supplierId: string;
+                    /** Format: date */
+                    issuedOn: string;
+                    /** @description Without VAT. */
+                    supplyAmount: number;
+                    /** @default 0 */
+                    vat?: number;
+                    /** @description Hometax number, 24 letters and digits; dashes are dropped. */
+                    approvalNumber?: string;
+                    note?: string;
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG, WebP or PDF up to 10 MB.
+                     */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    issuedOn?: string;
+                    supplyAmount?: number;
+                    vat?: number;
+                    approvalNumber?: string | null;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    setTaxInvoiceFile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description JPEG, PNG, WebP or PDF up to 10 MB.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    restoreTaxInvoice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierTaxInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    getSupplierAccess: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAccessState"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    offerSupplierAccess: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    organizationId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Offered. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAccessState"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    endSupplierAccess: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierAccessState"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listSharedLists: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SharedList"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSharedList: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedListDetail"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    decideSharedList: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accept: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "active" | "declined";
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    endSharedList: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "ended";
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    updateSharedListItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    supplierName?: string | null;
+                    /** @enum {string} */
+                    unit?: "box" | "piece";
+                    unitsPerBox?: number;
+                    price?: number | null;
+                    piecePrice?: number | null;
+                    alsoByPiece?: boolean;
+                    archived?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        price: number | null;
+                        version: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    linkSharedListItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    productId: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        /** Format: uuid */
+                        productId: string | null;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    addSharedListItemAsProduct: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        /** Format: uuid */
+                        productId: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getOwnSupplierBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalanceStore"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    proposeOwnSupplierBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeSupplierBalance"];
+            };
+        };
+        responses: {
+            /** @description Named. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    confirmOwnSupplierBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The open amount the person saw.
+                     */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSharedListBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    proposeSharedListBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeSupplierBalance"];
+            };
+        };
+        responses: {
+            /** @description Named. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    confirmSharedListBalance: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The open amount the person saw.
+                     */
+                    id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierBalance"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSupplierReminders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                kind: "manual" | "connected";
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReminders"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveSupplierReminders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                kind: "manual" | "connected";
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    version: number;
+                    time: string;
+                    order: components["schemas"]["SupplierOrderReminder"];
+                    pay: components["schemas"]["SupplierMonthlyReminder"];
+                    taxInvoice: components["schemas"]["SupplierMonthlyReminder"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierReminders"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listCustomSupplierBalances: {
         parameters: {
             query?: never;
@@ -24387,6 +25970,235 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    getCustomSupplierDocuments: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPapers"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    addCustomSupplierDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @enum {string} */
+                    kind: "business_registration" | "halal_certificate" | "other";
+                    title: string;
+                    /** Format: date */
+                    validUntil?: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierDocument"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeCustomSupplierDocument: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setCustomSupplierDetails: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+                /** @description The `version` of the record being edited. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    businessNumber?: string | null;
+                    representative?: string | null;
+                    address?: string | null;
+                    phone?: string | null;
+                    /** @description An email address. */
+                    invoiceEmail?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomSupplierPapers"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    customSupplierUsualOrder: {
+        parameters: {
+            query: {
+                /** @description The pickup day the guess is for. */
+                date: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        date: string;
+                        basedOn: number;
+                        sameWeekday: boolean;
+                        items: {
+                            /** Format: uuid */
+                            itemId: string;
+                            /** @enum {string} */
+                            unit: "box" | "piece";
+                            quantity: number;
+                            times: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    starCustomSupplierItem: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    starred: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        itemId: string;
+                        starred: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     setCustomSupplierLogo: {

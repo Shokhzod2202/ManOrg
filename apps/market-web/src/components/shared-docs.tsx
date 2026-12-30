@@ -17,7 +17,7 @@ export interface BusinessDetails {
   phone: string | null;
   invoiceEmail: string | null;
 }
-interface Doc {
+export interface Doc {
   id: string;
   kind: 'business_registration' | 'halal_certificate' | 'other';
   title: string;
@@ -52,12 +52,12 @@ interface Shared {
   changes: Change[];
 }
 
-const KINDS: [Doc['kind'], string][] = [
+export const DOC_KINDS: [Doc['kind'], string][] = [
   ['business_registration', mark('Business registration')],
   ['halal_certificate', mark('Halal certificate')],
   ['other', mark('Other document')],
 ];
-const kindLabel = (k: Doc['kind']) => t(KINDS.find(([v]) => v === k)?.[1] ?? k);
+export const docKindLabel = (k: Doc['kind']) => t(DOC_KINDS.find(([v]) => v === k)?.[1] ?? k);
 
 const FIELDS: [keyof BusinessDetails, string][] = [
   ['businessName', mark('Business name')],
@@ -69,7 +69,7 @@ const FIELDS: [keyof BusinessDetails, string][] = [
 ];
 
 /** One line per detail that is filled in; empty ones are left out. */
-function DetailLines({ d }: { d: Partial<BusinessDetails> }) {
+export function DetailLines({ d }: { d: Partial<BusinessDetails> }) {
   const rows = FIELDS.filter(([k]) => d[k]);
   if (!rows.length) return <span className="muted small">{t('Nothing filled in yet.')}</span>;
   return (
@@ -92,10 +92,16 @@ function DetailLines({ d }: { d: Partial<BusinessDetails> }) {
   );
 }
 
-function DocRows({ docs, children }: { docs: Doc[]; children?: (d: Doc) => React.ReactNode }) {
+export function DocRows({
+  docs,
+  children,
+}: {
+  docs: Doc[];
+  children?: (d: Doc) => React.ReactNode;
+}) {
   const today = seoulDate();
   return (
-    <div className="list" style={{ padding: 0 }}>
+    <div className="list" style={{ padding: 0, border: 0, boxShadow: 'none' }}>
       {docs.map((d) => {
         const expired = d.validUntil !== null && d.validUntil < today;
         return (
@@ -106,7 +112,7 @@ function DocRows({ docs, children }: { docs: Doc[]; children?: (d: Doc) => React
             <a className="grow" href={d.fileUrl} target="_blank" rel="noreferrer">
               <b>{d.title}</b>
               <span className={`small${expired ? ' bad-text' : ' muted'}`}>
-                {d.title === kindLabel(d.kind) ? t('Open file') : kindLabel(d.kind)}
+                {d.title === docKindLabel(d.kind) ? t('Open file') : docKindLabel(d.kind)}
                 {d.validUntil
                   ? ` · ${expired ? t('Expired {date}', { date: shortDate(d.validUntil) }) : t('Valid until {date}', { date: shortDate(d.validUntil) })}`
                   : ''}
@@ -140,7 +146,7 @@ export function MyDocuments() {
     const r = await up.run(() => post<{ fileKey: string }>('/market/document-files', form));
     if (r) {
       setFile({ fileKey: r.fileKey, name: picked.name });
-      if (!f.title) setF({ ...f, title: kindLabel(f.kind) });
+      if (!f.title) setF({ ...f, title: docKindLabel(f.kind) });
     }
   }
   async function save(e: FormEvent) {
@@ -189,7 +195,7 @@ export function MyDocuments() {
               value={f.kind}
               onChange={(e) => setF({ ...f, kind: e.target.value as Doc['kind'] })}
             >
-              {KINDS.map(([v, label]) => (
+              {DOC_KINDS.map(([v, label]) => (
                 <option key={v} value={v}>
                   {t(label)}
                 </option>
