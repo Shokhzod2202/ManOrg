@@ -112,6 +112,11 @@ export const ko: Record<string, string> = {
   'Asking to join': '가입 요청 중',
   Back: '뒤로',
   'Back from break': '휴식 끝',
+  'Supplier settings': '공급업체 설정',
+  'No invoices in these dates.': '이 기간에는 송장이 없습니다.',
+  'No items yet. Add what you buy here, then order it.':
+    '아직 품목이 없습니다. 여기서 사는 품목을 추가한 뒤 주문하세요.',
+  'Add items': '품목 추가',
   'Back to Suppliers': '공급업체로 돌아가기',
   'Bake, stock and supply,': '굽고, 재고를 관리하고, 공급하고,',
   'Bakeries plan shifts, output and next-day deliveries. Stores order from their suppliers at their own price and see every expiry date coming. Distributors keep one catalog with halal certificates, price tiers and orders from every store they serve.':

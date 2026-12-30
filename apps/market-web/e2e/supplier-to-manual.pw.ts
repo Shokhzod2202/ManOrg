@@ -102,7 +102,7 @@ for (const theme of ['modern', 'classic', 'warm', 'night'] as const satisfies re
     await mockStore(page, { theme });
     await mock(page, true, posts);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/app/distributors/sup-1');
+    await page.goto('/app/distributors/sup-1/settings');
     await expect(page.getByRole('heading', { name: 'Assory Group', level: 1 })).toBeVisible();
     await page.getByTestId('supplier-to-manual').click();
     const dialog = page.getByTestId('confirm-dialog');
