@@ -7817,6 +7817,10 @@ paths:
       operationId: listPartnerChats
       x-tenant-scoped: true
       summary: Each trading partner with the last chat message and the unread count (decided 2026-12-08)
+      description: >-
+        Decided 2026-12-29 (owner, issue 167). A store and the supplier that looks after one of its
+        Manual suppliers can write to each other too, without being connected. The message endpoints
+        of a partner accept both; everything else shared between partners still needs a connection.
       tags: [market]
       parameters:
         - $ref: '#/components/parameters/OrganizationId'
@@ -23148,11 +23152,21 @@ components:
           type: integer
     PartnerChat:
       type: object
-      required: [partnerId, partnerName, unread, last]
+      required: [partnerId, partnerName, unread, manualSupplierId, sharedListId, last]
       properties:
         partnerId: { type: string, format: uuid }
         partnerName: { type: string }
         unread: { type: integer }
+        manualSupplierId:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            The store's own page this supplier looks after, when the two are not connected (decided
+            2026-12-29, owner, issue 167).
+        sharedListId:
+          type: [string, 'null']
+          format: uuid
+          description: The same page from the supplier's side.
         last:
           oneOf:
             - type: 'null'
