@@ -7,6 +7,7 @@ import { Icon } from '../../../../components/icons';
 import { OrderDetail } from '../../../../components/order-detail';
 import { type Order, stage } from '../../../../components/order-process';
 import { Switch } from '../../../../components/settings-sections';
+import { StoreCreditCard } from '../../../../components/store-credit';
 import { SharedDocs } from '../../../../components/shared-docs';
 import { type Chats, ChatRow, Connect } from '../../../../components/telegram-chats';
 import { TermsForm } from '../../../../components/terms';
@@ -168,6 +169,7 @@ export default function CustomerPage() {
               ) : (
                 <>
                   <StoreTerms c={c} tiers={tiers.items} onSaved={() => void list.reload()} />
+                  <StoreCreditCard linkId={c.linkId} />
                   <StoreTelegram storeId={c.organization.id} storeName={c.organization.name} />
                 </>
               )}
@@ -197,6 +199,9 @@ function OrderLinks({ items }: { items: Order[] }) {
               <span className="muted small">
                 {o.lines.length === 1 ? t('1 product') : t('{n} products', { n: o.lines.length })}
                 {o.value ? ` · ${won(o.value.amount)}` : ''}
+                {o.creditOver && isOpen(o)
+                  ? ` · ${t('{amount} over the credit limit', { amount: won(o.creditOver) })}`
+                  : ''}
               </span>
             </span>
             <span className={`pill ${tone}`}>{label}</span>
