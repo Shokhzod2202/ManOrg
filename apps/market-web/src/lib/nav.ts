@@ -1,5 +1,6 @@
-import type { OrgType } from './session';
 import { mark } from './mark';
+
+export type OrgType = 'provider' | 'contractor' | 'distributor';
 
 export type IconName =
   | 'today'
