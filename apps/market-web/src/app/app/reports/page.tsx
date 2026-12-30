@@ -21,6 +21,8 @@ interface Row extends Sum {
   key: string;
   label: string;
   share?: number;
+  /** Profit as a percent of the sales whose bought price is known. */
+  margin?: number | null;
   productId?: string;
 }
 interface Breakdown extends Sum {
@@ -40,6 +42,14 @@ const VIEWS: [By, string][] = [
   ['hour', mark('By hour')],
   ['month', mark('By month')],
   ['product', mark('By product')],
+];
+/** Decided 2026-12-30: which products make money, and what stands on the shelf. */
+type Order = 'sales' | 'profit' | 'margin' | 'slow';
+const ORDERS: [Order, string][] = [
+  ['sales', mark('Most sales')],
+  ['profit', mark('Most profit')],
+  ['margin', mark('Lowest margin')],
+  ['slow', mark('Slow sellers')],
 ];
 type Preset = '7' | '30' | 'month' | '12m' | 'custom';
 type Range = Exclude<Preset, 'custom'>;
@@ -107,6 +117,11 @@ function SalesReports() {
   // Decided 2026-12-10 (owner): smart defaults open on the view and dates this person usually picks.
   const [by, setBy, byLearned] = useHabit<By>('reports.view', 'day', BYS);
   const [usualRange, setRange, rangeLearned] = useHabit<Range>('reports.range', '30', RANGES);
+  const [order, setOrder, orderLearned] = useHabit<Order>(
+    'reports.order',
+    'sales',
+    ORDERS.map(([o]) => o),
+  );
   const [customOn, setCustomOn] = useState(false);
   const preset: Preset = customOn ? 'custom' : usualRange;
   const setPreset = (p: Preset, record = true) => {
@@ -137,6 +152,8 @@ function SalesReports() {
     () => get<Breakdown>(`/market/sales/breakdown?${query.toString()}`),
     [query.toString()],
   );
+
+  const slow = by === 'product' && !product && order === 'slow';
 
   const pickView = (v: By) => {
     setBy(v);
@@ -177,28 +194,46 @@ function SalesReports() {
           </button>
         ))}
       </div>
-      <div className="chips" role="group" aria-label={t('Dates')}>
-        {PRESETS.map(([p, l]) => (
-          <button
-            key={p}
-            type="button"
-            className={`chip-btn${preset === p ? ' on' : ''}`}
-            aria-pressed={preset === p}
-            onClick={() => {
-              if (p === 'custom') setCustom(range);
-              setPreset(p);
-            }}
-          >
-            {t(l)}
-          </button>
-        ))}
-      </div>
-      {byLearned || rangeLearned ? (
+      {by === 'product' && !product ? (
+        <div className="chips" role="group" aria-label={t('Sort')} data-testid="rep-order">
+          {ORDERS.map(([o, l]) => (
+            <button
+              key={o}
+              type="button"
+              className={`chip-btn${order === o ? ' on' : ''}`}
+              aria-pressed={order === o}
+              onClick={() => setOrder(o)}
+              data-testid={`rep-order-${o}`}
+            >
+              {t(l)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {slow ? null : (
+        <div className="chips" role="group" aria-label={t('Dates')}>
+          {PRESETS.map(([p, l]) => (
+            <button
+              key={p}
+              type="button"
+              className={`chip-btn${preset === p ? ' on' : ''}`}
+              aria-pressed={preset === p}
+              onClick={() => {
+                if (p === 'custom') setCustom(range);
+                setPreset(p);
+              }}
+            >
+              {t(l)}
+            </button>
+          ))}
+        </div>
+      )}
+      {byLearned || rangeLearned || (by === 'product' && orderLearned) ? (
         <span className="muted small" data-testid="smart-default-note">
           {t('✨ Opened on what you usually pick. Change it any time.')}
         </span>
       ) : null}
-      {preset === 'custom' ? (
+      {preset === 'custom' && !slow ? (
         <div className="row">
           <label style={{ flex: 1 }}>
             {t('From')}
@@ -231,23 +266,28 @@ function SalesReports() {
           </button>
         </div>
       ) : null}
-      <Loaded
-        state={state}
-        isEmpty={(r) => r.units === 0}
-        empty={t(
-          'No sales in these dates. Sales recorded with Sold on Scan, or brought in from the POS, show here.',
-        )}
-      >
-        {(r) => (
-          <ReportBody
-            r={r}
-            onProduct={(row) => {
-              setProduct({ id: row.key, name: row.label });
-              setBy('day');
-            }}
-          />
-        )}
-      </Loaded>
+      {slow ? (
+        <SlowSellers />
+      ) : (
+        <Loaded
+          state={state}
+          isEmpty={(r) => r.units === 0}
+          empty={t(
+            'No sales in these dates. Sales recorded with Sold on Scan, or brought in from the POS, show here.',
+          )}
+        >
+          {(r) => (
+            <ReportBody
+              r={r}
+              order={order}
+              onProduct={(row) => {
+                setProduct({ id: row.key, name: row.label });
+                setBy('day');
+              }}
+            />
+          )}
+        </Loaded>
+      )}
     </div>
   );
 }
@@ -283,8 +323,101 @@ export default function Reports() {
   );
 }
 
-function ReportBody({ r, onProduct }: { r: Breakdown; onProduct: (row: Row) => void }) {
-  const rows = r.rows;
+/** A product with no known margin goes after the ones that have it. */
+function ordered(rows: Row[], order: Order): Row[] {
+  if (order === 'profit') return [...rows].sort((a, b) => b.profit - a.profit);
+  if (order === 'margin')
+    return [...rows].sort((a, b) => (a.margin ?? Infinity) - (b.margin ?? Infinity) || 0);
+  return rows;
+}
+
+interface Slow {
+  days: number;
+  newDays: number;
+  value: number;
+  uncosted: number;
+  items: {
+    productId: string;
+    name: string;
+    onHand: number;
+    sold: number;
+    lastSoldOn: string | null;
+    daysLeft: number | null;
+    value: number | null;
+  }[];
+}
+
+/**
+ * Decided 2026-12-30: what stands on the shelf and hardly sells, most money first. Nothing changes
+ * from here; the person marks it down, returns it or stops selling it.
+ */
+function SlowSellers() {
+  const state = useLoad(() => get<Slow>('/market/sales/slow'), []);
+  return (
+    <Loaded
+      state={state}
+      isEmpty={(s) => !s.items.length}
+      empty={t('Nothing is slow. Items show here when the shelf would last more than 90 days.')}
+    >
+      {(s) => (
+        <div className="stack">
+          <section className="card stack" data-testid="slow-summary">
+            <div className="sales-total">{won(s.value)}</div>
+            <div className="muted small">
+              {t('paid for {n} items that hardly sell', { n: s.items.length })}
+            </div>
+          </section>
+          <section className="card stack" data-testid="slow-items">
+            {s.items.map((i) => (
+              <div key={i.productId} className="rep-slow">
+                <span className="rep-prod-head">
+                  <b>{i.name}</b>
+                  <b>{i.value === null ? '—' : won(i.value)}</b>
+                </span>
+                <span className="muted small">
+                  {[
+                    t('{n} left', { n: i.onHand.toLocaleString() }),
+                    i.sold
+                      ? t('{n} sold in {days} days', { n: i.sold, days: s.days })
+                      : t('none sold in {days} days', { days: s.days }),
+                    i.lastSoldOn && !i.sold
+                      ? t('last sold {date}', { date: label('day', i.lastSoldOn) })
+                      : null,
+                    i.daysLeft === null
+                      ? null
+                      : t('lasts about {n} days', { n: i.daysLeft.toLocaleString() }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </div>
+            ))}
+          </section>
+          <p className="muted small" style={{ margin: 0 }}>
+            {t(
+              'At this pace the shelf lasts more than {days} days. Items first stocked in the last {n} days are left out. A price cut, or asking the supplier to take some back, can free the money.',
+              { days: s.days, n: s.newDays },
+            )}
+            {s.uncosted
+              ? ` ${t('Not in the money, with no bought price: {n}.', { n: s.uncosted })}`
+              : ''}
+          </p>
+        </div>
+      )}
+    </Loaded>
+  );
+}
+
+function ReportBody({
+  r,
+  order,
+  onProduct,
+}: {
+  r: Breakdown;
+  order: Order;
+  onProduct: (row: Row) => void;
+}) {
+  const rows = r.by === 'product' ? ordered(r.rows, order) : r.rows;
   const best = rows.reduce<Row | null>((b, x) => (!b || x.total > b.total ? x : b), null);
   const withSales = rows.filter((x) => x.units > 0).length;
   const average = r.by === 'product' || withSales === 0 ? null : Math.round(r.total / withSales);
@@ -336,7 +469,16 @@ function ReportBody({ r, onProduct }: { r: Breakdown; onProduct: (row: Row) => v
               </span>
               <span className="muted small">
                 {t('{pct}% of sales', { pct: p.share ?? 0 })}
-                {p.profit ? ` · ${t('profit {amount}', { amount: won(p.profit) })}` : ''}
+                {p.margin == null ? (
+                  ` · ${t('no bought price')}`
+                ) : (
+                  <>
+                    {` · ${t('profit {amount}', { amount: won(p.profit) })} · `}
+                    <b className={p.margin < 0 ? 'rep-loss' : undefined} data-testid="rep-margin">
+                      {t('{pct}% margin', { pct: p.margin })}
+                    </b>
+                  </>
+                )}
               </span>
             </button>
           ))}

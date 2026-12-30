@@ -13,6 +13,7 @@ import { useSession } from './session';
 export type HabitKey =
   | 'reports.view'
   | 'reports.range'
+  | 'reports.order'
   | 'stock.cover'
   | 'trends.days'
   | 'trends.order'

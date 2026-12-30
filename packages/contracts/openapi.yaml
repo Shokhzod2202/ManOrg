@@ -532,7 +532,7 @@ paths:
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -13362,7 +13362,18 @@ paths:
                         total: { type: integer }
                         units: { type: integer }
                         profit: { type: integer }
-                        share: { type: number, description: By product, percent of the money. }
+                        share: { type: number, description: 'By product, percent of the money.' }
+                        costedTotal:
+                          {
+                            type: integer,
+                            description: 'By product, the part of total whose bought price is known.',
+                          }
+                        margin:
+                          type: number
+                          nullable: true
+                          description: >-
+                            By product, profit as a percent of costedTotal (VAT is taken off the
+                            profit). Null when no bought price is known (2026-12-30).
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -13441,6 +13452,48 @@ paths:
                   stores: { type: array, items: { $ref: '#/components/schemas/DeliveryTrend' } }
                   products: { type: array, items: { $ref: '#/components/schemas/DeliveryTrend' } }
         '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /market/sales/slow:
+    get:
+      operationId: marketSlowSellers
+      summary: What stands on the shelf and hardly sells, with the money in it (2026-12-30)
+      description: >-
+        For store admins. An item is slow when what is on the shelf lasts longer than 90 days at the
+        pace of the last 90 days, or when nothing was sold. Items first stocked less than 30 days
+        ago, and items the store stopped selling, are left out. Most money first.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [days, newDays, value, uncosted, items]
+                properties:
+                  days: { type: integer }
+                  newDays: { type: integer }
+                  value:
+                    { type: integer, description: 'What the store paid for all of it, in won.' }
+                  uncosted: { type: integer, description: Items with no known bought price. }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId, name, onHand, sold, lastSoldOn, daysLeft, value]
+                      properties:
+                        productId: { type: string, format: uuid }
+                        name: { type: string }
+                        onHand: { type: integer }
+                        sold: { type: integer, description: In the last 90 days. }
+                        lastSoldOn: { type: string, format: date, nullable: true }
+                        daysLeft: { type: integer, nullable: true }
+                        value: { type: integer, nullable: true }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }

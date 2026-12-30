@@ -9,6 +9,8 @@ import { z } from 'zod';
 export const HABITS = {
   'reports.view': ['day', 'hour', 'month', 'product'],
   'reports.range': ['7', '30', 'month', '12m'],
+  // Decided 2026-12-30: how products are ordered in the sales report.
+  'reports.order': ['sales', 'profit', 'margin', 'slow'],
   'stock.cover': ['7', '14', '28'],
   // Decided 2026-12-30: how many days a distributor compares, and what comes first.
   'trends.days': ['7', '30', '90'],

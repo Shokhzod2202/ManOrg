@@ -37,6 +37,15 @@ const CHOICES: Record<string, { label: string; values: Record<string, string> }>
       '12m': mark('12 months'),
     },
   },
+  'reports.order': {
+    label: mark('Order of products in the sales report'),
+    values: {
+      sales: mark('Most sales'),
+      profit: mark('Most profit'),
+      margin: mark('Lowest margin'),
+      slow: mark('Slow sellers'),
+    },
+  },
   'stock.cover': {
     label: mark('Order enough for'),
     values: { '7': mark('1 week'), '14': mark('2 weeks'), '28': mark('4 weeks') },
