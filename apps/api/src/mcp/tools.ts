@@ -487,6 +487,37 @@ export const TOOLS: Tool[] = [
     types: ['distributor'],
     call: () => ({ method: 'GET', path: '/market/customers' }),
   }),
+  // Decided 2026-12-30: how much a store may owe its distributor.
+  tool({
+    name: 'store_credit',
+    title: "A store's credit limit",
+    description:
+      'What a store may owe this distributor (limit, null when there is none), what it owes now (owed), its orders not delivered yet (onOrder), and what is left. link_id is linkId from list_customers. With block true an order past the limit is not taken; with false it is taken and waits for a person to confirm it.',
+    input: z.object({ link_id: id('customer link') }),
+    write: false,
+    scope: 'finance',
+    types: ['distributor'],
+    call: (a) => ({ method: 'GET', path: `/market/customers/${a.link_id}/credit` }),
+  }),
+  tool({
+    name: 'set_store_credit',
+    title: "Set a store's credit limit",
+    description:
+      'Sets how much a store may owe, open orders counted, in whole won. limit null takes the limit off. block true refuses orders past the limit; false (the usual choice) takes them but leaves them for a person to confirm. Read store_credit first and tell the person what the store owes now. Orders already placed do not change.',
+    input: z.object({
+      link_id: id('customer link'),
+      limit: z.number().int().min(0).nullable(),
+      block: z.boolean().default(false),
+    }),
+    write: true,
+    scope: 'finance',
+    types: ['distributor'],
+    call: (a) => ({
+      method: 'PUT',
+      path: `/market/customers/${a.link_id}/credit`,
+      body: { limit: a.limit, block: a.block },
+    }),
+  }),
 
   // Reports
   tool({

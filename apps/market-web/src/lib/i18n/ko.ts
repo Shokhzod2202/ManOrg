@@ -3238,4 +3238,22 @@ export const ko: Record<string, string> = {
   'I give up this money and these points.': '이 금액과 포인트를 포기합니다.',
   'Keep my account': '계정 유지',
   'Delete for good': '영구 삭제',
+  // Credit limit per store
+  'Credit limit': '외상 한도',
+  'Owes now': '현재 미수금',
+  'Orders not delivered yet': '아직 배송되지 않은 주문',
+  'Over the limit': '한도 초과',
+  'Left to order': '남은 주문 한도',
+  'This store may owe up to (₩, empty: no limit)': '이 매장의 외상 한도 (₩, 비우면 한도 없음)',
+  'Refuse orders over the limit': '한도를 넘는 주문 받지 않기',
+  'The store is asked to pay something first or order less.':
+    '매장에 먼저 결제하거나 주문을 줄이라고 안내합니다.',
+  'Off: the order comes in and waits for you to confirm it.':
+    '꺼짐: 주문은 들어오고 직접 확인할 때까지 기다립니다.',
+  'Credit left after this order': '이 주문 후 남는 외상 한도',
+  '{over} over your credit limit. Pay something first, or order less.':
+    '외상 한도를 {over} 초과합니다. 먼저 결제하거나 주문을 줄이세요.',
+  '{over} over your credit limit. The supplier checks the order before confirming it.':
+    '외상 한도를 {over} 초과합니다. 공급업체가 주문을 확인한 뒤 확정합니다.',
+  '{amount} over the credit limit': '외상 한도 {amount} 초과',
 };
