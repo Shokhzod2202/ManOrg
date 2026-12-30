@@ -8,8 +8,10 @@ import { STORE_APP_URL } from './links';
  * address; the app that opens takes it off the address at once and signs in with it. Without a
  * code, or with one that no longer works, the usual sign-in page shows.
  *
- * A code is used only when the browser says the page was opened from one of our own two apps. A
- * link someone sends can therefore never sign a person in to another account.
+ * A code is used only when the browser says the page was opened from one of our own two apps, or
+ * when the page is inside the Haydar Systems phone app, which puts a mark on the page before it
+ * loads (decided 2026-12-29). A link someone sends can therefore never sign a person in to another
+ * account.
  */
 const HASH = /^#signin=([0-9a-f-]{36})\.([\w-]{20,200})$/;
 
@@ -20,17 +22,31 @@ export interface Arrival {
 
 export const handoffHash = (a: Arrival) => `#signin=${a.userId}.${a.code}`;
 
-/** The code in an address, when the page was opened from one of `trusted` (origins). */
-export function arrivalFrom(hash: string, referrer: string, trusted: string[]): Arrival | null {
+/** Set by the phone app on its own pages; a website or a link cannot set it on ours. */
+declare global {
+  interface Window {
+    __HAYDAR_APP__?: boolean;
+  }
+}
+
+/** The code in an address, when the page was opened from one of `trusted` (origins) or by our app. */
+export function arrivalFrom(
+  hash: string,
+  referrer: string,
+  trusted: string[],
+  inApp = false,
+): Arrival | null {
   const m = HASH.exec(hash);
   if (!m) return null;
+  const arrival = { userId: m[1]!, code: m[2]! };
+  if (inApp) return arrival;
   let from: string;
   try {
     from = new URL(referrer).origin;
   } catch {
     return null;
   }
-  return trusted.includes(from) ? { userId: m[1]!, code: m[2]! } : null;
+  return trusted.includes(from) ? arrival : null;
 }
 
 /** Whose access token this is; read here only to compare, the server checks the token itself. */
@@ -49,10 +65,12 @@ async function signInFromOtherApp(): Promise<void> {
   if (!hash.startsWith('#signin=')) return;
   // Off the address first, so it is not kept in the history, copied or shared.
   window.history.replaceState(null, '', pathname + search);
-  const arrival = arrivalFrom(hash, document.referrer, [
-    window.location.origin,
-    new URL(STORE_APP_URL, window.location.origin).origin,
-  ]);
+  const arrival = arrivalFrom(
+    hash,
+    document.referrer,
+    [window.location.origin, new URL(STORE_APP_URL, window.location.origin).origin],
+    window.__HAYDAR_APP__ === true,
+  );
   if (!arrival) return;
   // Already signed in here as the same person: that session goes on.
   if (session.access() || (await refresh())) {

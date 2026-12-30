@@ -106,6 +106,7 @@ export function applyTheme(id: ThemeId): void {
 }
 
 /**
+ * Also marks a page the phone app shows, which has its own bars (decided 2026-12-29).
  * Runs in <head> before the page paints, so a chosen theme never flashes the default one first.
  * Plain ES5 with the theme ids inlined: it runs before any bundle.
  */
@@ -113,4 +114,4 @@ export const THEME_BOOT = `(function(){var t=${JSON.stringify(DEFAULT_THEME)};tr
   THEME_KEY,
 )});if(${JSON.stringify(THEMES.map((x) => x.id))}.indexOf(s)>=0)t=s;}catch(e){}if(t!==${JSON.stringify(
   BARE,
-)})document.documentElement.setAttribute('data-theme',t);})();`;
+)})document.documentElement.setAttribute('data-theme',t);if(window.__HAYDAR_APP__)document.documentElement.setAttribute('data-in-app','');})();`;
