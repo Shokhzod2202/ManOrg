@@ -4,6 +4,7 @@
  */
 export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
   '{n} order': { ko: '주문 {n}건', uz: '{n} ta buyurtma', ru: '{n} заказ' },
+  '{n} pack': { ko: '{n}포장', uz: '{n} qadoq', ru: '{n} упаковка' },
   '{n}: {q} × {name}. No signal: it waits on this phone and is sent by itself.': {
     ko: '{n}: {q} × {name}. 신호가 없어 이 휴대폰에 보관했다가 자동으로 전송합니다.',
     uz: '{n}: {q} × {name}. Aloqa yoʻq: shu telefonda turadi va oʻzi yuboriladi.',

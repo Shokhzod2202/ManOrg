@@ -949,6 +949,8 @@ export const uz: Record<string, string> = {
   'My hours': 'Mening ish soatlarim',
   'By day and month': 'Kun va oy boʻyicha',
   'This month': 'Bu oy',
+  '1 shift not ended yet: it counts once ended.':
+    '1 ta smena hali tugallanmagan: tugagach hisobga olinadi.',
   '{n} shifts not ended yet: they count once ended.':
     '{n} ta smena hali tugatilmagan: tugagach hisoblanadi.',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':

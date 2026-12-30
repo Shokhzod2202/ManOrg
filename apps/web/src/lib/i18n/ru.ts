@@ -603,6 +603,7 @@ export const ru: Record<string, string> = {
   '{n} h': '{n} ч',
   '{n} new notifications': 'Новых уведомлений: {n}',
   '{n} packs': '{n} упаковок',
+  'few: {n} packs': '{n} упаковки',
   '{orders} stores · {units} items · {done}/{total} made':
     'Магазинов: {orders} · штук: {units} · сделано {done}/{total}',
   '{orders} orders · {units} items': 'Заказов: {orders} · штук: {units}',
@@ -941,6 +942,8 @@ export const ru: Record<string, string> = {
   'My hours': 'Мои часы',
   'By day and month': 'По дням и месяцам',
   'This month': 'Этот месяц',
+  '1 shift not ended yet: it counts once ended.':
+    '1 смена ещё не закончена: учтётся после окончания.',
   '{n} shifts not ended yet: they count once ended.':
     'Не закончено смен: {n}; они учитываются после окончания.',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':

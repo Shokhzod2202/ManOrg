@@ -936,6 +936,7 @@ export const ko: Record<string, string> = {
   'My hours': '내 근무 시간',
   'By day and month': '일별·월별 보기',
   'This month': '이번 달',
+  '1 shift not ended yet: it counts once ended.': '아직 끝나지 않은 근무 1건: 끝나면 합산됩니다.',
   '{n} shifts not ended yet: they count once ended.':
     '아직 끝나지 않은 근무 {n}건: 끝나면 포함됩니다.',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':
