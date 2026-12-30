@@ -21,6 +21,7 @@ photo-proof tasks, ingredient ordering, next-day contractor orders and deliverie
 | `apps/market-web`     | store.haydar.store: stores and distributors (docs/store)             |
 | `apps/admin-web`      | System admin console for the whole platform (docs/store)             |
 | `apps/haypay`         | HayPay phone app for clients, native (docs/native)                   |
+| `apps/systems`        | HAYDAR SYSTEMS phone app for all three kinds, native (docs/native)   |
 | `apps/market-mobile`  | Haydar Store phone app with barcode scanning (docs/store)            |
 | `apps/client-web`     | haydar.store/client: clients scan, pay and show a pass (docs/client) |
 | `packages/contracts`  | `openapi.yaml` (the API contract) and the types generated from it    |

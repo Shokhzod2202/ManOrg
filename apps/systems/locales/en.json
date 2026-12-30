@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HAYDAR SYSTEMS",
+    "NSCameraUsageDescription": "HAYDAR SYSTEMS reads product barcodes and takes the photo that finishes a task.",
+    "NSLocationWhenInUseUsageDescription": "HAYDAR SYSTEMS checks that you are at your workplace when you start a shift. Your place is not kept.",
+    "NSFaceIDUsageDescription": "Asks for your face before money is approved, and to open the app when you turn the lock on."
+  },
+  "android": {
+    "app_name": "HAYDAR SYSTEMS"
+  }
+}

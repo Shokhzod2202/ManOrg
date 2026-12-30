@@ -1,0 +1,22 @@
+/**
+ * Menus and wording the two websites already have, used as they are, so the app and the websites
+ * never disagree. Only files with no page or browser code in them.
+ */
+export {
+  type Nav,
+  type NavItem,
+  navFor as storeMenu,
+  type OrgType,
+} from '../../market-web/src/lib/nav';
+export { navFor as producerMenu } from '../../web/src/lib/nav';
+export {
+  type Notice,
+  noticeWords as storeNotice,
+  pageOf as storeNoticePage,
+  TEXT as STORE_NOTICES,
+} from '../../market-web/src/lib/notice-words';
+export {
+  noticePage as producerNoticePage,
+  noticeWords as producerNotice,
+} from '../../web/src/lib/notice-words';
+export { mark } from '../../market-web/src/lib/mark';
