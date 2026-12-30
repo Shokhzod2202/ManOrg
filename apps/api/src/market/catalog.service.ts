@@ -61,7 +61,7 @@ export const endOfSeoulDay = (day: string) =>
 export const seoulDay = (at: Date) =>
   new Date(at.getTime() + SEOUL_OFFSET_MS).toISOString().slice(0, 10);
 /** The last sale day shown to people: the Seoul day just before the sale ends. */
-const lastSaleDay = (endsAt: Date | null) =>
+export const lastSaleDay = (endsAt: Date | null) =>
   endsAt ? seoulDay(new Date(endsAt.getTime() - 1)) : null;
 
 /**
