@@ -9,7 +9,8 @@ const PAGES = {
   scan: /^\/app\/scan$/,
   // A message can open one part of Stock.
   stock: /^\/app\/inventory(\?view=\w+)?$/,
-  tasks: /^\/app\/tasks$/,
+  // A message about a done task opens Done at its day.
+  tasks: /^\/app\/tasks(\?done=\d{4}-\d\d-\d\d)?$/,
   suppliers: /^\/app\/distributors$/,
   supplier: new RegExp(
     `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money|chat|documents))?$`,

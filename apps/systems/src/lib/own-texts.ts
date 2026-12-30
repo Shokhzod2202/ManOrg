@@ -120,6 +120,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Saqlanmadi: {title}',
     ru: 'Не сохранено: {title}',
   },
+  'Nothing was finished on this day.': {
+    ko: '이 날 끝낸 할 일이 없습니다.',
+    uz: 'Bu kuni hech narsa tugatilmagan.',
+    ru: 'В этот день ничего не завершено.',
+  },
   'On this phone': { ko: '이 휴대폰에만 있음', uz: 'Shu telefonda', ru: 'Только на этом телефоне' },
   'Pick {what} on a clock': {
     ko: '시계에서 {what} 선택',
@@ -131,11 +136,6 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '개인정보 처리방침',
     uz: 'Maxfiylik siyosati',
     ru: 'Политика конфиденциальности',
-  },
-  'Reactions, comments and repeating tasks': {
-    ko: '반응, 댓글, 반복 작업',
-    uz: 'Reaksiyalar, izohlar va takrorlanuvchi vazifalar',
-    ru: 'Реакции, комментарии и повторяющиеся задачи',
   },
   'Save this order?': {
     ko: '이 주문을 저장할까요?',

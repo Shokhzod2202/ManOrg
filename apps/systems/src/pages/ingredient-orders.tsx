@@ -1,5 +1,5 @@
-import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
-import { RefreshControl, type ScrollViewInstance, Switch, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { RefreshControl, Switch, View } from 'react-native';
 import {
   api,
   Btn,
@@ -29,6 +29,7 @@ import {
 } from '@manorg/app-native';
 import type { Schemas } from '@manorg/contracts';
 import { useAgain } from '../lib/again';
+import { useLit } from '../lib/lit';
 import { seoulTime } from '../lib/days';
 import { useOpen } from '../lib/open';
 import { useOrg } from '../lib/session';
@@ -66,17 +67,7 @@ export function IngredientOrders({ path, bottom, inTab }: PageProps) {
   };
 
   // A message or a link from Today opens here, at that order.
-  const lit = /#io-([\w-]+)$/.exec(path)?.[1];
-  const scroll = useRef<ScrollViewInstance>(null);
-  const shown = useRef(false);
-  const toLit = (el: ComponentRef<typeof View> | null) => {
-    if (!el || shown.current) return;
-    shown.current = true;
-    setTimeout(
-      () => el.measureInWindow((_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 220) })),
-      250,
-    );
-  };
+  const { lit, scroll, toLit } = useLit(path, 'io');
   const line = (o: IngOrder, extra: string | null, children?: ReactNode) => (
     <View
       key={o.id}

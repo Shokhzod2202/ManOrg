@@ -204,14 +204,21 @@ export function Stepper({
   onPick,
 }: {
   text: string;
-  onBack: () => void;
+  /** Left out when there is nothing earlier. */
+  onBack?: () => void;
   /** Left out when what is shown is the latest. */
   onNext?: () => void;
   onPick?: () => void;
 }) {
   return (
     <Row between>
-      <IconBtn name="back" label={t('Earlier')} onPress={onBack} testID="day-back" />
+      <IconBtn
+        name="back"
+        label={t('Earlier')}
+        disabled={!onBack}
+        onPress={() => onBack?.()}
+        testID="day-back"
+      />
       <Pressable
         testID="day-pick"
         accessibilityRole={onPick ? 'button' : 'text'}
@@ -239,20 +246,25 @@ export function DayNav({
   day,
   onDay,
   ahead,
+  near,
 }: {
   day: string;
   onDay: (d: string) => void;
+  /** The nearest days with something in them; the arrows go there instead of a day on. */
+  near?: { prev?: string | null; next?: string | null };
   /** Days to come can be chosen too, for what is planned. */
   ahead?: boolean;
 }) {
   const [picking, setPicking] = useState(false);
   const today = seoulDate();
+  const back = near ? near.prev : shiftDay(day, -1);
+  const next = near ? near.next : ahead || day < today ? shiftDay(day, 1) : null;
   return (
     <>
       <Stepper
         text={day === today ? `${t('Today')} · ${dayText(day)}` : dayText(day)}
-        onBack={() => onDay(shiftDay(day, -1))}
-        onNext={ahead || day < today ? () => onDay(shiftDay(day, 1)) : undefined}
+        onBack={back ? () => onDay(back) : undefined}
+        onNext={next ? () => onDay(next) : undefined}
         onPick={() => setPicking(true)}
       />
       {day !== today ? <LinkBtn label={t('Back to today')} onPress={() => onDay(today)} /> : null}

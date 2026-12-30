@@ -391,7 +391,7 @@ export const uz: Record<string, string> = {
   Remove: 'Olib tashlash',
   'Remove period': 'Davrni olib tashlash',
   Repeat: 'Takrorlash',
-  Repeating: 'Takrorlanadigan',
+  Repeating: 'Takroriy',
   Repeats: 'Takrorlanadi',
   Reports: 'Hisobotlar',
   'Request a change': 'Oʻzgartirish soʻrash',

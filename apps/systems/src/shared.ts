@@ -26,6 +26,17 @@ export {
   teamCooking,
 } from '../../web/src/lib/output-days';
 export * from '../../web/src/lib/producer-today';
+export {
+  emojiOf,
+  REACTIONS,
+  repeatText,
+  ruleEnded,
+  taskDraft,
+  type TaskDraft,
+  taskReady,
+  taskRequest,
+  withRepeat,
+} from '../../web/src/lib/task-rules';
 export { type ProductSort, sortProducts } from '../../web/src/lib/product-order';
 export {
   type Notice,

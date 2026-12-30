@@ -19,7 +19,7 @@ export function PinnedTasks() {
   const { mine, late } = pinnedTasks(tasks.data?.items ?? [], day);
   if (!mine.length) return null;
   return (
-    <Card testID="pinned-tasks" style={late ? { borderColor: C.red } : undefined}>
+    <Card testID="pinned-tasks" style={late ? { borderWidth: 2, borderColor: C.red } : undefined}>
       <Row between wrap>
         <H2>{t('Your tasks')}</H2>
         <Pill
@@ -43,7 +43,7 @@ export function PinnedTasks() {
                     : t('No due date')}
               </Muted>
             </View>
-            <Btn small label={t('Do it')} onPress={() => go('/app/tasks')} />
+            <Btn small label={t('Do it')} onPress={() => go(`/app/tasks#task-${x.id}`)} />
           </Row>
         );
       })}

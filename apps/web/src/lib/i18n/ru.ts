@@ -6,7 +6,7 @@ export const ru: Record<string, string> = {
   'A store placed an order.': 'Магазин сделал заказ.',
   'A delivery is waiting for your confirmation.': 'Доставка ждёт вашего подтверждения.',
   'A new task is made on each of these days, starting {date}. Finished tasks still need a camera photo.':
-    'В каждый из этих дней создаётся новая задача, начиная с {date}. Для завершения задачи по-прежнему нужно фото с камеры.',
+    'В каждый из этих дней, начиная с {date}, создаётся новая задача. Для завершения задачи по-прежнему нужно фото с камеры.',
   'A payment was reversed.': 'Платёж отменён.',
   'A settlement period was closed.': 'Расчётный период закрыт.',
   'A shift needs a look (red flag).': 'Смену нужно проверить (красный флаг).',
