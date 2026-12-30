@@ -57,3 +57,4 @@ export * from '../../market-web/src/lib/partner-docs';
 export * from '../../market-web/src/lib/shift-rules';
 export * from '../../market-web/src/lib/pick-copy';
 export * from '../../market-web/src/lib/seller-rules';
+export * from '../../market-web/src/lib/today-rules';

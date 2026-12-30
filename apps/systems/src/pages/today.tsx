@@ -1,6 +1,7 @@
 import { RefreshControl, View } from 'react-native';
 import { useState } from 'react';
 import {
+  Btn,
   Card,
   Empty,
   H1,
@@ -25,12 +26,16 @@ import { PushOffer } from '../parts/push-offer';
 import { SellerOrders } from '../parts/selling/orders';
 import { ChangesToDecide } from '../parts/selling/changes';
 import { CorrectionsWaiting } from '../parts/invoices/corrections';
+import { Announcements } from '../parts/today/announcements';
+import { Expiring, StoreToday } from '../parts/today/store';
+import { SellerTiles } from '../parts/today/tiles';
 import type { PageProps } from './props';
 
 /** What waits for an answer first, then the person's own shift and tasks. */
 export function Today({ bottom }: PageProps) {
   const org = useOrg();
   const { me } = useSession();
+  const open = useOpen();
   // Pulled down: every card reads its list again.
   const [round, setRound] = useState(0);
   return (
@@ -39,26 +44,43 @@ export function Today({ bottom }: PageProps) {
       testID="today"
       refresh={<RefreshControl refreshing={false} onRefresh={() => setRound((n) => n + 1)} />}
     >
-      <View>
-        <H1>
-          {org.role === 'admin'
-            ? t('Today')
-            : t('Hi, {name}', { name: me?.name.split(' ')[0] ?? '' })}
-        </H1>
-        <Muted>{dayText(seoulDate())}</Muted>
-      </View>
+      <Row between style={{ alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <H1>
+            {org.role === 'admin'
+              ? t('Today')
+              : t('Hi, {name}', { name: me?.name.split(' ')[0] ?? '' })}
+          </H1>
+          <Muted>{dayText(seoulDate())}</Muted>
+        </View>
+        {org.organization.type === 'contractor' ? (
+          <Btn
+            small
+            kind="ghost"
+            icon="users"
+            label={t('Clients')}
+            onPress={() => open('/app/checkout?tab=purchases')}
+            testID="today-clients"
+          />
+        ) : null}
+      </Row>
       <View key={round} style={{ gap: 12 }}>
+        <Announcements />
         <Inbox />
         {worksShifts(org) ? <PunchCard /> : null}
         <PushOffer />
         {org.organization.type === 'distributor' && org.role === 'admin' ? <SellerWork /> : null}
+        {org.organization.type === 'contractor' && runsIt(org) ? (
+          <StoreToday admin={org.role === 'admin'} />
+        ) : null}
         <MyTasks everyone={runsIt(org)} />
+        {org.organization.type !== 'provider' && !runsIt(org) ? <Expiring /> : null}
       </View>
     </Page>
   );
 }
 
-/** A distributor's Today: what stores asked, then the orders. */
+/** A distributor's Today: what stores asked, the four tiles, then the orders. */
 function SellerWork() {
   const [version, setVersion] = useState(0);
   const changed = () => setVersion((n) => n + 1);
@@ -66,6 +88,7 @@ function SellerWork() {
     <>
       <CorrectionsWaiting onChanged={changed} />
       <ChangesToDecide onChanged={changed} />
+      <SellerTiles />
       <SellerOrders key={version} onToday />
     </>
   );
