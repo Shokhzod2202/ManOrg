@@ -93,8 +93,8 @@ page is a record, not a plan of work.
   reminders).
 - **Credit limits per store.** Problem: a store keeps ordering while unpaid. Idea: a limit per
   store, with a warning or block when it is reached. Status: **idea**.
-- **Sales analytics.** Status: **partly built** (sales reports); per-store and per-product trends
-  are ideas.
+- **Sales analytics.** Status: **partly built** (sales reports; per-store and per-product trends,
+  [decision](decisions/2026-12-30-distributor-trends.md)).
 - **Delivery route planning.** Problem: drivers plan routes by memory. Idea: order the day's
   deliveries on the map. Status: **idea** (the Map tab exists).
 

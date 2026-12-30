@@ -6741,6 +6741,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/delivery-trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a seller delivered, by store and product, against the days before (2026-12-30)
+         * @description For a distributor's or producer's admins. The last `days` days against the same number of days before them. Money is the delivered quantity at the price of the delivery (F-001), never the ordered one. A store that bought before and not now stays in the list with 0.
+         */
+        get: operations["deliveryTrends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/sales/entries": {
         parameters: {
             query?: never;
@@ -12421,6 +12441,25 @@ export interface components {
             /** @description Decided 2026-11-30: what the order is worth. Only in the provider's order list, for people who may see finance; null for a cancelled order. */
             value?: components["schemas"]["OrderValue"] | null;
         };
+        DeliveryTrend: {
+            /**
+             * Format: uuid
+             * @description The store or the product.
+             */
+            id: string;
+            name: string;
+            total: number;
+            units: number;
+            previousTotal: number;
+            previousUnits: number;
+            /** @description In percent. */
+            change: number | null;
+            /**
+             * Format: date
+             * @description The newest delivery.
+             */
+            lastOn: string | null;
+        };
         MarketOrderTerms: {
             deliveryWeekdays: number[];
             cutoffDaysBefore: number;
@@ -13488,7 +13527,7 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
                     value: string;
                 };
             };
@@ -27280,6 +27319,63 @@ export interface operations {
                             /** @description By product */
                             share?: number;
                         }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deliveryTrends: {
+        parameters: {
+            query?: {
+                /** @description Default 30. */
+                days?: number;
+                storeId?: string;
+                productId?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        days: number;
+                        /** Format: date */
+                        from: string;
+                        /** Format: date */
+                        to: string;
+                        previous: {
+                            /** Format: date */
+                            from: string;
+                            /** Format: date */
+                            to: string;
+                        };
+                        total: number;
+                        units: number;
+                        previousTotal: number;
+                        previousUnits: number;
+                        /** @description In percent. */
+                        change: number | null;
+                        byDate: {
+                            /** Format: date */
+                            date: string;
+                            total: number;
+                        }[];
+                        stores: components["schemas"]["DeliveryTrend"][];
+                        products: components["schemas"]["DeliveryTrend"][];
                     };
                 };
             };

@@ -504,6 +504,25 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'delivery_trends',
+    title: 'What was delivered, by store and product, against the days before',
+    description:
+      'For distributors and producers. The value and units delivered in the last days (default 30), per store and per product, with the same number of days before (previousTotal) and the change in percent (null when there was nothing before). A store with total 0 and a previousTotal bought before and not now. store_id or product_id for one of them.',
+    input: z.object({
+      days: z.number().int().min(7).max(180).default(30),
+      store_id: id('store').optional(),
+      product_id: id('product').optional(),
+    }),
+    write: false,
+    scope: 'finance',
+    types: SELLERS,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/delivery-trends',
+      query: { days: a.days, storeId: a.store_id, productId: a.product_id },
+    }),
+  }),
+  tool({
     name: 'get_payment_requests',
     title: 'Payment requests and reminders (distributor)',
     description:

@@ -14,6 +14,8 @@ export type HabitKey =
   | 'reports.view'
   | 'reports.range'
   | 'stock.cover'
+  | 'trends.days'
+  | 'trends.order'
   | 'pick.copy'
   | 'shifts.span'
   | 'supplier.paidBy'

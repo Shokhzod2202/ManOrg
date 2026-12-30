@@ -8,6 +8,8 @@ import { seoulDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { useLoad } from '../../../lib/use-load';
 import { useHabit } from '../../../lib/habits';
+import { useSession } from '../../../lib/session';
+import { DeliveryTrends } from '../../../components/delivery-trends';
 
 type By = 'day' | 'hour' | 'month' | 'product';
 interface Sum {
@@ -101,7 +103,7 @@ function tick(by: By, key: string, i: number, n: number): string {
  * Decided 2026-12-10 (owner): sales by hour, by day, by month and by product, over any range, for
  * one product or all. Sales brought in from the POS count on the day and hour they happened.
  */
-export default function Reports() {
+function SalesReports() {
   // Decided 2026-12-10 (owner): smart defaults open on the view and dates this person usually picks.
   const [by, setBy, byLearned] = useHabit<By>('reports.view', 'day', BYS);
   const [usualRange, setRange, rangeLearned] = useHabit<Range>('reports.range', '30', RANGES);
@@ -246,6 +248,37 @@ export default function Reports() {
           />
         )}
       </Loaded>
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-30: a distributor sells by delivery, so its reports open on what it delivered to
+ * stores. What it sold on the spot, recorded with Sold, is one tap away.
+ */
+export default function Reports() {
+  const { org } = useSession();
+  const seller = org?.organization.type === 'distributor';
+  const [spot, setSpot] = useState(false);
+  if (!seller) return <SalesReports />;
+  return (
+    <div className="stack">
+      <div className="seg" role="tablist" aria-label={t('Report')}>
+        {[false, true].map((v) => (
+          <button
+            key={String(v)}
+            type="button"
+            role="tab"
+            aria-selected={spot === v}
+            className={spot === v ? 'on' : ''}
+            onClick={() => setSpot(v)}
+            data-testid={v ? 'rep-spot' : 'rep-delivered'}
+          >
+            {v ? t('Sold on the spot') : t('Delivered to stores')}
+          </button>
+        ))}
+      </div>
+      {spot ? <SalesReports /> : <DeliveryTrends />}
     </div>
   );
 }
