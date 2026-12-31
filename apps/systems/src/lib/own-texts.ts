@@ -15,6 +15,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     uz: 'Vazifani surat bilan yakunlash uchun kameraga ruxsat bering.',
     ru: 'Разрешите камеру, чтобы завершать задачи с фото.',
   },
+  'Changes are recorded with the old and new time.': {
+    ko: '변경하면 이전 시간과 새 시간이 함께 기록됩니다.',
+    uz: 'Oʻzgarishlar eski va yangi vaqti bilan yozib boriladi.',
+    ru: 'Изменения записываются со старым и новым временем.',
+  },
   'Changes of this item wait to be sent; they are not in the number above yet.': {
     ko: '이 상품의 변경 사항이 전송 대기 중이며, 위 수량에는 아직 반영되지 않았습니다.',
     uz: 'Bu mahsulot boʻyicha oʻzgarishlar yuborilishini kutmoqda, yuqoridagi songa hali qoʻshilmagan.',
@@ -90,6 +95,12 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ru: 'Не сохранено: {title}',
   },
   'On this phone': { ko: '이 휴대폰에만 있음', uz: 'Shu telefonda', ru: 'Только на этом телефоне' },
+  'Pick {what} on a clock': {
+    ko: '시계에서 {what} 선택',
+    uz: '{what}: soatdan tanlash',
+    ru: '{what}: выбрать на часах',
+  },
+  Plan: { ko: '계획', uz: 'Reja', ru: 'План' },
   'Privacy policy': {
     ko: '개인정보 처리방침',
     uz: 'Maxfiylik siyosati',
@@ -114,6 +125,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
   'Take again': { ko: '다시 찍기', uz: 'Qayta olish', ru: 'Переснять' },
   'Take away': { ko: '빼기', uz: 'Ayirish', ru: 'Списать' },
   'Take photo': { ko: '사진 찍기', uz: 'Suratga olish', ru: 'Сделать фото' },
+  'Tap the days they work.': {
+    ko: '근무하는 요일을 누르세요.',
+    uz: 'Ishlaydigan kunlarini bosing.',
+    ru: 'Нажмите дни, когда человек работает.',
+  },
   'The email or password is incorrect.': {
     ko: '이메일 또는 비밀번호가 올바르지 않습니다.',
     uz: 'Email yoki parol notoʻgʻri.',
@@ -134,6 +150,11 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
     ko: '글자를 더 입력하면 나머지도 볼 수 있습니다.',
     uz: 'Qolganini koʻrish uchun yana harf yozing.',
     ru: 'Введите ещё буквы, чтобы увидеть остальное.',
+  },
+  'Type the time like 18:05.': {
+    ko: '시간을 18:05처럼 입력하세요.',
+    uz: 'Vaqtni 18:05 kabi yozing.',
+    ru: 'Введите время в виде 18:05.',
   },
   'Waiting to send': { ko: '전송 대기 중', uz: 'Yuborishni kutmoqda', ru: 'Ждёт отправки' },
   Work: { ko: '업무', uz: 'Ish', ru: 'Работа' },

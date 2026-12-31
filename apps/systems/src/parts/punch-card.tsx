@@ -80,7 +80,7 @@ function why(e: unknown, radiusM?: number): string {
  * so this needs a connection. The phone's place is read only for a press, and only where the
  * workplace checks it; it is not kept.
  */
-export function PunchCard() {
+export function PunchCard({ onPunched }: { onPunched?: () => void } = {}) {
   const card = useLoad<PunchState>('/punch/card');
   const open = useOpen();
   const [busy, setBusy] = useState<Action | null>(null);
@@ -127,6 +127,7 @@ export function PunchCard() {
           { idempotencyKey: Crypto.randomUUID() },
         );
         setData(next);
+        onPunched?.();
         if (next.endRefused) {
           open(`/app/output?date=${next.endRefused.shiftDate}&end=1`);
           return;
@@ -142,7 +143,7 @@ export function PunchCard() {
         setBusy(null);
       }
     },
-    [needsPlace, setData, reload, open, c?.startRadiusM],
+    [needsPlace, setData, reload, open, onPunched, c?.startRadiusM],
   );
 
   const press = (a: Action) => {

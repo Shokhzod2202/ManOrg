@@ -16,6 +16,8 @@ describe('pages the app draws', () => {
     expect(pageName('/app/payments')).toBe('payments');
     expect(pageName('/app/order?supplier=7f3c-1&review=1')).toBe('order');
     expect(pageName('/app/truck')).toBe('truck');
+    expect(pageName('/app/shifts')).toBe('shifts');
+    expect(pageName('/app/shifts?correct=2026-12-29&start=09:05')).toBe('shifts');
   });
 
   it('leaves every other address to the website', () => {
@@ -26,6 +28,7 @@ describe('pages the app draws', () => {
       '/app/suppliers',
       '/app/suppliers/own/7f3c-1',
       '/app/payments/requests',
+      '/app/shifts?correct=yesterday',
     ])
       expect(pageName(p), p).toBeNull();
   });

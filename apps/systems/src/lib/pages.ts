@@ -17,6 +17,8 @@ const PAGES = {
   order: new RegExp(`^/app/order(\\?supplier=${ID}(&review=1)?)?$`),
   invoices: /^\/app\/invoices$/,
   payments: /^\/app\/payments$/,
+  // "Forgot to end shift?" opens it with the day and the start.
+  shifts: /^\/app\/shifts(\?correct=\d{4}-\d\d-\d\d(&start=\d\d:\d\d)?)?$/,
   truck: /^\/app\/truck$/,
   // Which of its lists the app draws is decided in checkout-place.
   checkout: /^\/app\/checkout(\?[\w=&%.+-]*)?$/,

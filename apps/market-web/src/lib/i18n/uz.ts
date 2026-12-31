@@ -3176,6 +3176,7 @@ export const uz: Record<string, string> = {
   'Start shift works within {m} m of your workplace.':
     'Smenani ish joyingizdan {m} m ichida boshlash mumkin.',
   'Checking where you are…': 'Joylashuvingiz tekshirilmoqda…',
+  '{h} h {m}': '{h} soat {m}',
   '{h} h {m} min': '{h} soat {m} daqiqa',
   'about 1 day left': 'taxminan 1 kunga yetadi',
   'Add {name} to truck': 'Yuk mashinasiga qo‘shish: {name}',
