@@ -704,6 +704,20 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
     await tx.unregisteredScanSighting.create({
       data: { ...mine, reportId: unregistered.id, source: 'typed' },
     });
+    // Roadmap "Pre-order and pickup": an order to pick up.
+    const pickup = await tx.pickupOrder.create({
+      data: { ...mine, total: 800, pickupAt: new Date('2026-11-02T05:00:00Z') },
+    });
+    await tx.pickupOrderLine.create({
+      data: {
+        ...mine,
+        pickupOrderId: pickup.id,
+        productId: product.id,
+        name: 'Bread',
+        quantity: 1,
+        unitPrice: 800,
+      },
+    });
     // Decided 2026-12-10: a refund a client asked for.
     await tx.refundRequest.create({
       data: { ...mine, purchaseId: purchase.id, reason: 'Stale', refundAccount: 'KB 1' },
