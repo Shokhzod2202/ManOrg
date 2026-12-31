@@ -5,7 +5,7 @@ import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Chat, useChatUnread } from '../../../../../../components/chat';
 import { Icon } from '../../../../../../components/icons';
 import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
-import { PosBadge, type StockStatus } from '../../../../../../components/pos-badge';
+import { PosBadge } from '../../../../../../components/pos-badge';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
@@ -23,73 +23,25 @@ import { ShowMore, useParts } from '../../../../../../components/show-more';
 import { ErrorNote, Loaded, PageHead } from '../../../../../../components/ui';
 import { get, patch, post, put } from '../../../../../../lib/api';
 import { seoulDate, won } from '../../../../../../lib/format';
+import { type OwnUnit, ownPrice, switchedOwn } from '../../../../../../lib/own-items';
 import {
-  type OwnSold,
-  type OwnUnit,
-  ownPrice,
-  supplierNamed,
-  switchedOwn,
-} from '../../../../../../lib/own-items';
+  findOwn,
+  type OwnItem as Item,
+  type OwnOrder as OrderDetail,
+  type OwnOrderSummary as OrderSummary,
+  ownSupplier,
+  type OwnSupplierAsSent,
+  ownUnitOf,
+  type OwnUsual,
+  showsBothPrices,
+  usualIn,
+} from '../../../../../../lib/own-order';
 import { mark, t } from '../../../../../../lib/i18n';
-import {
-  type CatFilter,
-  inCategory,
-  type SupplierCategory,
-} from '../../../../../../lib/supplier-categories';
+import { type CatFilter, inCategory } from '../../../../../../lib/supplier-categories';
 import { useSmartDefaults } from '../../../../../../lib/habits';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
 import { useSession } from '../../../../../../lib/session';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
-
-interface Item extends OwnSold {
-  id: string;
-  stockStatus?: StockStatus;
-  /** What the supplier calls it; the store's own name when it saved none (issue 164). */
-  name: string;
-  ownName: string;
-  barcode: string | null;
-  imageUrl: string | null;
-  /** The small copy the list shows; null when there is none yet. */
-  thumbnailUrl: string | null;
-  /** Decided 2026-12-29 (issue 166): one of the supplier's own categories; null is Other. */
-  categoryId?: string | null;
-  starred?: boolean;
-  archived: boolean;
-}
-/** What the store usually orders of an item, in the unit it is ordered in now. */
-interface Usual {
-  itemId: string;
-  unit: OwnUnit;
-  quantity: number;
-}
-interface Supplier {
-  id: string;
-  name: string;
-  logoUrl?: string | null;
-  mergedInto?: { id: string; name: string | null } | null;
-  archived: boolean;
-  /** The store's POS (issue 209). */
-  posName?: string | null;
-  categories?: SupplierCategory[];
-  items: Item[];
-}
-type SupplierAsSent = Omit<Supplier, 'items'> & {
-  items: (Omit<Item, 'ownName'> & { supplierName: string | null })[];
-};
-interface OrderSummary {
-  id: string;
-  status: 'placed' | 'cancelled' | 'received';
-}
-interface OrderDetail {
-  id: string;
-  number: number;
-  pickupOn: string;
-  note: string | null;
-  status: 'placed' | 'cancelled' | 'received';
-  sharePath: string | null;
-  version: number;
-  lines: { itemId: string; quantity: number; unit: OwnUnit }[];
-}
 
 type Tab = 'order' | 'invoices' | 'finance' | 'chat' | 'documents';
 const TABS: SupplierTab<Tab>[] = [
@@ -146,11 +98,7 @@ function OrderForm() {
   const openReview = search.get('review') === '1';
   const router = useRouter();
   const supplier = useLoad(
-    () =>
-      get<SupplierAsSent>(`/market/custom-suppliers/${id}`).then((s): Supplier => ({
-        ...s,
-        items: s.items.map(supplierNamed),
-      })),
+    () => get<OwnSupplierAsSent>(`/market/custom-suppliers/${id}`).then(ownSupplier),
     [id],
   );
   // Decided 2026-12-29 (owner, issue 167): the real supplier, when it looks after this list.
@@ -270,15 +218,7 @@ function OrderForm() {
     .filter((i) => !i.archived)
     .sort((a, b) => Number(starred(b)) - Number(starred(a)));
   const starCount = items.filter(starred).length;
-  const needle = q.trim().toLowerCase();
-  const found = needle
-    ? items.filter(
-        (i) =>
-          i.name.toLowerCase().includes(needle) ||
-          i.ownName.toLowerCase().includes(needle) ||
-          (i.barcode ?? '').includes(needle),
-      )
-    : items;
+  const found = findOwn(items, q);
   /** Archived, or moved to its own account: nothing new is ordered here. */
   const closed = !editId && !!supplier.data?.archived;
   const ordering = tab === 'order' && !closed;
@@ -296,7 +236,7 @@ function OrderForm() {
   const usual = useLoad(
     () =>
       smart && !editId && pickupOn
-        ? get<{ items: Usual[] }>(`/market/custom-suppliers/${id}/usual?date=${pickupOn}`).catch(
+        ? get<{ items: OwnUsual[] }>(`/market/custom-suppliers/${id}/usual?date=${pickupOn}`).catch(
             () => null,
           )
         : Promise.resolve(null),
@@ -311,14 +251,9 @@ function OrderForm() {
     savedKey !== null && !placed && qty[i.id] === undefined ? usualOf.get(i.id) : undefined;
   const unitOf = (itemId: string): OwnUnit => {
     const i = byId.get(itemId)!;
-    return i.alsoByPiece ? (units[itemId] ?? guessed(i)?.unit ?? i.unit) : i.unit;
+    return ownUnitOf(i, units[itemId], guessed(i));
   };
-  const guessFor = (i: Item): number | undefined => {
-    const g = guessed(i);
-    if (!g) return undefined;
-    const unit = unitOf(i.id);
-    return g.unit === unit ? g.quantity : switchedOwn(g.quantity, unit, i.unitsPerBox);
-  };
+  const guessFor = (i: Item) => usualIn(i, guessed(i), unitOf(i.id));
   const [glow, setGlow] = useState<Record<string, boolean>>({});
   /** Makes guesses real, with a short glow. */
   const accept = useCallback((add: { itemId: string; quantity: number; unit: OwnUnit }[]) => {
@@ -339,7 +274,7 @@ function OrderForm() {
   const priceOf = (itemId: string) => ownPrice(byId.get(itemId)!, unitOf(itemId));
   const total = lines.reduce((sum, l) => sum + (priceOf(l.itemId) ?? 0) * l.quantity, 0);
   const unpriced = lines.filter((l) => priceOf(l.itemId) === null).length;
-  const parts = useParts(shown.length, PART, `${needle}|${cat}`);
+  const parts = useParts(shown.length, PART, `${q.trim().toLowerCase()}|${cat}`);
   const setLine = useCallback(
     (itemId: string, n: number) =>
       setQty((x) => ({ ...x, [itemId]: Math.max(0, Math.floor(n) || 0) })),
@@ -770,13 +705,12 @@ const ItemCard = memo(function ItemCard({
   switchUnit: (i: Item, to: OwnUnit) => void;
 }) {
   // Decided 2026-12-29 (owner, issue 163): a box shows its own price and the price of a piece.
-  const prices =
-    i.unit === 'box' && (i.unitsPerBox > 1 || i.alsoByPiece)
-      ? [
-          { label: t('Price per box:'), price: i.price },
-          { label: t('Price per piece:'), price: i.pricePerPiece },
-        ].filter((x): x is { label: string; price: number } => x.price != null)
-      : undefined;
+  const prices = showsBothPrices(i)
+    ? [
+        { label: t('Price per box:'), price: i.price },
+        { label: t('Price per piece:'), price: i.pricePerPiece },
+      ].filter((x): x is { label: string; price: number } => x.price != null)
+    : undefined;
   return (
     <ProductCard
       p={{

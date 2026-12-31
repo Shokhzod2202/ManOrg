@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { api, copies, event, onAwake, onSignedOut } from '@manorg/app-native';
 import { runsIt, type Membership } from './menu';
 import { orgId } from './org';
+import type { OwnUnit } from '../shared';
 
 /** An order saved to finish later, one per supplier, the same on every phone and the website. */
 export interface DraftLine {
@@ -9,7 +10,7 @@ export interface DraftLine {
   quantity: number;
   name: string;
   unitPrice: number | null;
-  unit?: 'box' | 'piece';
+  unit?: OwnUnit;
 }
 export interface Draft {
   id: string;
@@ -36,8 +37,10 @@ export interface Named {
 }
 /** An order not on the truck yet: kept on this phone as it is typed, also when the app closes. */
 export interface KeptOrder {
-  supplier: { id: string; name: string };
+  supplier: { id: string; name: string; manual?: boolean };
   qty: Record<string, number>;
+  /** What a Manual supplier's lines count. */
+  units?: Record<string, OwnUnit>;
   names: Record<string, Named>;
   date: string;
 }

@@ -120,7 +120,11 @@ export function Truck({ bottom }: PageProps) {
             </Row>
             <Muted>{t('Not on the truck yet. Open it to go on or to save it on the truck.')}</Muted>
             {names(lines.map(([p, n]) => ({ key: p, name: k.names[p]?.name ?? '?', n })))}
-            <Txt w={700}>{t('{n} lines · {total}', { n: lines.length, total: won(total) })}</Txt>
+            <Txt w={700}>
+              {k.supplier.manual && lines.every(([p]) => k.names[p]?.yourPrice == null)
+                ? t('{n} lines', { n: lines.length })
+                : t('{n} lines · {total}', { n: lines.length, total: won(total) })}
+            </Txt>
             {buttons(draftPath(supplier), draftPath(supplier, true), {
               supplier: k.supplier,
               lines: lines.length,

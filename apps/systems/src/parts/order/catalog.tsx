@@ -1,25 +1,19 @@
-import { useFocusEffect, usePreventRemove } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { type ReactElement, useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import {
   api,
-  Btn,
   C,
-  ErrorNote,
   good,
-  H2,
-  Icon,
   LinkBtn,
   Loaded,
   Muted,
   Notice,
   SavedNote,
-  Sheet,
   Spinner,
   t,
   Txt,
   useLoad,
-  won,
 } from '@manorg/app-native';
 import { useOrderDraft } from '../../lib/order-draft';
 import { type SentChange, sentText, usePlaced } from '../../lib/placed';
@@ -37,6 +31,7 @@ import {
 import { Chips } from '../chips';
 import { Viewer } from '../pictures';
 import { SearchBox } from '../scan-button';
+import { LeaveSheet, ReviewPill, useLeaving, UsualBar } from './bits';
 import { PlacedCard } from './placed';
 import { type CatalogItem, ProductRow, type RowActions } from './product-row';
 import { type Promoted, PromotedCard } from './promoted';
@@ -85,7 +80,6 @@ export function OrderCatalog({
   const [viewing, setViewing] = useState<CatalogItem | null>(null);
   const [folded, setFolded] = useState(false);
   const [said, setSaid] = useState<{ text: string; invoices?: boolean } | null>(null);
-  const [asking, setAsking] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const reviewed = useRef(!review);
   if (!reviewed.current && ready) {
@@ -93,25 +87,13 @@ export function OrderCatalog({
     if (draft.lines.length) setReviewing(true);
   }
 
-  // Leaving with picked products asks once: on the truck, thrown away, or stay.
-  const leave = useRef<(() => void) | null>(null);
-  const [leaving, setLeaving] = useState(false);
-  usePreventRemove(draft.dirty && !leaving, ({ repeat }) => {
-    leave.current = repeat;
-    setAsking(true);
-  });
-  const goOn = () => {
-    setAsking(false);
-    setLeaving(true);
-    // The guard is off after this drawing.
-    setTimeout(() => leave.current?.(), 0);
-  };
+  const leave = useLeaving(draft);
 
   // Another page on top (the truck, invoices): saved first, and read again on the way back.
   const { dirty, save, reopen } = draft;
   const onBlur = useRef<() => void>(() => undefined);
   onBlur.current = () => {
-    if (dirty && !leaving) void save();
+    if (dirty && !leave.leaving) void save();
   };
   useFocusEffect(
     useCallback(() => {
@@ -263,21 +245,10 @@ export function OrderCatalog({
             ) : null;
           })}
       {guessed.length && !code ? (
-        <Notice testID="usual-bar">
-          <Txt size={14} color={C.goldInk}>
-            {t('✨ Grey numbers are what you usually order. ✓ adds one, ✕ skips it.')}
-          </Txt>
-          <Btn
-            small
-            style={{ alignSelf: 'flex-start' }}
-            label={t('Add all usual ({n})', { n: guessed.length })}
-            onPress={() => {
-              good();
-              set(guessed.map((i) => ({ item: i, n: guessOf(i)! })));
-            }}
-            testID="usual-all"
-          />
-        </Notice>
+        <UsualBar
+          n={guessed.length}
+          onAll={() => set(guessed.map((i) => ({ item: i, n: guessOf(i)! })))}
+        />
       ) : null}
       {cats.length ? (
         <Chips
@@ -346,61 +317,12 @@ export function OrderCatalog({
         }
       />
       {draft.lines.length && !reviewing ? (
-        <View
-          pointerEvents="box-none"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: bottom - 10,
-            alignItems: 'center',
-          }}
-        >
-          <Pressable
-            testID="review-open"
-            accessibilityRole="button"
-            accessibilityLabel={t('Review order')}
-            onPress={() => setReviewing(true)}
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              minHeight: 52,
-              paddingHorizontal: 16,
-              borderRadius: 26,
-              backgroundColor: C.main,
-              opacity: pressed ? 0.85 : 1,
-              elevation: 6,
-              shadowColor: '#101828',
-              shadowOpacity: 0.25,
-              shadowRadius: 10,
-              shadowOffset: { width: 0, height: 4 },
-            })}
-          >
-            <View
-              style={{
-                minWidth: 26,
-                height: 26,
-                borderRadius: 13,
-                paddingHorizontal: 6,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: C.onMain,
-              }}
-            >
-              <Txt size={13} w={800} color={C.main}>
-                {draft.lines.length}
-              </Txt>
-            </View>
-            <Txt w={800} color={C.onMain}>
-              {won(draft.total)}
-            </Txt>
-            <Txt w={700} color={C.onMain}>
-              {t('Review')}
-            </Txt>
-            <Icon name="right" size={16} color={C.onMain} />
-          </Pressable>
-        </View>
+        <ReviewPill
+          n={draft.lines.length}
+          total={draft.total}
+          bottom={bottom}
+          onPress={() => setReviewing(true)}
+        />
       ) : null}
       <Review
         open={reviewing}
@@ -418,26 +340,7 @@ export function OrderCatalog({
         }}
         onSent={(r) => void sent(r, true)}
       />
-      <Sheet open={asking} onClose={() => setAsking(false)} testID="leave-order">
-        <H2>{t('Save this order?')}</H2>
-        <Txt>{t('{n} lines · {total}', { n: draft.lines.length, total: won(draft.total) })}</Txt>
-        <ErrorNote error={draft.error} />
-        <Btn
-          icon="truckOpen"
-          label={t('Save on truck')}
-          busy={draft.busy}
-          onPress={() => void draft.save().then((r) => r && goOn())}
-          testID="save-truck"
-        />
-        <Btn
-          kind="danger"
-          label={t('Discard')}
-          disabled={draft.busy}
-          onPress={() => void draft.clear('discarded').then((ok) => ok && goOn())}
-          testID="discard-order"
-        />
-        <Btn kind="ghost" label={t('Keep ordering')} onPress={() => setAsking(false)} />
-      </Sheet>
+      <LeaveSheet draft={draft} at={leave} n={draft.lines.length} total={draft.total} />
       {viewing?.imageUrl ? (
         <Viewer
           name={viewing.name}

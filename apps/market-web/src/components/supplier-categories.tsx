@@ -4,6 +4,7 @@ import { patch, post } from '../lib/api';
 import { manualSupplierCategoriesPrompt } from '../lib/ai-prompts';
 import { count } from '../lib/format';
 import { t } from '../lib/i18n';
+import { categoryCounts } from '../lib/own-order';
 import { type CatFilter, OTHER, type SupplierCategory } from '../lib/supplier-categories';
 import { useAction } from '../lib/use-load';
 import { AiPrompt } from './ai-prompt';
@@ -26,12 +27,8 @@ export function CategoryChips({
   cat: CatFilter;
   onPick: (cat: CatFilter) => void;
 }) {
+  const held = categoryCounts(cats, items);
   if (!cats.length) return null;
-  const holds = new Map<string, number>();
-  for (const i of items) {
-    const key = i.categoryId ?? OTHER;
-    holds.set(key, (holds.get(key) ?? 0) + 1);
-  }
   const chip = (id: CatFilter, name: string, n: number) => (
     <button
       key={id}
@@ -51,8 +48,7 @@ export function CategoryChips({
       data-testid="own-supplier-cats"
     >
       {chip('', t('All'), items.length)}
-      {cats.filter((c) => holds.has(c.id)).map((c) => chip(c.id, c.name, holds.get(c.id)!))}
-      {holds.has(OTHER) ? chip(OTHER, t('Other'), holds.get(OTHER)!) : null}
+      {held.map((c) => chip(c.id, c.name ?? t('Other'), c.n))}
     </div>
   );
 }

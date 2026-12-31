@@ -3,6 +3,7 @@
  * never disagree. Only files with no page or browser code in them.
  */
 export {
+  litPath,
   type Nav,
   type NavItem,
   navFor as storeMenu,
@@ -83,6 +84,8 @@ export * from '../../market-web/src/lib/finance-rules';
 export * from '../../market-web/src/lib/delivery-rules';
 export * from '../../market-web/src/lib/take-in';
 export { posWarning } from '../../market-web/src/lib/pos-words';
+export * from '../../market-web/src/lib/own-order';
+export { type CatFilter, inCategory } from '../../market-web/src/lib/supplier-categories';
 export * from '../../market-web/src/lib/partner-docs';
 export * from '../../market-web/src/lib/shift-rules';
 export * from '../../market-web/src/lib/pick-copy';

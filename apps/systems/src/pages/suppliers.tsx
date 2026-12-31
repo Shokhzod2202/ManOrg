@@ -231,7 +231,7 @@ export function Suppliers({ bottom }: PageProps) {
                 <ListRow
                   first
                   testID="manual-supplier"
-                  onPress={() => go(`/app/suppliers/own/${m.id}`)}
+                  onPress={() => go(`/app/suppliers/own/${m.id}/order`)}
                 >
                   <SupplierLogo type="store" url={m.logoUrl} />
                   <View style={{ flex: 1, gap: 2 }}>

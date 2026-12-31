@@ -8,6 +8,7 @@ import { menuFor } from '../src/lib/menu';
 import { useSession } from '../src/lib/session';
 import { pageName } from '../src/lib/pages';
 import { pageFor } from '../src/pages';
+import { litPath } from '../src/shared';
 import { AppBar } from '../src/parts/app-bar';
 import { OfficeView } from '../src/parts/office-view';
 import { WaitingNote } from '../src/parts/waiting-note';
@@ -21,8 +22,9 @@ export default function OnePage() {
   const [inside, setInside] = useState<(() => void) | null>(null);
   if (!me || !org) return <Redirect href="/" />;
   const menu = menuFor(org);
+  const at = litPath(bare(path));
   const item = [...menu.tabs, ...menu.groups.flatMap((g) => g.items)]
-    .filter((i) => bare(path) === i.path || bare(path).startsWith(`${i.path}/`))
+    .filter((i) => at === i.path || at.startsWith(`${i.path}/`))
     // "/app/orders/new" is under Orders, not under Today.
     .sort((a, b) => b.path.length - a.path.length)[0];
   const Body = pageFor(path, org);
