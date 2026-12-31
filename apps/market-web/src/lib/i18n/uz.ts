@@ -3526,6 +3526,22 @@ export const uz: Record<string, string> = {
   'A client ordered for pickup.': 'Mijoz olib ketish uchun buyurtma berdi.',
   'A client cancelled an order for pickup.': 'Mijoz olib ketish buyurtmasini bekor qildi.',
   Ready: 'Tayyor',
+  // Roadmap: ask the store
+  Wanted: 'Soʻralganlar',
+  'Items clients asked for': 'Mijozlar soʻragan mahsulotlar',
+  Arrived: 'Keldi',
+  'Clients can ask what you have': 'Mijozlar nima borligini soʻrashi mumkin',
+  'On: in HayPay your clients write what they look for and see your products, their prices and whether they are in stock, never how many.':
+    'Yoqilgan: mijozlar HayPayda qidirganini yozadi va mahsulotlaringiz, narxi hamda bor-yoʻqligini koʻradi, sonini emas.',
+  'Off: clients cannot look up products by name.':
+    'Oʻchirilgan: mijozlar mahsulotni nomi boʻyicha qidira olmaydi.',
+  'Asked for': 'Soʻralgan',
+  Answered: 'Javob berilgan',
+  'Clients have not asked for anything new.': 'Mijozlar yangi narsa soʻramagan.',
+  'Asked since {date}': '{date} dan beri soʻraladi',
+  'This is in stock now.': 'Bu hozir bor.',
+  'Why not? The client sees this. (optional)': 'Nega? Buni mijoz koʻradi. (ixtiyoriy)',
+  'We have it now': 'Endi bizda bor',
   // Suggested credit limit (2026-12-31)
   'Suggested limit: {amount}': 'Tavsiya etilgan limit: {amount}',
   'Use this': 'Shuni qo‘yish',

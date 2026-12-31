@@ -11,6 +11,7 @@ import { BankSmsController } from './bank-sms.controller';
 import { BankSmsService } from './bank-sms.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
+import { AskStoreService } from './ask-store.service';
 import { ClientChatService } from './client-chat.service';
 import { CouponOrdersService } from './coupon-orders.service';
 import { PickupOrdersService } from './pickup-orders.service';
@@ -34,6 +35,7 @@ import { UnregisteredScansService } from './unregistered-scans.service';
   providers: [
     ClientService,
     CheckoutService,
+    AskStoreService,
     ClientChatService,
     CouponOrdersService,
     PickupOrdersService,
