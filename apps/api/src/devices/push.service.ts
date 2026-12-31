@@ -42,6 +42,7 @@ export const PUSH_TYPES = new Set([
   'client.coupon_approved',
   'client.coupon_rejected',
   'client.pickup_order',
+  'client.item_request',
   'client.refund_decided',
   'client.points_added',
   'client.chat_message',

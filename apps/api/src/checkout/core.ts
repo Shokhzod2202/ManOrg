@@ -103,6 +103,7 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       joinRadiusM: JOIN_RADIUS_DEFAULT_M,
       transferDiscountBp: 0,
       pickupEnabled: false,
+      askEnabled: false,
       version: 0,
     }
   );
