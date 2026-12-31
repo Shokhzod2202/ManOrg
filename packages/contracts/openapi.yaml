@@ -9522,6 +9522,43 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/customers/{linkId}/credit/suggestion:
+    get:
+      operationId: suggestStoreCredit
+      summary: A credit limit worth considering, from how the store pays (2026-12-31)
+      description: >-
+        For a distributor's admins. Decided 2026-12-31: the most the store owed at the end of a day
+        in the last 90 days and then paid back, plus its usual (median) delivery, rounded up to
+        10,000 won. A debt that was not paid back never raises it. All three amounts are null while
+        there are fewer than 3 deliveries or 3 approved payments, and `suggested` also while the store
+        owed something and never paid all of it back. It sets nothing, and the store
+        never sees it.
+      tags:
+        - market
+      x-tenant-scoped: true
+      parameters:
+        - name: linkId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreCreditSuggestion'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /market/suppliers/{id}/credit:
     get:
       operationId: getSupplierCredit
@@ -28062,6 +28099,17 @@ components:
         owed: { type: integer, description: Owed now; negative when the store paid ahead. }
         onOrder: { type: integer, description: Orders not delivered yet, at today's prices. }
         left: { type: [integer, 'null'], description: Negative when the store is past its limit. }
+    StoreCreditSuggestion:
+      type: object
+      required: [days, paidBack, usualDelivery, suggested]
+      properties:
+        days: { type: integer, description: How many days were looked back on. }
+        paidBack:
+          type: [integer, 'null']
+          description: The most the store owed at the end of a day and then paid back.
+        usualDelivery: { type: [integer, 'null'], description: Its median delivery value. }
+        suggested:
+          { type: [integer, 'null'], description: Whole won; null when there is no ground for one. }
     MarketOrderTerms:
       type: object
       required: [deliveryWeekdays, cutoffDaysBefore, cutoffTime, minOrderValue]

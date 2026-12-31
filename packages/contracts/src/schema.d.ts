@@ -5146,6 +5146,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/customers/{linkId}/credit/suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A credit limit worth considering, from how the store pays (2026-12-31)
+         * @description For a distributor's admins. Decided 2026-12-31: the most the store owed at the end of a day in the last 90 days and then paid back, plus its usual (median) delivery, rounded up to 10,000 won. A debt that was not paid back never raises it. All three amounts are null while there are fewer than 3 deliveries or 3 approved payments, and `suggested` also while the store owed something and never paid all of it back. It sets nothing, and the store never sees it.
+         */
+        get: operations["suggestStoreCredit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/suppliers/{id}/credit": {
         parameters: {
             query?: never;
@@ -13393,6 +13413,16 @@ export interface components {
             onOrder: number;
             /** @description Negative when the store is past its limit. */
             left: number | null;
+        };
+        StoreCreditSuggestion: {
+            /** @description How many days were looked back on. */
+            days: number;
+            /** @description The most the store owed at the end of a day and then paid back. */
+            paidBack: number | null;
+            /** @description Its median delivery value. */
+            usualDelivery: number | null;
+            /** @description Whole won; null when there is no ground for one. */
+            suggested: number | null;
         };
         MarketOrderTerms: {
             deliveryWeekdays: number[];
@@ -24428,6 +24458,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreCredit"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    suggestStoreCredit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreCreditSuggestion"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

@@ -31,6 +31,16 @@ export class StoreCreditController {
     return this.credit.forCustomer(user, org, linkId);
   }
 
+  @Get('customers/:linkId/credit/suggestion')
+  @RequireOrg('market.tiers.manage')
+  suggestion(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('linkId', new ParseUUIDPipe()) linkId: string,
+  ) {
+    return this.credit.suggestion(user, org, linkId);
+  }
+
   @Put('customers/:linkId/credit')
   @RequireOrg('market.tiers.manage')
   setForCustomer(
