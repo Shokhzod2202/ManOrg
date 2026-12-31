@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import { type ApiError, formatDate, formatMinutes, put, type Schemas, today } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { type Boxes, dayForm, outputToSave, savedTotals } from '../../lib/my-output';
 import { sortProducts, useProductSort } from '../../lib/product-sort';
 import { toast } from '../../lib/toast';
 import { useApi } from '../../lib/use-api';
 import { Empty, ErrorBox, Loading } from '../ui';
 
 type Day = Schemas['OutputDay'];
-type Qty = Record<string, Record<string, number>>;
 
 /**
  * Decided 2026-12-06: an admin logs one employee's output for any past day, or corrects what is
@@ -33,7 +33,7 @@ export function AdminOutputEditor({
 }) {
   const [date, setDate] = useState(startDate);
   const [mode, setMode] = useState('personal');
-  const [qty, setQty] = useState<Qty>({});
+  const [qty, setQty] = useState<Boxes>({});
   const [cleaning, setCleaning] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
@@ -48,61 +48,33 @@ export function AdminOutputEditor({
   // The boxes start from what is saved for the day.
   useEffect(() => {
     if (!history.data) return;
-    const next: Qty = { personal: {} };
-    day?.personal.forEach((l) => (next.personal![l.productId] = l.quantity));
-    day?.team
-      .filter((l) => l.loggedBy === employeeId)
-      .forEach((l) => {
-        next[l.team.id] ??= {};
-        next[l.team.id]![l.productId] = l.quantity;
-      });
-    setQty(next);
+    setQty(savedTotals(day, employeeId));
     setCleaning(day?.cleaningMinutes ?? 0);
   }, [history.data, date]);
 
-  // Products already on the day stay listed even if no longer assigned.
-  const assigned = products.data?.items ?? [];
-  const extra = [...(day?.personal ?? []), ...(day?.team ?? [])]
-    .filter((l) => !assigned.some((p) => p.id === l.productId))
-    .filter((l, i, all) => all.findIndex((x) => x.productId === l.productId) === i)
-    .map((l) => ({ id: l.productId, name: l.name }));
-  const list = [
-    ...sortProducts(assigned, productSort, (p) => ({
+  const form = dayForm(
+    day,
+    sortProducts(products.data?.items ?? [], productSort, (p) => ({
       name: p.name,
       sortOrder: p.sortOrder,
       typeName: p.type?.name ?? null,
-    })).map((p) => ({ id: p.id, name: p.name })),
-    ...extra,
-  ];
-  // Team lines from the teams the person logged in, plus every team they belong to.
-  const teamTabs = [
-    ...(teams.data?.items ?? []).map((tm) => ({ id: tm.id, name: tm.name })),
-    ...(day?.team ?? [])
-      .filter((l) => l.loggedBy === employeeId)
-      .map((l) => l.team)
-      .filter((tm) => !(teams.data?.items ?? []).some((x) => x.id === tm.id)),
-  ].filter((tm, i, all) => all.findIndex((x) => x.id === tm.id) === i);
-  const fromTeammates = (day?.team ?? []).filter((l) => l.loggedBy !== employeeId);
+    })),
+    teams.data?.items ?? [],
+    employeeId,
+  );
+  const { products: list, teams: teamTabs, fromTeammates } = form;
   const current = qty[mode] ?? {};
-  const changedBy = (productId: string) =>
-    mode === 'personal'
-      ? day?.personal.find((l) => l.productId === productId)?.enteredBy
-      : day?.team.find(
-          (l) => l.team.id === mode && l.productId === productId && l.loggedBy === employeeId,
-        )?.enteredBy;
-
   async function save() {
     if (busy) return;
     setErr(null);
-    const lines = Object.entries(qty).flatMap(([key, m]) =>
-      Object.entries(m)
-        .filter(([, q]) => q > 0)
-        .map(([productId, quantity]) => ({
-          productId,
-          quantity,
-          teamId: key === 'personal' ? null : key,
-        })),
-    );
+    const { lines } = outputToSave({
+      boxes: qty,
+      cleaning,
+      correcting: true,
+      day,
+      teams: teams.data?.items ?? [],
+      meId: employeeId,
+    });
     setBusy(true);
     try {
       await put(`/output/${date}?employee_id=${employeeId}`, {
@@ -175,16 +147,7 @@ export function AdminOutputEditor({
       {mode !== 'personal' ? (
         <p className="muted center small">
           {t('Team numbers are counted once and shared equally: {names}.', {
-            names:
-              teams.data?.items
-                .find((tm) => tm.id === mode)
-                ?.members.map((m) => m.name)
-                .join(', ') ??
-              day?.team
-                .find((l) => l.team.id === mode)
-                ?.members.map((m) => m.name)
-                .join(', ') ??
-              '',
+            names: teamTabs.find((tm) => tm.id === mode)?.members.join(', ') ?? '',
           })}
         </p>
       ) : null}
@@ -194,7 +157,7 @@ export function AdminOutputEditor({
       {list.length && !loading ? (
         <div className="card output-form editing" style={{ padding: 8 }}>
           {list.map((p) => {
-            const by = changedBy(p.id);
+            const by = form.enteredBy(mode, p.id);
             return (
               <div key={p.id} className="row between output-line">
                 <span>
@@ -255,12 +218,11 @@ export function AdminOutputEditor({
         <section className="card stack" style={{ gap: 6 }}>
           <b>{t('Logged with {name} by teammates', { name })}</b>
           {fromTeammates.map((l) => {
-            const logger = l.members.find((m) => m.id === l.loggedBy)?.name ?? '';
             return (
               <span key={`${l.team.id}${l.productId}`} className="row between wrap">
                 <span>
                   {l.name} <b>{l.quantity}</b>{' '}
-                  <span className="muted small">· {t('by {name}', { name: logger })}</span>
+                  <span className="muted small">· {t('by {name}', { name: l.by })}</span>
                 </span>
                 {onOpenPerson ? (
                   <button
@@ -268,7 +230,7 @@ export function AdminOutputEditor({
                     className="btn ghost small-btn"
                     onClick={() => onOpenPerson(l.loggedBy, date)}
                   >
-                    {t('Correct on {name}’s day', { name: logger })}
+                    {t('Correct on {name}’s day', { name: l.by })}
                   </button>
                 ) : null}
               </span>

@@ -1,5 +1,7 @@
-import type { Terms } from '../components/terms';
-import { delivered, type Order } from '../components/order-process';
+import type { StoreOrders } from './seller-rules';
+import type { Terms } from './store-terms';
+
+export { isOpen, openByStore, type StoreOrders } from './seller-rules';
 
 /** A store that buys from this distributor, or asks to (GET /market/customers). */
 export interface Customer {
@@ -11,38 +13,12 @@ export interface Customer {
   /** Decided 2026-12-07: the store approves each delivery; off, it is confirmed when completed. */
   storeApproval: boolean;
 }
-
-/** A store's open orders: the one due next first (CLAUDE.md rule 8), then later ones. */
-export interface StoreOrders {
-  /** Earliest placed order not yet delivered. */
-  due: Order;
-  /** Open orders for the same delivery day as `due` (the red count). */
-  dueCount: number;
-  /** Every open order, earliest delivery first. */
-  open: Order[];
-}
-
-/** True while an order still has to be delivered. */
-export const isOpen = (o: Order) => o.status === 'placed' && !delivered(o);
-
-/**
- * Decided 2026-12-14 (owner): each store's open orders, by store id. "Due" is the order due for
- * delivery next, never the one dated tomorrow, so the list does not change at midnight.
- */
-export function openByStore(orders: Order[]): Map<string, StoreOrders> {
-  const out = new Map<string, StoreOrders>();
-  const open = orders
-    .filter(isOpen)
-    .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate) || a.id.localeCompare(b.id));
-  for (const o of open) {
-    const s = out.get(o.contractor.id);
-    if (!s) out.set(o.contractor.id, { due: o, dueCount: 1, open: [o] });
-    else {
-      s.open.push(o);
-      if (o.deliveryDate === s.due.deliveryDate) s.dueCount += 1;
-    }
-  }
-  return out;
+/** Stores that see the same promotions (GET /market/store-groups). */
+export interface StoreGroup {
+  id: string;
+  name: string;
+  archived: boolean;
+  storeIds: string[];
 }
 
 export type StoreFilter = 'all' | 'due' | 'none';
@@ -50,4 +26,19 @@ export type StoreFilter = 'all' | 'due' | 'none';
 /** Decided 2026-12-14 (owner): the Stores tab filters: all, with an order due, without one. */
 export function storeMatches(f: StoreFilter, hasOrder: boolean): boolean {
   return f === 'all' || (f === 'due' ? hasOrder : !hasOrder);
+}
+
+/** Whether a store is in the picked price tier ('tier:<id>') or store group ('group:<id>'). */
+export function inStoreSet(x: Customer, key: string, groups: StoreGroup[]): boolean {
+  if (!key) return true;
+  const [kind, id] = key.split(':');
+  if (kind === 'tier') return x.tier?.id === id;
+  return groups.find((g) => g.id === id)?.storeIds.includes(x.organization.id) ?? false;
+}
+
+/** The store whose order is due first on top, stores with no order last, then by name. */
+export function byDue(due: Map<string, StoreOrders>) {
+  const day = (x: Customer) => due.get(x.organization.id)?.due.deliveryDate ?? '9999';
+  return (a: Customer, b: Customer): number =>
+    day(a).localeCompare(day(b)) || a.organization.name.localeCompare(b.organization.name);
 }

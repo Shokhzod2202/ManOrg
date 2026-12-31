@@ -1,15 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { formatDay, formatTime, type Schemas } from '../../lib/api';
+import { formatDay, formatTime } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { type IngredientOrder, ingredientsNow } from '../../lib/producer-today';
 import { useApi } from '../../lib/use-api';
 import { Icon } from '../ui';
 
-type IngOrder = Schemas['IngredientOrder'];
-
-/** What counts as "just arrived" on Home. */
-const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
 const SHOWN = 5;
 
 /**
@@ -19,15 +16,9 @@ const SHOWN = 5;
  * full list, with "Arrived and checked", is on Ingredient orders.
  */
 export function IngredientsCard() {
-  const { data } = useApi<{ items: IngOrder[] }>('/ingredient-orders', 60_000);
-  const items = data?.items ?? [];
-  const since = Date.now() - RECENT_MS;
-  const arrived = items
-    .filter((o) => o.status === 'checked' && o.checkedAt && Date.parse(o.checkedAt) >= since)
-    .sort((a, b) => Date.parse(b.checkedAt ?? '') - Date.parse(a.checkedAt ?? ''));
-  const onTheWay = items.filter((o) => o.status === 'fulfilled');
-  const toBuy = items.filter((o) => o.status === 'requested').length;
-  const qty = (o: IngOrder) =>
+  const { data } = useApi<{ items: IngredientOrder[] }>('/ingredient-orders', 60_000);
+  const { arrived, onTheWay, toBuy } = ingredientsNow(data?.items ?? [], Date.now());
+  const qty = (o: IngredientOrder) =>
     `${t('{n} packs', { n: o.quantity })} · ${o.ingredient.packQuantity} ${o.ingredient.packUnit}`;
 
   return (

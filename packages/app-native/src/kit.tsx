@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   type StyleProp,
   StyleSheet,
   Text,
@@ -215,6 +216,7 @@ export function IconBtn({
   back = C.card,
   badge,
   testID,
+  filled,
   disabled,
 }: {
   name: IconName;
@@ -225,6 +227,7 @@ export function IconBtn({
   back?: string;
   badge?: number;
   testID?: string;
+  filled?: boolean;
   disabled?: boolean;
 }) {
   return (
@@ -247,7 +250,7 @@ export function IconBtn({
         (pressed || disabled) && { opacity: 0.5 },
       ]}
     >
-      <Icon name={name} size={Math.round(size / 2)} color={color} />
+      <Icon filled={filled} name={name} size={Math.round(size / 2)} color={color} />
       {badge ? <Badge n={badge} /> : null}
     </Pressable>
   );
@@ -269,11 +272,26 @@ const pills = themed(() => ({
   bad: [C.redSoft, C.red],
   grey: [C.greySoft, C.muted],
 }));
-export function Pill({ kind = 'grey', label }: { kind?: string; label: string }) {
+export function Pill({
+  kind = 'grey',
+  label,
+  end,
+}: {
+  kind?: string;
+  label: string;
+  /** Under an amount at the right side of a row. */
+  end?: boolean;
+}) {
   const all = pills();
   const [back, ink] = all[(kind in all ? kind : 'grey') as keyof typeof all] as [string, string];
   return (
-    <View style={[st().pill, { backgroundColor: back }]}>
+    <View
+      style={[
+        st().pill,
+        { backgroundColor: back },
+        end ? { alignSelf: 'flex-end' as const } : null,
+      ]}
+    >
       <Txt size={12} w={700} color={ink}>
         {label}
       </Txt>
@@ -540,15 +558,18 @@ export function Page({
   children,
   bottom = 24,
   refresh,
+  scrollRef,
   testID,
 }: {
   children: ReactNode;
   bottom?: number;
   refresh?: React.ComponentProps<typeof ScrollView>['refreshControl'];
+  scrollRef?: React.Ref<ScrollViewInstance>;
   testID?: string;
 }) {
   return (
     <ScrollView
+      ref={scrollRef}
       testID={testID}
       style={{ flex: 1, backgroundColor: C.paper }}
       contentContainerStyle={{

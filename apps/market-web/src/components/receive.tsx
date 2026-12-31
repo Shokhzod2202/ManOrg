@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
-import { PosBadge, type StockStatus } from './pos-badge';
+import { PosBadge } from './pos-badge';
 import { ErrorNote, Loaded } from './ui';
 import { get, post } from '../lib/api';
 import { useAction, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
+import { NEW, SKIP, type TakeInPreview, takeInLines, takeInRows } from '../lib/take-in';
 
 export interface Delivery {
   id: string | null;
@@ -19,26 +20,6 @@ interface OwnProduct {
   id: string;
   name: string;
 }
-interface Preview {
-  received: boolean;
-  canCreate: boolean;
-  /** The store's POS (issue 209). */
-  posName?: string | null;
-  lines: {
-    supplierProductId: string;
-    productName: string;
-    deliveredQuantity: number;
-    barcodes: string[];
-    match: { id: string; name: string; by: 'barcode' | 'remembered' } | null;
-    stockStatus?: StockStatus;
-  }[];
-}
-
-/** "new": add the supplier's product as a new item of this store. */
-const NEW = 'new';
-/** "skip": it goes into no stock (issue 209). */
-const SKIP = 'skip';
-
 /**
  * A store takes a completed delivery into stock (M3). Decided 2026-12-09 (owner): each delivered
  * product goes to the store's item with the same barcode, found by the server; otherwise to the
@@ -48,7 +29,10 @@ const SKIP = 'skip';
  * has not got is flagged and left out of stock until the owner registers it.
  */
 export function Receive({ d, onDone }: { d: Delivery; onDone: () => void }) {
-  const preview = useLoad(() => get<Preview>(`/market/stock/receive-delivery/${d.id}`), [d.id]);
+  const preview = useLoad(
+    () => get<TakeInPreview>(`/market/stock/receive-delivery/${d.id}`),
+    [d.id],
+  );
   return (
     <Loaded state={preview}>
       {(p) =>
@@ -62,20 +46,9 @@ export function Receive({ d, onDone }: { d: Delivery; onDone: () => void }) {
   );
 }
 
-function ReceiveForm({ d, p, onDone }: { d: Delivery; p: Preview; onDone: () => void }) {
+function ReceiveForm({ d, p, onDone }: { d: Delivery; p: TakeInPreview; onDone: () => void }) {
   const own = useLoad(() => get<{ items: OwnProduct[] }>('/market/products?limit=100'));
-  const [rows, setRows] = useState(() =>
-    Object.fromEntries(
-      p.lines.map((l) => [
-        l.supplierProductId,
-        {
-          productId: l.match?.id ?? (p.canCreate ? NEW : p.posName ? SKIP : ''),
-          quantity: String(l.deliveredQuantity),
-          expiresOn: '',
-        },
-      ]),
-    ),
-  );
+  const [rows, setRows] = useState(() => takeInRows(p));
   const act = useAction();
   const created = p.lines.filter((l) => rows[l.supplierProductId]?.productId === NEW).length;
   const kept = p.lines.filter((l) => rows[l.supplierProductId]?.productId !== SKIP).length;
@@ -84,20 +57,7 @@ function ReceiveForm({ d, p, onDone }: { d: Delivery; p: Preview; onDone: () => 
   async function save() {
     const ok = await act.run(() =>
       post(`/market/stock/receive-delivery/${d.id}`, {
-        lines: p.lines.map((l) => {
-          const r = rows[l.supplierProductId]!;
-          const keep = r.productId === l.match?.id;
-          return {
-            supplierProductId: l.supplierProductId,
-            ...(r.productId === NEW
-              ? { create: true }
-              : r.productId && r.productId !== SKIP && !keep
-                ? { productId: r.productId }
-                : {}),
-            quantity: r.productId === SKIP ? 0 : Number(r.quantity),
-            expiresOn: r.expiresOn || undefined,
-          };
-        }),
+        lines: takeInLines(p, rows),
       }),
     );
     if (ok) onDone();

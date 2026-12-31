@@ -4,6 +4,7 @@ import { del, get, patch, post } from '../lib/api';
 import { seoulDate } from '../lib/format';
 import { mark, t } from '../lib/i18n';
 import {
+  type Correction,
   dayLabel,
   fromField,
   hm,
@@ -22,14 +23,6 @@ import { ErrorNote, Loaded } from './ui';
  * SHF-5). Staff and Managers ask; admins decide, and correct or add punches. Every change is
  * audited by the server.
  */
-interface Correction {
-  id: string;
-  employee: { id: string; name: string };
-  shiftDate: string;
-  original: { start: string | null; end: string | null };
-  requested: { start: string; end: string };
-  reason: string | null;
-}
 
 const times = (start: string | null, end: string | null) =>
   start ? `${hm(start)}–${end ? hm(end) : '?'}` : t('no punch');

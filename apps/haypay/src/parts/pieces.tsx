@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   Btn,
   C,
@@ -14,8 +14,7 @@ import {
   Txt,
   won,
 } from '@manorg/app-native';
-import type { Card as Product, Place } from '../shared';
-import { kakaoLinks, naverLinks } from '../shared';
+import type { Card as Product } from '../shared';
 import { useSession } from '../lib/session';
 
 /** Products two in a row; with `onAdd` a tap puts one in the basket. */
@@ -121,37 +120,6 @@ export function CancelAll({
             setAsking(false);
             onConfirm();
           }}
-        />
-      </Row>
-    </View>
-  );
-}
-
-/** Directions in KakaoMap or Naver Map; without the app, its website. */
-export function Directions({ place }: { place: Place }) {
-  const open = (l: { app: string; web: string }) =>
-    void Linking.openURL(l.app).catch(() => Linking.openURL(l.web).catch(() => undefined));
-  return (
-    <View style={{ gap: 6 }}>
-      <Muted>{t('Directions')}</Muted>
-      <Row>
-        <Btn
-          small
-          kind="ghost"
-          style={{ flex: 1 }}
-          label={t('KakaoMap')}
-          a11y={t('Directions in {app}', { app: t('KakaoMap') })}
-          onPress={() => open(kakaoLinks(place))}
-          testID="directions-kakao"
-        />
-        <Btn
-          small
-          kind="ghost"
-          style={{ flex: 1 }}
-          label={t('Naver Map')}
-          a11y={t('Directions in {app}', { app: t('Naver Map') })}
-          onPress={() => open(naverLinks(place, 'store.haydar.haypay'))}
-          testID="directions-naver"
         />
       </Row>
     </View>

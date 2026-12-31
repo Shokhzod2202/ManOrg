@@ -25,3 +25,25 @@ export async function unlock(): Promise<boolean> {
   }).catch(() => null);
   return r?.success === true;
 }
+
+/** Several approvals one after another ask once: the last yes counts this long. */
+const PROVED_FOR_MS = 2 * 60_000;
+let provedAt = 0;
+
+/**
+ * The phone asks for the face, finger or its code before money is approved, so someone who picks
+ * up an open phone cannot do it. `what` says what is being approved. A phone with no screen lock
+ * has nothing to ask with; the server checks the person's permission either way.
+ */
+export async function prove(what: string): Promise<boolean> {
+  if (Date.now() - provedAt < PROVED_FOR_MS || !(await canLock())) return true;
+  const r = await LocalAuthentication.authenticateAsync({
+    promptMessage: what,
+    cancelLabel: t('Cancel'),
+  }).catch(() => null);
+  if (r?.success !== true) return false;
+  provedAt = Date.now();
+  return true;
+}
+/** Another person signing in is asked again. */
+export const forgetProof = (): void => void (provedAt = 0);

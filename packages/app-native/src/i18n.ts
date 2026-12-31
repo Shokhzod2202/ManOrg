@@ -70,9 +70,9 @@ export const tabLabel = (text: string): string => look(`tab: ${text}`) ?? t(text
  * Russian counts in three forms (1 товар, 2 товара, 5 товаров). Written out, because the phone's
  * JavaScript engine has no Intl.PluralRules.
  */
-export function countKey(n: number, word: string): string {
+export function countKey(n: number, word: string, words = `${word}s`): string {
   const one = `{n} ${word}`;
-  const many = `{n} ${word}s`;
+  const many = `{n} ${words}`;
   if (current !== 'ru') return n === 1 ? one : many;
   const last = Math.abs(n) % 10;
   const teen = Math.abs(n) % 100;

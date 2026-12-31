@@ -1,0 +1,39 @@
+# The daily database backup next to a running stack (infra/backup/README.md). It needs no port and
+# changes nothing in the stack it reads.
+#   docker compose --env-file <the stack's env file> -f infra/backup/docker-compose.yml up -d
+
+name: manorg_backup
+
+services:
+  backup:
+    # The same version as the database: an older pg_dump refuses a newer server.
+    image: postgres:16-alpine
+    # CR is stripped, so a Windows checkout works too.
+    entrypoint:
+      ['sh', '-c', "tr -d '\\r' < /src/backup.sh > /tmp/backup.sh && exec sh /tmp/backup.sh loop"]
+    environment:
+      PGHOST: ${BACKUP_DB_HOST:-db}
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      BACKUP_AT: ${BACKUP_AT:-03:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_FILES_DIR: /files
+    volumes:
+      - ./backup.sh:/src/backup.sh:ro
+      # A folder on another disk than the database.
+      - ${BACKUP_TO:?set BACKUP_TO}:/backups
+      # The API's .storage folder or volume: pictures and payment proofs. Read only.
+      - ${BACKUP_FILES:?set BACKUP_FILES}:/files:ro
+    networks: [stack]
+    restart: unless-stopped
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD', 'sh', '/tmp/backup.sh', 'healthy']
+      interval: 10m
+      timeout: 10s
+      start_period: 10m
+
+networks:
+  stack:
+    external: true
+    name: ${BACKUP_NETWORK:?set BACKUP_NETWORK, see docker network ls}

@@ -1,20 +1,15 @@
 'use client';
 import { t } from '../lib/i18n';
+import { posWarning, type StockStatus } from '../lib/pos-words';
 
-/** Decided 2026-12-30 (owner, issue 209): is this one of the store's products, and in its POS? */
-export type StockStatus = 'registered' | 'not_in_pos' | 'not_in_products';
+export type { StockStatus };
 
-/**
- * The warning beside an ordered or delivered item: with a POS, that it is not registered there;
- * without one, that it is not one of the store's products. Nothing when all is well.
- */
+/** The POS warning beside an ordered or delivered item (issue 209). */
 export function PosBadge({ status, posName }: { status?: StockStatus; posName?: string | null }) {
-  if (!status || status === 'registered') return null;
-  return (
+  const text = posWarning(status);
+  return text ? (
     <span className="pos-badge" data-testid="pos-badge">
-      {status === 'not_in_pos'
-        ? t('This product isn’t registered in the POS ({pos})', { pos: posName ?? '' })
-        : t('Not one of your products')}
+      {t(text, { pos: posName ?? '' })}
     </span>
-  );
+  ) : null;
 }
