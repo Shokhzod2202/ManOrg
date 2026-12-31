@@ -120,7 +120,8 @@ page is a record, not a plan of work.
   files are public: **open question** for the owner.
 - **Pay later.** Problem: a customer in a hurry takes something without paying (common in an
   unmanned store) and has no easy way to settle it. Idea: a Pay later button so they can pay or
-  message the store from outside, for example from the car. Status: **idea**. Must sit next to
+  message the store from outside, for example from the car. Status: **base version built**, off
+  until a store turns it on ([decision](decisions/2026-12-30-pay-later.md)). Must sit next to
   checkout without hiding or crowding the normal Pay button.
 - **Price-scan protection.** Problem: guests can scan any product and see its price (guest mode,
   #86), so a competitor could collect a whole store's prices. Options, not chosen:

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CopyButton } from '../../../../components/copy';
@@ -13,9 +14,9 @@ import { PassScreen } from '../../../../components/pass';
 import { SmsCheck } from '../../../../components/sms-check';
 import { ErrorNote, FieldError, Loaded } from '../../../../components/ui';
 import { get, post } from '../../../../lib/api';
-import { won } from '../../../../lib/format';
+import { seoulDate, dayMonth, won } from '../../../../lib/format';
 import { intl, t } from '../../../../lib/i18n';
-import { STATUS } from '../../../../lib/status';
+import { owed, STATUS } from '../../../../lib/status';
 import { rememberStore } from '../../../../lib/store-choice';
 import type { Basket, Purchase } from '../../../../lib/types';
 import { useAction, useLoad } from '../../../../lib/use-load';
@@ -55,7 +56,8 @@ export default function PurchaseScreen() {
   }, [watching, pass, reload]);
   // Checked at the door: the pass has done its job. A waiting pass (manual transfer check) stays
   // until it is used.
-  const waitingPass = !!p && p.status === 'pending_payment' && !!p.manualCheckAt;
+  const waitingPass =
+    !!p && p.status === 'pending_payment' && (!!p.manualCheckAt || !!p.payLaterAt);
   useEffect(() => {
     if (!p || !pass) return;
     if (waitingPass ? !!p.pass?.usedAt : p.status !== 'paid') setPass(null);
@@ -108,6 +110,9 @@ export default function PurchaseScreen() {
         {({ purchase }) => (
           <>
             <Status purchase={purchase} />
+            {purchase.payLaterAt && purchase.status === 'pending_payment' ? (
+              <TakenNow purchase={purchase} onPass={() => void showPass()} busy={act.busy} />
+            ) : null}
             {purchase.status === 'pending_payment' && !purchase.sentAt ? (
               <section className="card stack" data-testid="transfer">
                 <h2>
@@ -189,14 +194,16 @@ export default function PurchaseScreen() {
                 >
                   {t('I have sent it')}
                 </button>
-                <button
-                  className="ghost"
-                  onClick={() => void cancel()}
-                  disabled={act.busy}
-                  data-testid="cancel-purchase"
-                >
-                  {t('Cancel this purchase')}
-                </button>
+                {purchase.payLaterAt ? null : (
+                  <button
+                    className="ghost"
+                    onClick={() => void cancel()}
+                    disabled={act.busy}
+                    data-testid="cancel-purchase"
+                  >
+                    {t('Cancel this purchase')}
+                  </button>
+                )}
               </section>
             ) : null}
             {purchase.status === 'pending_payment' &&
@@ -217,7 +224,11 @@ export default function PurchaseScreen() {
                 <span className="spinner" aria-hidden="true" />
                 <strong>{t('Waiting for the store to see your transfer')}</strong>
                 <span className="muted small">
-                  {t('This page updates by itself. Keep your items with you until it says Paid.')}
+                  {purchase.payLaterAt
+                    ? t('This page updates by itself.')
+                    : t(
+                        'This page updates by itself. Keep your items with you until it says Paid.',
+                      )}
                 </span>
                 {purchase.proof ? (
                   <a className="small" href={purchase.proof.url} target="_blank" rel="noreferrer">
@@ -264,6 +275,7 @@ export default function PurchaseScreen() {
           expiresAt={pass.expiresAt}
           purchase={p}
           waiting={waitingPass}
+          payBy={p.status === 'pending_payment' && p.payLaterAt ? p.payBy : null}
           onClose={() => setPass(null)}
         />
       ) : null}
@@ -399,12 +411,63 @@ function RefundAsk({
   );
 }
 
+/**
+ * Decided 2026-12-30: a purchase taken to pay later. The pass first, so a client in a hurry can go;
+ * the transfer is right below, for now or for later from anywhere.
+ */
+function TakenNow({
+  purchase: p,
+  onPass,
+  busy,
+}: {
+  purchase: Purchase;
+  onPass: () => void;
+  busy: boolean;
+}) {
+  const due = owed(p, seoulDate());
+  return (
+    <section className="card stack" data-testid="pay-later-card">
+      {p.rejectReason && due ? (
+        <div className="notice error">
+          {t('The store did not find your transfer: {reason}', { reason: p.rejectReason })}
+        </div>
+      ) : null}
+      {due ? (
+        <strong>
+          {due.overdue
+            ? t('This was due on {day}. Please send {amount} now, or message the store.', {
+                day: dayMonth(due.payBy),
+                amount: won(p.transferAmount),
+              })
+            : t('You can leave with the items. Send {amount} by {day}, from anywhere.', {
+                amount: won(p.transferAmount),
+                day: dayMonth(due.payBy),
+              })}
+        </strong>
+      ) : null}
+      {p.pass?.usedAt ? null : (
+        <button onClick={onPass} disabled={busy} data-testid="show-later-pass">
+          {t('Show the pass at the door')}
+        </button>
+      )}
+      <Link className="btn ghost" href={`/app/stores/${p.store.id}/chat`}>
+        {t('Message the store')}
+      </Link>
+    </section>
+  );
+}
+
 function Status({ purchase: p }: { purchase: Purchase }) {
   const s = STATUS[p.status];
+  const due = owed(p, seoulDate());
   return (
     <div className="row between">
-      <span className={`pill ${s.pill}`} data-testid="purchase-status" data-status={p.status}>
-        {t(s.label)}
+      <span
+        className={`pill ${due?.overdue ? 'bad' : s.pill}`}
+        data-testid="purchase-status"
+        data-status={p.status}
+      >
+        {due ? t('Pay by {day}', { day: dayMonth(due.payBy) }) : t(s.label)}
       </span>
       <span className="muted small">{when(p.orderedAt)}</span>
       {p.status === 'rejected' && p.rejectReason ? (
