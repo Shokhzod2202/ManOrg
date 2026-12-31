@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { AiPrompt } from '../../../components/ai-prompt';
 import { SALES_PROMPT } from '../../../lib/ai-prompts';
@@ -171,6 +172,16 @@ function SalesReports() {
           'What sold, when, in money and units. Sales brought in from the POS count on the day and hour they happened.',
         )}
       />
+      {/* Decided 2026-12-30: a kiosk or POS that cannot connect gives a file instead. */}
+      <Link href="/app/reports/import" className="card list-row" data-testid="rep-import">
+        <span className="grow">
+          <b>{t('Bring in a sales file')}</b>
+          <span className="muted small pos-note">
+            {t('From a kiosk or POS that cannot connect')}
+          </span>
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
       <AiPrompt
         title={t('Let your AI assistant bring in sales from your POS')}
         intro={t(

@@ -7,7 +7,10 @@ import {
   RequireOrg,
 } from '../common/request-context';
 import { ZodBody, ZodQuery } from '../common/zod';
+import { PosImportService } from './pos-import.service';
 import {
+  type PosCheckInput,
+  posCheckSchema,
   type RedateSalesInput,
   redateSalesSchema,
   type SaleEntriesQuery,
@@ -26,6 +29,7 @@ export class SalesController {
   constructor(
     private readonly sales: SalesService,
     private readonly slow: SlowSellersService,
+    private readonly pos: PosImportService,
   ) {}
 
   @Get('report')
@@ -65,6 +69,18 @@ export class SalesController {
     @ZodQuery(saleEntriesQuery) q: SaleEntriesQuery,
   ) {
     return this.sales.entries(user, org, q);
+  }
+
+  /** Decided 2026-12-30: looks at a kiosk's sales file before it is recorded; changes nothing. */
+  @Post('pos-check')
+  @HttpCode(200)
+  @RequireOrg('market.stock.adjust')
+  posCheck(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(posCheckSchema) body: PosCheckInput,
+  ) {
+    return this.pos.check(user, org, body);
   }
 
   /** Moves sales to the time they really happened; admins only, audited. */
