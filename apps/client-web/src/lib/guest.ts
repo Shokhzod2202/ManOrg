@@ -15,7 +15,7 @@ const LOCKED = ['/app/coupons', '/app/purchases', '/app/chats', '/app/basket'];
 
 export function lockedForGuest(path: string): boolean {
   if (LOCKED.some((p) => path === p || path.startsWith(`${p}/`))) return true;
-  return /^\/app\/stores\/[^/]+\/chat(\/|$)/.test(path);
+  return /^\/app\/stores\/[^/]+\/(chat|pickup)(\/|$)/.test(path);
 }
 
 /** Opens the "Sign in to use this" sheet (the app layout listens). */

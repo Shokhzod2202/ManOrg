@@ -7,6 +7,7 @@ import { CallClient, ClientPhonesProvider } from '../../../components/client-pho
 import { CouponPurchases } from '../../../components/coupon-purchases';
 import { DepositDayView } from '../../../components/deposit-day';
 import { JoinPoster } from '../../../components/join-poster';
+import { PickupOrders } from '../../../components/pickup-orders';
 import { SpeakerSetup } from '../../../components/speaker-setup';
 import { TextChat } from '../../../components/text-chat';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
@@ -22,6 +23,7 @@ import {
   REFUND_FILTERS,
   type RefundRequest,
   shiftDay,
+  shownSubs,
   STATUS,
   STATUS_PILL,
   type Sub,
@@ -86,6 +88,8 @@ function Checkout() {
         ready: boolean;
         refundRequests?: number;
         unreadMessages?: number;
+        pickupOrders?: number;
+        pickup?: boolean;
       }>('/checkout/summary'),
     [tab, sub],
   );
@@ -101,14 +105,17 @@ function Checkout() {
   const go = (id: Tab, next?: Sub) =>
     router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
   const s = summary.data;
+  const shown = shownSubs(subs, sub, s, runs);
   const toGlance = glance.data?.open?.toGlance ?? 0;
   const badge = (id: Tab | Sub): number => {
     if (!s) return 0;
-    if (id === 'today') return s.waiting + toGlance;
+    if (id === 'today') return s.waiting + toGlance + (s.pickupOrders ?? 0);
+    if (id === 'pickup') return s.pickupOrders ?? 0;
     if (id === 'clients') return (s.unreadMessages ?? 0) + (admin ? (s.refundRequests ?? 0) : 0);
     if (id === 'messages') return s.unreadMessages ?? 0;
     if (id === 'refunds') return s.refundRequests ?? 0;
-    if (id === 'coupons' || id === 'payments') return toGlance;
+    if (id === 'coupons') return toGlance;
+    if (id === 'payments') return toGlance + (s.pickupOrders ?? 0);
     return 0;
   };
   const reload = () => {
@@ -147,9 +154,9 @@ function Checkout() {
             </button>
           ))}
         </div>
-        {subs.length > 1 ? (
+        {shown.length > 1 ? (
           <div className="seg co-sub" role="tablist">
-            {subs.map((x) => (
+            {shown.map((x) => (
               <button
                 key={x.id}
                 type="button"
@@ -173,11 +180,15 @@ function Checkout() {
             toGlance={toGlance}
             refunds={admin ? (s?.refundRequests ?? 0) : 0}
             unread={s?.unreadMessages ?? 0}
+            pickups={s?.pickupOrders ?? 0}
             go={go}
             onChange={reload}
           />
         ) : null}
         {tab === 'payments' && sub === 'purchases' ? <Purchases admin={admin} /> : null}
+        {tab === 'payments' && sub === 'pickup' ? (
+          <PickupOrders admin={admin} onChange={reload} />
+        ) : null}
         {tab === 'payments' && sub === 'coupons' ? <CouponPurchases onChange={reload} /> : null}
         {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
         {tab === 'clients' && sub === 'clients' ? <Clients admin={admin} /> : null}
@@ -209,6 +220,7 @@ function TodayTab({
   toGlance,
   refunds,
   unread,
+  pickups,
   go,
   onChange,
 }: {
@@ -219,6 +231,7 @@ function TodayTab({
   toGlance: number;
   refunds: number;
   unread: number;
+  pickups: number;
   go: (tab: Tab, sub?: Sub) => void;
   onChange: () => void;
 }) {
@@ -248,6 +261,12 @@ function TodayTab({
       n: waiting,
       label: t('Transfers to check'),
       to: () => document.getElementById('co-to-check')?.scrollIntoView({ block: 'start' }),
+    },
+    {
+      key: 'pickups',
+      n: pickups,
+      label: t('Orders for pickup'),
+      to: () => go('payments', 'pickup'),
     },
     ...(runs
       ? [
