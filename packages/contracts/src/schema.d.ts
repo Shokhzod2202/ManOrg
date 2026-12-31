@@ -8482,6 +8482,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/pickup-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The client's orders for pickup, at every store
+         * @description Roadmap "Pre-order and pickup" (2026-12-30): open orders first by pickup time, then the latest 20 closed ones. Only the client's own.
+         */
+        get: operations["listClientPickupOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/stores/{storeId}/pickup-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Order ahead for pickup
+         * @description Roadmap "Pre-order and pickup" (2026-12-30). Nothing is paid ahead and no stock moves: the client pays at the store as always. Products are those the store shows in HayPay (menu, new products, app prices; others 404), at today's prices. pickupAt is 15 minutes to 7 days from now (400 fields.pickupAt). 409 PICKUP_OFF when the store does not take them, 409 TOO_MANY_OPEN with 5 open ones. Staff are notified. Audited.
+         */
+        post: operations["placeClientPickupOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/pickup-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an own order for pickup
+         * @description Until it is handed over or declined (409 PICKUP_CLOSED). The store's staff are told. Audited.
+         */
+        post: operations["cancelClientPickupOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/pickup-orders/{id}/basket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put an order for pickup in the basket, to pay for it
+         * @description At the store the ordered products go into the basket at today's prices and are paid as always. A product already in the basket is not added twice, so sending it again adds nothing; skipped counts products no longer sold in the app. 409 PICKUP_CLOSED for a closed order.
+         */
+        post: operations["putClientPickupOrderInBasket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/coupons": {
         parameters: {
             query?: never;
@@ -9216,6 +9296,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/pickup-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Orders clients placed for pickup
+         * @description Roadmap "Pre-order and pickup" (2026-12-30): open (placed or ready, by pickup time) or done (latest 100), for the store's staff who check transfers. enabled says whether clients can order now.
+         */
+        get: operations["listPickupOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/pickup-orders/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Take orders for pickup, or stop taking them
+         * @description Admins only; off until turned on. Off, clients cannot order; orders already placed stay. Audited.
+         */
+        put: operations["turnPickupOrders"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/pickup-orders/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say an order is ready, handed over or declined
+         * @description ready (from placed) and declined (with a reason the client sees) notify the client; collected closes it when it is handed over. It records no sale: the client pays in HayPay or at the till. 409 PICKUP_CLOSED when it was already answered so or closed. Audited.
+         */
+        post: operations["answerPickupOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/refund-requests": {
         parameters: {
             query?: never;
@@ -9756,6 +9896,43 @@ export interface components {
             senderName: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @description An order placed ahead in HayPay. store is there for the client, client for the store. */
+        PickupOrder: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "placed" | "ready" | "collected" | "declined" | "cancelled";
+            /** Format: date-time */
+            pickupAt: string;
+            note: string | null;
+            total: number;
+            declineReason: string | null;
+            /** Format: date-time */
+            answeredAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            store?: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                address: string | null;
+            };
+            client?: {
+                /** Format: uuid */
+                userId: string;
+                name: string;
+            };
+            lines: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                productId: string;
+                name: string;
+                quantity: number;
+                unitPrice: number;
+                lineTotal: number;
+            }[];
         };
         ClientPurchase: {
             /** @description Points this purchase gave, after any refund (decided 2026-12-10). */
@@ -32021,6 +32198,131 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    listClientPickupOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        orders: components["schemas"]["PickupOrder"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    placeClientPickupOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lines: {
+                        /** Format: uuid */
+                        productId: string;
+                        quantity: number;
+                    }[];
+                    /** Format: date-time */
+                    pickupAt: string;
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        order: components["schemas"]["PickupOrder"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    cancelClientPickupOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        order: components["schemas"]["PickupOrder"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    putClientPickupOrderInBasket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        skipped: number;
+                        basket: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listClientCoupons: {
         parameters: {
             query?: never;
@@ -32194,6 +32496,10 @@ export interface operations {
                         refundRequests?: number;
                         /** @description Clients' messages nobody at the store has read yet (2026-12-10). */
                         unreadMessages?: number;
+                        /** @description Orders for pickup nobody answered yet (2026-12-30). */
+                        pickupOrders?: number;
+                        /** @description Whether the store takes orders for pickup (2026-12-30). */
+                        pickup?: boolean;
                         ready: boolean;
                     };
                 };
@@ -33823,6 +34129,113 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listPickupOrders: {
+        parameters: {
+            query?: {
+                filter?: "open" | "done";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        orders: components["schemas"]["PickupOrder"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    turnPickupOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    answerPickupOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "ready" | "collected" | "declined";
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        order: components["schemas"]["PickupOrder"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listRefundRequests: {

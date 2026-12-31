@@ -182,6 +182,33 @@ describe('a store’s membership', () => {
     ]);
   });
 
+  it('gives member prices on an order for pickup, as the client saw them', async () => {
+    await adm().put('/checkout/pickup-orders/switch').send({ enabled: true }).expect(200);
+    const tea = (
+      await adm().post('/market/products').send({ name: 'Tea', anchorPrice: 4000 }).expect(201)
+    ).body.id as string;
+    await adm().post('/checkout/new-products').send({ productId: tea }).expect(201);
+    const order = async (s: Session) =>
+      (
+        await cl(s)
+          .post(`/client/stores/${storeId}/pickup-orders`)
+          .send({
+            lines: [{ productId: tea, quantity: 2 }],
+            pickupAt: new Date(Date.now() + 3_600_000).toISOString(),
+          })
+          .expect(201)
+      ).body.order as { id: string; total: number };
+    expect((await order(client2)).total).toBe(8000);
+    const mine = await order(client);
+    expect(mine.total).toBe(7200);
+    const r = await cl().post(`/client/pickup-orders/${mine.id}/basket`).send({}).expect(200);
+    const line = (
+      r.body.basket.lines as { id: string; productId: string; unitPrice: number }[]
+    ).find((l) => l.productId === tea)!;
+    expect(line.unitPrice).toBe(3600);
+    await cl().delete(`/client/stores/${storeId}/basket/lines/${line.id}`).expect(200);
+  });
+
   it('never adds offers up: the lowest price wins', async () => {
     const add = (price: number) =>
       adm().post('/checkout/app-prices').send({ productId: cola, price }).expect(201);

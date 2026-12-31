@@ -552,6 +552,26 @@ export const ru: Record<string, string> = {
   'Your password': 'Ваш пароль',
   'Keep my account': 'Оставить аккаунт',
   'Delete for good': 'Удалить навсегда',
+  // Roadmap: pre-order and pickup
+  'This store does not take orders for pickup now.':
+    'Этот магазин сейчас не принимает заказы на самовывоз.',
+  'Order for pickup': 'Заказ на самовывоз',
+  'Pay at the store when you pick it up.': 'Оплата в магазине, когда заберёте.',
+  'Pickup day': 'День',
+  'Note to the store (optional)': 'Комментарий магазину (необязательно)',
+  'Order for {amount}': 'Заказать на {amount}',
+  'Choose products first': 'Сначала выберите товары',
+  'The store tells you when it is ready. You can cancel before you pick it up.':
+    'Магазин сообщит, когда всё будет готово. Пока не забрали, заказ можно отменить.',
+  'Waiting for the store': 'Ждёт ответа магазина',
+  'Ready to pick up': 'Готов к выдаче',
+  'Picked up': 'Получен',
+  Declined: 'Отклонён',
+  'Orders for pickup': 'Заказы на самовывоз',
+  'Yes, cancel it': 'Да, отменить',
+  'Keep it': 'Оставить',
+  'I am at the store, pay': 'Я в магазине, оплатить',
+  Time: 'Время',
   // Membership
   Membership: 'Членство',
   'Until {date}': 'До {date}',

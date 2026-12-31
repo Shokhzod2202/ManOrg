@@ -45,10 +45,13 @@ import {
   chatMessageSchema,
   type ChatPageQuery,
   chatPageSchema,
+  type PickupOrderInput,
+  pickupOrderSchema,
   type UnregisteredScanInput,
   unregisteredScanSchema,
 } from '../checkout/checkout.schemas';
 import { ClientChatService } from '../checkout/client-chat.service';
+import { PickupOrdersService } from '../checkout/pickup-orders.service';
 import {
   MAX_SCAN_PHOTO_BYTES,
   UnregisteredScansService,
@@ -147,6 +150,7 @@ export class ClientController {
   constructor(
     private readonly clients: ClientService,
     private readonly chat: ClientChatService,
+    private readonly pickups: PickupOrdersService,
     private readonly unregistered: UnregisteredScansService,
   ) {}
 
@@ -433,6 +437,34 @@ export class ClientController {
   @HttpCode(200)
   pass(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
     return this.clients.pass(user.userId, id);
+  }
+
+  /** Roadmap "Pre-order and pickup": order ahead, pay when picking up. */
+  @Get('pickup-orders')
+  pickupOrders(@CurrentUser() user: AuthUser) {
+    return this.pickups.mine(user.userId);
+  }
+
+  @Post('stores/:storeId/pickup-orders')
+  placePickup(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(pickupOrderSchema) body: PickupOrderInput,
+  ) {
+    return this.pickups.place(user.userId, storeId, body);
+  }
+
+  @Post('pickup-orders/:id/cancel')
+  @HttpCode(200)
+  cancelPickup(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    return this.pickups.cancel(user.userId, id);
+  }
+
+  @Post('pickup-orders/:id/basket')
+  @HttpCode(200)
+  async pickupToBasket(@CurrentUser() user: AuthUser, @Param('id', uuid) id: string) {
+    const o = await this.pickups.forBasket(user.userId, id);
+    return this.clients.addOrdered(user.userId, o.storeId, o.lines);
   }
 
   @Get('coupons')

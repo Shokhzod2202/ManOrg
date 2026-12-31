@@ -48,6 +48,8 @@ export interface StorePage {
   canScan?: boolean;
   /** Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off). */
   transferDiscount?: number;
+  /** Roadmap "Pre-order and pickup": the store takes orders ahead. */
+  pickup?: boolean;
   /** Decided 2026-12-30: the store's membership as this client sees it; null when it has none. */
   membership?: {
     on: boolean;
@@ -77,6 +79,19 @@ export interface StorePage {
       createdAt: string;
     }[];
   };
+}
+
+export interface PickupOrder {
+  id: string;
+  status: 'placed' | 'ready' | 'collected' | 'declined' | 'cancelled';
+  pickupAt: string;
+  note: string | null;
+  total: number;
+  declineReason: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+  store: { id: string; name: string; address: string | null };
+  lines: { id: string; name: string; quantity: number; unitPrice: number; lineTotal: number }[];
 }
 
 export interface Line {

@@ -3508,6 +3508,24 @@ export const uz: Record<string, string> = {
   'last on {date}': 'oxirgisi {date}',
   'before: {amount}': 'oldin: {amount}',
   'Show all {n}': 'Hammasini ko‘rsatish ({n})',
+  // Roadmap: pre-order and pickup
+  'Take orders for pickup': 'Olib ketish buyurtmalarini qabul qilish',
+  'On: clients order what is on your Menu, in New products and in App prices, and pay when they pick it up.':
+    'Yoqilgan: mijozlar Menyu, Yangi mahsulotlar va Ilova narxlaridagi mahsulotlarga buyurtma beradi va olib ketayotganda toʻlaydi.',
+  'Off: clients cannot order ahead.': 'Oʻchirilgan: mijozlar oldindan buyurtma bera olmaydi.',
+  'An admin turns this on or off.': 'Buni admin yoqadi yoki oʻchiradi.',
+  'To prepare': 'Tayyorlash kerak',
+  'No orders for pickup now.': 'Hozir olib ketish buyurtmalari yoʻq.',
+  'To pay at pickup': 'Olib ketganda toʻlanadi',
+  'Handed over': 'Topshirildi',
+  'Cancelled by the client': 'Mijoz bekor qildi',
+  Pickup: 'Olib ketish',
+  'Orders for pickup': 'Olib ketish buyurtmalari',
+  'A client ordered for pickup, or cancelled it':
+    'Mijoz olib ketish buyurtmasini berdi yoki bekor qildi',
+  'A client ordered for pickup.': 'Mijoz olib ketish uchun buyurtma berdi.',
+  'A client cancelled an order for pickup.': 'Mijoz olib ketish buyurtmasini bekor qildi.',
+  Ready: 'Tayyor',
   // Membership
   Membership: 'Aʼzolik',
   'Until {date}': '{date}gacha',

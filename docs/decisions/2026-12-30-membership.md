@@ -9,6 +9,7 @@ balance and get a percent off the store's shelf prices for some days.
   itself; bought again while it runs, the next one starts when this one ends, up to a year ahead.
 - A client who saw an older offer is not charged: the app shows the new one first.
 - Offers never add up. The lowest of the shelf, sale, app and member price is the one paid.
+- An order for pickup is saved at the member prices the client saw, and paid at them too.
 - The price, days and percent are kept on each membership. A later change, or turning it off, never
   touches one that was bought.
 - The nudge to join shows only what this client would really have saved here in the last 30 days, and
