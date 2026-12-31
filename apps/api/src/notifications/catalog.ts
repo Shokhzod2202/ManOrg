@@ -371,6 +371,14 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: STORE,
     staff: true,
   },
+  // Decided 2026-12-30: a client left with items to pay for by a date. Money, so admins only.
+  {
+    type: 'checkout.pay_later',
+    group: 'checkout',
+    audience: 'admins',
+    employees: false,
+    orgs: STORE,
+  },
   {
     type: 'checkout.refund_request',
     group: 'checkout',

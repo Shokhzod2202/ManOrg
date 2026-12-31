@@ -8,7 +8,7 @@ import { ErrorNote, Loaded } from '../../../components/ui';
 import { del, get, patch, post } from '../../../lib/api';
 import { readStore } from '../../../lib/basket-page';
 import { dropWaiting, useWaitingScans } from '../../../lib/basket-sync';
-import { count, won } from '../../../lib/format';
+import { count, dayMonth, won } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 import { scanProblem } from '../../../lib/scan-result';
 import { reportUnregistered, unregisteredAnswer } from '../../../lib/unregistered-report';
@@ -36,6 +36,8 @@ function BasketScreen() {
   const [changed, setChanged] = useState(false);
   const [way, setWay] = useState<Way | null>(null);
   const [couponPart, setCouponPart] = useState('');
+  /** Decided 2026-12-30: the Pay later question is open. */
+  const [hurry, setHurry] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   // Decided 2026-12-12: scans still waiting for the connection keep Pay closed until each one is
   // added or refused, so the total paid never leaves out an item in the shopper's hands.
@@ -107,13 +109,17 @@ function BasketScreen() {
       router.push('/app/scan');
     });
 
-  const pay = () =>
+  const pay = (later = false) =>
     act.run(async () => {
       setChanged(false);
       const res = await post<
         { pricesChanged: true; basket: Basket } | { pricesChanged: false; purchase: Purchase }
-      >(`/client/stores/${storeId}/basket/pay`, { couponAmount });
+      >(`/client/stores/${storeId}/basket/pay`, {
+        couponAmount,
+        ...(later ? { payLater: true } : {}),
+      });
       if (res.pricesChanged) {
+        setHurry(false);
         basket.setData({ basket: res.basket });
         setChanged(true);
         return;
@@ -320,10 +326,100 @@ function BasketScreen() {
                   'Prices are checked again when you pay. Show the pass at the door when you leave.',
                 )}
               </p>
+              {page.data?.payLater && transferAmount > 0 && !problem ? (
+                <PayLater
+                  offer={page.data.payLater}
+                  amount={transferAmount}
+                  open={hurry}
+                  onOpen={setHurry}
+                  onTake={() => void pay(true)}
+                  disabled={act.busy || waiting.length > 0}
+                />
+              ) : null}
             </section>
           </>
         )}
       </Loaded>
+    </div>
+  );
+}
+
+/**
+ * Decided 2026-12-30 (roadmap, Pay later): under Pay, never beside or instead of it. A quiet link
+ * for someone in a hurry; the amount and the day are said before anything is owed. A client who may
+ * not use it yet sees nothing here; one who still owes sees the way to pay that first.
+ */
+function PayLater({
+  offer,
+  amount,
+  open,
+  onOpen,
+  onTake,
+  disabled,
+}: {
+  offer: NonNullable<StorePage['payLater']>;
+  amount: number;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  onTake: () => void;
+  disabled: boolean;
+}) {
+  if (offer.blocked === 'first') return null;
+  if (offer.blocked === 'owing') {
+    return (
+      <div className="muted small pay-later" data-testid="pay-later-owing">
+        {t('You still have a purchase to pay here.')}{' '}
+        <Link href={`/app/purchases/${offer.owingId}`}>{t('See it')}</Link>
+      </div>
+    );
+  }
+  if (amount > offer.max) {
+    return (
+      <div className="muted small pay-later" data-testid="pay-later-max">
+        {t('Pay later is for up to {amount}.', { amount: won(offer.max) })}
+      </div>
+    );
+  }
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="link pay-later"
+        onClick={() => onOpen(true)}
+        disabled={disabled}
+        data-testid="pay-later"
+      >
+        {t('In a hurry? Pay later')}
+      </button>
+    );
+  }
+  return (
+    <div className="stack pay-later-ask" data-testid="pay-later-ask">
+      <strong>
+        {t('Take the items now and send {amount} by {day}.', {
+          amount: won(amount),
+          day: dayMonth(offer.payBy),
+        })}
+      </strong>
+      <span className="muted small">
+        {t(
+          'You owe the store until then. If you bring the items back, tell the store: only they can close it.',
+        )}
+      </span>
+      <div className="row wrap">
+        <button
+          type="button"
+          className="ghost"
+          onClick={onTake}
+          disabled={disabled}
+          data-testid="pay-later-take"
+        >
+          {t('Take now, pay by {day}', { day: dayMonth(offer.payBy) })}
+        </button>
+        <button type="button" className="link" onClick={() => onOpen(false)}>
+          {t('Not now')}
+        </button>
+      </div>
     </div>
   );
 }

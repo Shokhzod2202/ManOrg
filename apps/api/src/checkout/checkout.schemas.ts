@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { JOIN_RADIUS_MAX_M, JOIN_RADIUS_MIN_M } from './core';
+import { PAY_LATER_MAX_DAYS, PAY_LATER_MAX_WON } from './pay-later';
 
 const won = z.number().int().min(1).max(100_000_000);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.');
@@ -50,6 +51,12 @@ export const settingsSchema = z.strictObject({
       message: 'At most 2 decimals',
     })
     .optional(),
+  /** Decided 2026-12-30: Pay later, off by default. Left out keeps each as it is. */
+  payLater: z.boolean().optional(),
+  /** The most one client may owe, in won. */
+  payLaterMax: z.number().int().min(1000).max(PAY_LATER_MAX_WON).optional(),
+  /** Days to pay: 1 is by the end of tomorrow. */
+  payLaterDays: z.number().int().min(1).max(PAY_LATER_MAX_DAYS).optional(),
 });
 export type SettingsInput = z.infer<typeof settingsSchema>;
 

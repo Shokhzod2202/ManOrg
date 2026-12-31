@@ -69,6 +69,7 @@ export type Sub =
   | 'purchases'
   | 'pickup'
   | 'coupons'
+  | 'later'
   | 'sms'
   | 'clients'
   | 'messages'
@@ -101,6 +102,7 @@ export const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
     // Roadmap "Pre-order and pickup": staff see it once the store takes them.
     { id: 'pickup', label: mark('Pickup'), who: 'everyone' },
     { id: 'coupons', label: mark('Coupons'), who: 'manager' },
+    { id: 'later', label: mark('Pay later'), who: 'admin' },
     { id: 'sms', label: mark('Bank SMS'), who: 'admin' },
   ],
   clients: [
@@ -151,11 +153,13 @@ export interface TurnedOn {
   pickup?: boolean;
   /** Ask the store is on. */
   ask?: boolean;
+  payLater?: { on: boolean; owing: number; overdue: number };
 }
 
 /**
- * Staff see Pickup and Wanted once the store turned them on; who runs the store always does. The
- * open list always keeps its button.
+ * Staff see Pickup and Wanted once the store turned them on; who runs the store always does. Pay
+ * later (decided 2026-12-30) has its place once it is on, or while someone owes. The open list
+ * always keeps its button.
  */
 export function shownSubs<T extends { id: Sub }>(
   subs: T[],
@@ -166,6 +170,7 @@ export function shownSubs<T extends { id: Sub }>(
   const has: Partial<Record<Sub, boolean>> = {
     pickup: runs || !!on?.pickup,
     wanted: runs || !!on?.ask,
+    later: !!on?.payLater?.on || !!on?.payLater?.owing,
   };
   return subs.filter((x) => x.id === open || (has[x.id] ?? true));
 }

@@ -5,6 +5,7 @@ import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { BankSmsSection } from '../../../components/bank-sms-settings';
 import { CallClient, ClientPhonesProvider } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
+import { PayLaterList } from '../../../components/pay-later';
 import { DepositDayView } from '../../../components/deposit-day';
 import { ItemRequests } from '../../../components/item-requests';
 import { JoinPoster } from '../../../components/join-poster';
@@ -93,6 +94,7 @@ function Checkout() {
         pickup?: boolean;
         itemRequests?: number;
         ask?: boolean;
+        payLater?: { on: boolean; owing: number; overdue: number };
       }>('/checkout/summary'),
     [tab, sub],
   );
@@ -109,6 +111,7 @@ function Checkout() {
     router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
   const s = summary.data;
   const shown = shownSubs(subs, sub, s, runs);
+  const later = s?.payLater;
   const toGlance = glance.data?.open?.toGlance ?? 0;
   const badge = (id: Tab | Sub): number => {
     if (!s) return 0;
@@ -121,8 +124,10 @@ function Checkout() {
     if (id === 'wanted') return s.itemRequests ?? 0;
     if (id === 'messages') return s.unreadMessages ?? 0;
     if (id === 'refunds') return s.refundRequests ?? 0;
+    if (id === 'later') return admin ? (later?.overdue ?? 0) : 0;
     if (id === 'coupons') return toGlance;
-    if (id === 'payments') return toGlance + (s.pickupOrders ?? 0);
+    if (id === 'payments')
+      return toGlance + (s.pickupOrders ?? 0) + (admin ? (later?.overdue ?? 0) : 0);
     return 0;
   };
   const reload = () => {
@@ -192,6 +197,7 @@ function Checkout() {
             unread={s?.unreadMessages ?? 0}
             pickups={s?.pickupOrders ?? 0}
             wanted={s?.itemRequests ?? 0}
+            overdue={admin ? (later?.overdue ?? 0) : 0}
             go={go}
             onChange={reload}
           />
@@ -201,6 +207,9 @@ function Checkout() {
           <PickupOrders admin={admin} onChange={reload} />
         ) : null}
         {tab === 'payments' && sub === 'coupons' ? <CouponPurchases onChange={reload} /> : null}
+        {tab === 'payments' && sub === 'later' ? (
+          <PayLaterList onChange={reload} onToCheck={() => go('today')} />
+        ) : null}
         {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
         {tab === 'clients' && sub === 'clients' ? <Clients admin={admin} /> : null}
         {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
@@ -236,6 +245,7 @@ function TodayTab({
   unread,
   pickups,
   wanted,
+  overdue,
   go,
   onChange,
 }: {
@@ -248,6 +258,8 @@ function TodayTab({
   unread: number;
   pickups: number;
   wanted: number;
+  /** Pay later purchases past their day (admins). */
+  overdue: number;
   go: (tab: Tab, sub?: Sub) => void;
   onChange: () => void;
 }) {
@@ -301,6 +313,12 @@ function TodayTab({
             n: refunds,
             label: t('Refund requests'),
             to: () => go('clients', 'refunds'),
+          },
+          {
+            key: 'later',
+            n: overdue,
+            label: t('Pay later, past their day'),
+            to: () => go('payments', 'later'),
           },
         ]
       : []),
@@ -1981,6 +1999,10 @@ interface Settings {
   joinRadiusM: number;
   /** Decided 2026-12-18 (owner): percent off the part clients pay by transfer (0 = off). */
   transferDiscount: number;
+  /** Decided 2026-12-30: known clients may take the items now and pay by a date. */
+  payLater: boolean;
+  payLaterMax: number;
+  payLaterDays: number;
   ready: boolean;
   /** Issue 146: the store has a saved place, so HayPay can find clients inside. */
   located?: boolean;
@@ -2011,6 +2033,8 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         scanAnywhere: f.scanAnywhere,
         joinRadiusM: f.joinRadiusM,
         transferDiscount: f.transferDiscount,
+        payLater: f.payLater,
+        ...(f.payLater ? { payLaterMax: f.payLaterMax, payLaterDays: f.payLaterDays } : {}),
       }),
     );
     if (ok) {
@@ -2181,6 +2205,58 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                     </span>
                     <FieldError fields={act.fields} name="transferDiscount" />
                   </label>
+                  {/* Decided 2026-12-30: off until an admin turns it on. */}
+                  <label className="switch-row">
+                    <span>
+                      {t('Let clients pay later')}
+                      <span className="muted small co-switch-sub">
+                        {t(
+                          'A client who already paid for a purchase here can take items now and send the transfer by a date. One at a time. You see who owes in Payments → Pay later.',
+                        )}
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={f.payLater}
+                      onChange={(e) => setF({ ...f, payLater: e.target.checked })}
+                      data-testid="pay-later-on"
+                    />
+                  </label>
+                  {f.payLater ? (
+                    <div className="row wrap">
+                      <label>
+                        {t('Up to (won)')}
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1000}
+                          max={1000000}
+                          step={1}
+                          value={f.payLaterMax}
+                          onChange={(e) => setF({ ...f, payLaterMax: Number(e.target.value) })}
+                          style={{ width: 130 }}
+                          data-testid="pay-later-max"
+                        />
+                        <FieldError fields={act.fields} name="payLaterMax" />
+                      </label>
+                      <label>
+                        {t('Days to pay')}
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={14}
+                          step={1}
+                          value={f.payLaterDays}
+                          onChange={(e) => setF({ ...f, payLaterDays: Number(e.target.value) })}
+                          style={{ width: 100 }}
+                          data-testid="pay-later-days"
+                        />
+                        <FieldError fields={act.fields} name="payLaterDays" />
+                      </label>
+                    </div>
+                  ) : null}
                   {/* Decided 2026-12-16 (owner): off by default, clients scan only in the store. */}
                   <label className="switch-row">
                     <span>

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { won } from '../lib/format';
+import { dayMonth, won } from '../lib/format';
 import { intl, t } from '../lib/i18n';
 import type { Purchase } from '../lib/types';
 import { Qr } from './qr';
@@ -16,6 +16,7 @@ export function PassScreen({
   purchase,
   onClose,
   waiting = false,
+  payBy = null,
 }: {
   code: string;
   expiresAt: string;
@@ -23,6 +24,8 @@ export function PassScreen({
   onClose: () => void;
   /** Decided 2026-12-16 (owner): the store checks the transfer by hand; the client may leave. */
   waiting?: boolean;
+  /** Decided 2026-12-30: taken to pay later, by this day. */
+  payBy?: string | null;
 }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -64,7 +67,7 @@ export function PassScreen({
     <div className="pass-screen" role="dialog" aria-modal="true" aria-label={t('Your pass')}>
       {waiting ? (
         <span className="paid waiting" data-testid="pass-waiting">
-          🕓 {t('Payment being checked')}
+          🕓 {payBy ? t('Pays by {day}', { day: dayMonth(payBy) }) : t('Payment being checked')}
         </span>
       ) : (
         <span className="paid" data-testid="pass-paid">
