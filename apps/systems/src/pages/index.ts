@@ -13,6 +13,7 @@ import { Ingredients } from './ingredients';
 import { Output, OutputHistory } from './output';
 import type { PageProps } from './props';
 import { SellerOrderPage, SellerOrdersPage } from './orders';
+import { OwnSupplierPage } from './own-supplier';
 import { Payments } from './payments';
 import { Scan } from './scan';
 import { Shifts } from './shifts';
@@ -37,6 +38,7 @@ const BODY: Record<PageName, PageBody> = {
   supplier: SupplierPage,
   supplierSettings: SupplierSettings,
   order: NewOrder,
+  ownSupplier: OwnSupplierPage,
   sellerOrders: SellerOrdersPage,
   sellerOrder: SellerOrderPage,
   stores: Stores,

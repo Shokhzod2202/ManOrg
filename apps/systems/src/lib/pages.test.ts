@@ -16,6 +16,8 @@ describe('pages the app draws', () => {
     expect(pageName('/app/distributors/7f3c-1?tab=documents')).toBe('supplier');
     expect(pageName('/app/payments')).toBe('payments');
     expect(pageName('/app/order?supplier=7f3c-1&review=1')).toBe('order');
+    for (const q of ['', '?review=1', '?tab=chat'])
+      expect(pageName(`/app/suppliers/own/7f3c-1/order${q}`)).toBe('ownSupplier');
     for (const q of ['', '?changes=1', '?contractor=7f3c-1', '?contractor=7f3c-1&date=2026-12-31'])
       expect(pageName(`/app/deliveries${q}`)).toBe('deliveries');
     for (const q of ['', '?date=2026-12-30', '?date=2026-12-30&end=1', '?add=7f3c-1&n=12'])
@@ -43,6 +45,9 @@ describe('pages the app draws', () => {
       '/app/suppliers',
       '/app/deliveries?status=draft',
       '/app/suppliers/own/7f3c-1',
+      '/app/suppliers/own/7f3c-1/order?tab=finance',
+      '/app/suppliers/own/7f3c-1/order?edit=1f',
+      '/app/suppliers/own/7f3c-1/orders/1f',
       '/app/payments/requests',
       '/app/orders/automation',
       '/app/customers/settings',

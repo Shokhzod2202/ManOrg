@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError, useAction, useLoad } from '@manorg/app-native';
-import { keyOf } from '../shared';
+import { keyOf, type OwnUnit } from '../shared';
 import { seoulDate } from './days';
 import type { Supplier } from './suppliers';
 import {
@@ -14,8 +14,17 @@ import {
 } from './truck';
 
 type Qty = Record<string, number>;
+type Units = Record<string, OwnUnit>;
 export const linesOf = (qty: Qty): [string, number][] =>
   Object.entries(qty).filter(([, n]) => n > 0);
+
+/** The lines as one string, with what each counts, to tell whether they changed. */
+export const draftKey = (qty: Qty, units: Units = {}): string =>
+  keyOf(qty) +
+  linesOf(qty)
+    .flatMap(([id]) => (units[id] ? [`${id} ${units[id]}`] : []))
+    .sort()
+    .join();
 
 /** The delivery day an order opens on: the saved one while it is still possible, else the next. */
 export function openingDay(
@@ -30,18 +39,37 @@ export function openingDay(
 }
 
 /**
+ * Whom an order is for. `manual`: one of the store's own Manual suppliers, whose lines hold items
+ * of its list, in boxes or pieces. `day` is the day it opens on, given the saved one.
+ */
+export interface OrderFor {
+  id: string;
+  name: string;
+  manual?: boolean;
+  day: (saved: string | null | undefined) => string;
+}
+export const useOrderDraft = (s: Supplier) =>
+  useDraft({
+    id: s.organization.id,
+    name: s.organization.name,
+    day: (saved) => openingDay(s, saved, seoulDate(), seoulDate(1)),
+  });
+
+/**
  * The order being built for one supplier. It opens with what is on the truck, or with what this
  * phone kept when that never reached the truck. Every change is kept on the phone, so nothing is
  * lost without a signal or when the app closes; the truck gets it when the person saves.
  */
-export function useOrderDraft(supplier: Supplier) {
-  const id = supplier.organization.id;
-  const name = supplier.organization.name;
+export function useDraft(of: OrderFor) {
+  const { id, name, manual } = of;
+  const day = useRef(of.day);
+  day.current = of.day;
   const [qty, setQty] = useState<Qty>({});
+  const [units, setUnits] = useState<Units>({});
   const [names, setNames] = useState<Record<string, Named>>({});
-  const [date, setDateOnly] = useState(() => openingDay(supplier, null, seoulDate(), seoulDate(1)));
+  const [date, setDateOnly] = useState(() => of.day(null));
   const [draftId, setDraftId] = useState<string | null>(null);
-  const [savedKey, setSavedKey] = useState(keyOf({}));
+  const [savedKey, setSavedKey] = useState(draftKey({}));
   const [ready, setReady] = useState(false);
   const act = useAction();
   const drafts = useLoad<{ items: Draft[] }>(DRAFTS);
@@ -59,18 +87,22 @@ export function useOrderDraft(supplier: Supplier) {
       const kept: KeptOrder | undefined = all[id];
       const onTruck = Object.fromEntries(d?.lines.map((l) => [l.productId, l.quantity]) ?? []);
       setDraftId(d?.id ?? null);
-      setSavedKey(keyOf(onTruck));
+      const unitsOnTruck: Units = Object.fromEntries(
+        d?.lines.flatMap((l) => (l.unit ? [[l.productId, l.unit]] : [])) ?? [],
+      );
+      setSavedKey(draftKey(onTruck, unitsOnTruck));
       setQty(kept?.qty ?? onTruck);
+      setUnits(kept ? (kept.units ?? {}) : unitsOnTruck);
       setNames(
         kept?.names ??
           Object.fromEntries(
             d?.lines.map((l) => [l.productId, { name: l.name, yourPrice: l.unitPrice }]) ?? [],
           ),
       );
-      setDateOnly(openingDay(supplier, kept?.date ?? d?.deliveryDate, seoulDate(), seoulDate(1)));
+      setDateOnly(day.current(kept?.date ?? d?.deliveryDate));
       setReady(true);
     });
-  }, [settled, drafts.loading, drafts.data, id, supplier, reads]);
+  }, [settled, drafts.loading, drafts.data, id, reads]);
 
   /** Read again after another page was open, where the order may have been changed or discarded. */
   const { reload } = drafts;
@@ -82,21 +114,33 @@ export function useOrderDraft(supplier: Supplier) {
     });
   }, [reload]);
 
-  const dirty = ready && keyOf(qty) !== savedKey;
+  const dirty = ready && draftKey(qty, units) !== savedKey;
   const lines = useMemo(() => linesOf(qty), [qty]);
   const total = lines.reduce((s, [p, n]) => s + (names[p]?.yourPrice ?? 0) * n, 0);
 
+  const kept = useMemo<KeptOrder>(
+    () => ({
+      supplier: { id, name, ...(manual ? { manual } : {}) },
+      qty,
+      ...(manual ? { units } : {}),
+      names,
+      date,
+    }),
+    [id, name, manual, qty, units, names, date],
+  );
   useEffect(() => {
     if (!ready) return;
-    const h = setTimeout(
-      () => void keepOrder(id, dirty ? { supplier: { id, name }, qty, names, date } : null),
-      300,
-    );
+    const h = setTimeout(() => void keepOrder(id, dirty ? kept : null), 300);
     return () => clearTimeout(h);
-  }, [ready, dirty, qty, names, date, id, name]);
+  }, [ready, dirty, kept, id]);
 
   /** Sets lines in items; a box is counted as its items. */
-  const set = useCallback((add: { item: Named & { id: string }; n: number }[]) => {
+  const set = useCallback((add: { item: Named & { id: string }; n: number; unit?: OwnUnit }[]) => {
+    if (add.some((a) => a.unit))
+      setUnits((was) => ({
+        ...was,
+        ...Object.fromEntries(add.flatMap(({ item, unit }) => (unit ? [[item.id, unit]] : []))),
+      }));
     setNames((was) => ({
       ...was,
       ...Object.fromEntries(
@@ -112,6 +156,12 @@ export function useOrderDraft(supplier: Supplier) {
     }));
   }, []);
 
+  /** What a line counts, also before it has a quantity. */
+  const setUnit = useCallback(
+    (item: string, unit: OwnUnit) => setUnits((was) => ({ ...was, [item]: unit })),
+    [],
+  );
+
   /** On the truck; "phone" when there is no signal and the phone keeps it instead. */
   const save = useCallback(async (): Promise<'truck' | 'phone' | null> => {
     const body = {
@@ -120,6 +170,7 @@ export function useOrderDraft(supplier: Supplier) {
         quantity,
         name: names[productId]?.name ?? '?',
         unitPrice: names[productId]?.yourPrice ?? null,
+        ...(manual && units[productId] ? { unit: units[productId] } : {}),
       })),
       deliveryDate: date || null,
     };
@@ -128,17 +179,17 @@ export function useOrderDraft(supplier: Supplier) {
         const saved = await api.put<{ draft: Draft | null }>(`${DRAFTS}/${id}`, body);
         await keepOrder(id, null);
         setDraftId(saved.draft?.id ?? null);
-        setSavedKey(keyOf(qty));
+        setSavedKey(draftKey(qty, units));
         truckChanged();
         return 'truck' as const;
       } catch (e) {
         if (!(e instanceof ApiError) || e.status !== 0) throw e;
-        await keepOrder(id, { supplier: { id, name }, qty, names, date });
+        await keepOrder(id, kept);
         return 'phone' as const;
       }
     });
     return r ?? null;
-  }, [act, qty, names, date, id, name]);
+  }, [act, qty, units, names, date, id, manual, kept]);
 
   /** Emptied, and off the truck. */
   const clear = useCallback(
@@ -159,7 +210,8 @@ export function useOrderDraft(supplier: Supplier) {
       await keepOrder(id, null);
       setDraftId(null);
       setQty({});
-      setSavedKey(keyOf({}));
+      setUnits({});
+      setSavedKey(draftKey({}));
       return true;
     },
     [act, draftId, id],
@@ -168,6 +220,8 @@ export function useOrderDraft(supplier: Supplier) {
   return {
     ready,
     qty,
+    units,
+    setUnit,
     names,
     date,
     setDate: setDateOnly,

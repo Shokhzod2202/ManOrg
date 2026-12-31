@@ -16,6 +16,8 @@ const PAGES = {
   supplier: new RegExp(
     `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money|chat|documents))?$`,
   ),
+  // Its other tabs, its settings and changing a placed order are on the website.
+  ownSupplier: new RegExp(`^/app/suppliers/own/${ID}/order(\\?(review=1|tab=(order|chat)))?$`),
   order: new RegExp(`^/app/order(\\?supplier=${ID}(&review=1)?)?$`),
   sellerOrders: /^\/app\/orders$/,
   // Order automation has its own page on the website.
