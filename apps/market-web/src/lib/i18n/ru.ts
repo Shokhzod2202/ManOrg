@@ -3512,6 +3512,22 @@ export const ru: Record<string, string> = {
   'A client ordered for pickup.': 'Клиент сделал заказ на самовывоз.',
   'A client cancelled an order for pickup.': 'Клиент отменил заказ на самовывоз.',
   Ready: 'Готов',
+  // Roadmap: ask the store
+  Wanted: 'Запросы',
+  'Items clients asked for': 'Товары, которые просят клиенты',
+  Arrived: 'Привезли',
+  'Clients can ask what you have': 'Клиенты могут спросить, что у вас есть',
+  'On: in HayPay your clients write what they look for and see your products, their prices and whether they are in stock, never how many.':
+    'Включено: в HayPay клиенты пишут, что ищут, и видят ваши товары, цены и есть ли они в наличии, но не количество.',
+  'Off: clients cannot look up products by name.':
+    'Выключено: клиенты не могут искать товары по названию.',
+  'Asked for': 'Просят',
+  Answered: 'Отвечено',
+  'Clients have not asked for anything new.': 'Новых запросов от клиентов нет.',
+  'Asked since {date}': 'Просят с {date}',
+  'This is in stock now.': 'Сейчас есть в наличии.',
+  'Why not? The client sees this. (optional)': 'Почему нет? Клиент это увидит. (необязательно)',
+  'We have it now': 'Уже есть',
   // Decided 2026-12-30: a sales file from a kiosk or POS.
   'Bring in a sales file': 'Загрузить файл продаж',
   'From a kiosk or POS that cannot connect': 'Из киоска или кассы без подключения',
