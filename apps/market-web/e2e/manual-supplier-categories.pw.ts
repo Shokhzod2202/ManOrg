@@ -174,7 +174,7 @@ for (const [theme, width, height] of [
     await chips.getByRole('button', { name: 'Other' }).click();
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText('Paper bag');
-    const find = page.getByLabel('Search your items by name or barcode');
+    const find = page.getByLabel('Search this list by name or barcode');
     await find.fill('rye');
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText('Rye flour');

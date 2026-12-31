@@ -60,6 +60,9 @@ export function shortSupplierList(body: unknown): unknown {
       name: string;
       supplierName: string | null;
       barcode: string | null;
+      productCode: string | null;
+      productId: string | null;
+      version: number;
       categoryId: string | null;
       archived: boolean;
     }[];
@@ -74,7 +77,11 @@ export function shortSupplierList(body: unknown): unknown {
       .map((i) => ({
         id: i.id,
         name: i.supplierName ?? i.name,
+        version: i.version,
         ...(i.barcode ? { barcode: i.barcode } : {}),
+        ...(i.productCode ? { code: i.productCode } : {}),
+        // Decided 2026-12-30 (issue 209): only when the store has a product for it.
+        ...(i.productId ? { linked: true } : {}),
         ...(i.categoryId ? { category: named.get(i.categoryId) } : {}),
       })),
   };
@@ -259,7 +266,7 @@ export const TOOLS: Tool[] = [
     // in the app. This tool never turns it on: auto_receive_deliveries is accepted for older
     // assistants but ignored, and the current settings are returned.
     description:
-      'expiry_alert_days: days before expiry that admins are alerted, at most 5. near_expiry_days: how many days ahead the Near expiry list and the daily count use (0 to 365; null uses 7). Returns the stock settings. Auto Stock In (deliveries going into stock by themselves) is switched on per supplier by a store admin in the app, not here; auto_receive_deliveries is ignored.',
+      'expiry_alert_days: days before expiry that admins are alerted, at most 5. near_expiry_days: how many days ahead the Near expiry list and the daily count use (0 to 365; null uses 7). pos_name: the POS a store’s products come from, such as UP Solution (null: none); what suppliers send that it has not got is then flagged. Returns the stock settings. Auto Stock In (deliveries going into stock by themselves) is switched on per supplier by a store admin in the app, not here; auto_receive_deliveries is ignored.',
     input: z.object({
       auto_receive_deliveries: z.boolean().optional(),
       expiry_alert_days: z.array(z.number().int().min(0).max(365)).max(5).optional(),
@@ -271,14 +278,20 @@ export const TOOLS: Tool[] = [
         .nullable()
         .optional()
         .describe('Days ahead for Near expiry. Null uses 7.'),
+      pos_name: z.string().min(1).max(40).nullable().optional().describe('Stores only.'),
     }),
     write: true,
     scope: 'inventory',
     types: ['distributor', 'contractor'],
     call: (a) => {
-      const body: { expiryAlertDays?: number[]; nearExpiryDays?: number | null } = {};
+      const body: {
+        expiryAlertDays?: number[];
+        nearExpiryDays?: number | null;
+        posName?: string | null;
+      } = {};
       if (a.expiry_alert_days !== undefined) body.expiryAlertDays = a.expiry_alert_days;
       if (a.near_expiry_days !== undefined) body.nearExpiryDays = a.near_expiry_days;
+      if (a.pos_name !== undefined) body.posName = a.pos_name;
       return Object.keys(body).length
         ? { method: 'PUT' as const, path: '/market/stock/settings', body }
         : { method: 'GET' as const, path: '/market/stock/settings' };
@@ -546,7 +559,7 @@ export const TOOLS: Tool[] = [
     name: 'manual_supplier_items',
     title: "A Manual supplier's items and categories",
     description:
-      "One Manual supplier's own categories, and every item on its list with its id, name, barcode and category. An item without a category shows under Other in the app.",
+      "One Manual supplier's own categories, and every item on its list with its id, name, barcode, product code and category. linked is there only when the item is one of the store's own products; the others are ordered all the same. An item without a category shows under Other in the app.",
     input: z.object({ supplier_id: id('Manual supplier') }),
     write: false,
     scope: 'orders',
@@ -589,6 +602,122 @@ export const TOOLS: Tool[] = [
       method: 'PUT',
       path: `/market/custom-suppliers/${a.supplier_id}/item-categories`,
       body: { categoryId: a.category_id, itemIds: a.item_ids },
+    }),
+  }),
+  // Decided 2026-12-30 (owner, issue 209): a supplier's catalog is apart from the store's products.
+  tool({
+    name: 'import_manual_supplier_items',
+    title: "Put a Manual supplier's price list on its list",
+    description:
+      "Adds and updates up to 200 items of one Manual supplier in one call. A row is an item already on the list when it has the same barcode, else the same product code, else the same name: what the row says is changed and the rest stays. Other rows are added. It never makes a product in the store and never changes one; an item is linked by itself when exactly one of the store's products has its barcode. Sending the same rows again changes nothing.",
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      items: z
+        .array(
+          z.object({
+            name: z.string().min(1).max(200).describe('As the supplier writes it.'),
+            barcodes: z
+              .array(z.string().min(1).max(64))
+              .max(10)
+              .optional()
+              .describe('Leave out when the price list has none.'),
+            product_code: z.string().min(1).max(64).optional().describe("The supplier's own code."),
+            category: z.string().min(1).max(60).optional().describe('Made when it is not there.'),
+            unit: z.enum(['box', 'piece']).optional().describe('How it is ordered; box if new.'),
+            units_per_box: z.number().int().min(1).max(10000).optional(),
+            price: z.number().int().min(0).optional().describe('Won for one unit (box or piece).'),
+            piece_price: z
+              .number()
+              .int()
+              .min(0)
+              .optional()
+              .describe('Won for one piece, by the box.'),
+            also_by_piece: z.boolean().optional().describe('Sold by the box and by the piece.'),
+          }),
+        )
+        .min(1)
+        .max(200),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: `/market/custom-suppliers/${a.supplier_id}/items/import`,
+      body: {
+        items: a.items.map((i) => ({
+          name: i.name,
+          barcodes: i.barcodes?.map((barcode) => ({ barcode })),
+          productCode: i.product_code,
+          category: i.category,
+          unit: i.unit,
+          unitsPerBox: i.units_per_box,
+          price: i.price,
+          piecePrice: i.piece_price,
+          alsoByPiece: i.also_by_piece,
+        })),
+      },
+    }),
+  }),
+  tool({
+    name: 'link_manual_supplier_item',
+    title: "Say which of the store's products a supplier's item is",
+    description:
+      "Links one item of a Manual supplier to one of the store's own products, or takes the link off with product_id null. The item keeps the supplier's name and the product is not changed. Items with the same barcode link by themselves; use this for the others, when you are sure. version is from manual_supplier_items.",
+    input: z.object({
+      supplier_id: id('Manual supplier'),
+      item_id: id('Item'),
+      version: z.number().int(),
+      product_id: z.string().uuid().nullable(),
+    }),
+    write: true,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'PATCH',
+      path: `/market/custom-suppliers/${a.supplier_id}/items/${a.item_id}`,
+      body: { productId: a.product_id },
+      ifMatch: a.version,
+    }),
+  }),
+  tool({
+    name: 'unregistered_products',
+    title: "What suppliers send that the store's POS has not got",
+    description:
+      "Products on supplier orders and deliveries that are not registered in the store's POS (pos_name, such as UP Solution), with where each was seen, newest first. The owner registers them in the POS; do not make products for them. An entry goes once the product is registered and synced. Without a POS: what is not one of the store's products.",
+    input: z.object({
+      days: z.number().int().min(1).max(365).optional().describe('How far back; 60 if left out.'),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: STORES,
+    call: (a) => ({ method: 'GET', path: '/market/stock/unregistered', query: { days: a.days } }),
+  }),
+  tool({
+    name: 'report_pos_products',
+    title: 'Say which products the POS has',
+    description:
+      "For the POS sync: up to 1000 of the store's products that are registered in its POS, each by product_id or barcode. Send every product the sync read from the POS, after it was added or updated here; sending one again changes nothing. unknown lists what is not one of the store's products. Refused until the POS has a name (set_stock_settings, pos_name). Never send a product that is only on a supplier's list.",
+    input: z.object({
+      products: z
+        .array(
+          z.object({
+            product_id: z.string().uuid().optional(),
+            barcode: z.string().min(1).max(64).optional(),
+          }),
+        )
+        .min(1)
+        .max(1000),
+    }),
+    write: true,
+    scope: 'inventory',
+    types: STORES,
+    call: (a) => ({
+      method: 'PUT',
+      path: '/market/stock/pos-products',
+      body: {
+        products: a.products.map((p) => ({ productId: p.product_id, barcode: p.barcode })),
+      },
     }),
   }),
   // Decided 2026-12-29 (owner, issue 167): payments, tax invoices and details of suppliers.
@@ -889,7 +1018,7 @@ export const TOOLS: Tool[] = [
       path: '/payment-requests/settings',
       body: {
         contractorId: a.store_id,
-        version: a.version,
+        ifMatch: a.version,
         custom: a.custom,
         afterDelivery: a.after_delivery,
         reminder: a.reminder,
@@ -1010,7 +1139,7 @@ export const TOOLS: Tool[] = [
     name: 'create_product',
     title: 'Create a product',
     description:
-      'Adds a product to the organization’s own catalog. Only `name` is required. Prices are in Korean won.',
+      'Adds a product to the organization’s own catalog. Only `name` is required. Prices are in Korean won. A store: only what it sells. Never use this for a supplier’s catalog or price list; import_manual_supplier_items keeps those apart from the store’s stock.',
     input: z.object({
       name: z.string().min(1).max(200),
       product_code: z.string().max(64).optional(),
@@ -1702,7 +1831,7 @@ export const TOOLS: Tool[] = [
       method: 'PUT',
       path: `/standing-orders/${a.supplier_id}`,
       body: {
-        version: a.version,
+        ifMatch: a.version,
         enabled: a.enabled,
         weekdays: a.weekdays,
         lines: a.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })),
@@ -1804,7 +1933,7 @@ export const TOOLS: Tool[] = [
       method: 'PATCH',
       path: `/orders/${a.order_id}/handling`,
       body: {
-        version: a.version,
+        ifMatch: a.version,
         ...(a.expected_time !== undefined ? { expectedTime: a.expected_time } : {}),
         ...(a.driver_id !== undefined ? { driverId: a.driver_id } : {}),
         ...(a.loader_id !== undefined ? { loaderId: a.loader_id } : {}),
