@@ -2311,7 +2311,7 @@ export interface paths {
         };
         /**
          * Which iPhone app opens this site's links
-         * @description Decided 2026-12-29 (owner, native apps plan): a store's QR poster and message links open the HayPay app when it is installed. The store app's server forwards https://haydar.store/.well-known/* here. Not found until APPLE_TEAM_ID is set; the links then open the website, as before.
+         * @description Decided 2026-12-29 (owner, native apps plan): a store's QR poster and message links open the HayPay app when it is installed, and links to staff (/app, /join, /bakery/app, /bakery/join) open HAYDAR SYSTEMS. The store app's server forwards https://haydar.store/.well-known/* here. Not found until APPLE_TEAM_ID is set; the links then open the website, as before.
          */
         get: operations["getAppleAppLinks"];
         put?: never;
@@ -2331,7 +2331,7 @@ export interface paths {
         };
         /**
          * Which Android app opens this site's links
-         * @description Decided 2026-12-29 (owner, native apps plan). Not found until HAYPAY_ANDROID_CERT_SHA256 is set; the links then open the website, as before.
+         * @description Decided 2026-12-29 (owner, native apps plan). Each app is named once its own fingerprint is set (HAYPAY_ANDROID_CERT_SHA256, SYSTEMS_ANDROID_CERT_SHA256). Not found until one is; the links then open the website, as before.
          */
         get: operations["getAndroidAppLinks"];
         put?: never;

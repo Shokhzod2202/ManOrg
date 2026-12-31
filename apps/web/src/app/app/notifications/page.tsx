@@ -9,7 +9,7 @@ import { useSession } from '../../../lib/session';
 import { refreshApi, useApi } from '../../../lib/use-api';
 import { flagText, t } from '../../../lib/i18n';
 import { noticePage, noticeWords } from '../../../lib/notice-words';
-import { emojiOf } from '../../../components/tasks/task-feedback';
+import { emojiOf } from '../../../lib/task-rules';
 
 type N = Schemas['Notification'];
 

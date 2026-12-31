@@ -3123,6 +3123,7 @@ export const ko: Record<string, string> = {
     '휴대폰이 허용하지 않았습니다. 휴대폰 설정에서 이 브라우저(또는 텔레그램)와 이 사이트의 위치를 허용하세요. 그다음 돌아와서 출근을 누르세요.',
   'Start shift works within {m} m of your workplace.': '출근은 근무지 {m}m 이내에서만 됩니다.',
   'Checking where you are…': '위치 확인 중…',
+  '{h} h {m}': '{h}시간 {m}분',
   '{h} h {m} min': '{h}시간 {m}분',
   'about 1 day left': '약 1일분 남음',
   'Add {name} to truck': '{name} 트럭에 담기',
@@ -3366,6 +3367,12 @@ export const ko: Record<string, string> = {
   'Let your AI assistant record the shelves': 'AI 비서에게 진열 위치 기록 맡기기',
   'Copy this prompt, then give your assistant a list or photos of your shelves.':
     '이 문구를 복사하고 선반 목록이나 사진을 비서에게 주세요.',
+  Accepted: '수락됨',
+  Unpaid: '미지급',
+  Increase: '늘림',
+  Decrease: '줄임',
+  '{n} change': '변경 {n}건',
+  '{n} changes': '변경 {n}건',
   // Decided 2026-12-30: Pay later.
   'Pay later': '나중에 결제',
   'Nobody owes anything. Purchases clients take to pay later show here.':

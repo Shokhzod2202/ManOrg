@@ -4,7 +4,16 @@ import { get, post, put } from '../lib/api';
 import { count, won } from '../lib/format';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
-import { dayLabel, hm, hoursText, monthLabel } from '../lib/shift-days';
+import {
+  type Advance,
+  dayLabel,
+  hm,
+  hoursText,
+  monthLabel,
+  monthMoved,
+  type PersonHours,
+  type WorkMonth,
+} from '../lib/shift-days';
 import { useAction, useLoad } from '../lib/use-load';
 import { ConfirmDialog } from './confirm-dialog';
 import { ErrorNote, Loaded } from './ui';
@@ -14,45 +23,16 @@ import { ErrorNote, Loaded } from './ui';
  * from ended shifts only, never from the week plan. Admins log salary advances; hourly pay is for
  * owners only. Managers and staff read their own hours and advances.
  */
-interface Advance {
-  id: string;
-  amount: number;
-  paidOn: string;
-  note: string | null;
-  cancelledAt: string | null;
-}
-interface PersonHours {
-  employee: { id: string; name: string };
-  removedOn: string | null;
-  minutes: number;
-  daysWorked: number;
-  unfinished: number;
-  openSince: string[];
-  days: { date: string; minutes: number; shifts: number }[];
-  advances: { total: number; items: Advance[] };
-  hourlyRate: number | null;
-  laborCost: number | null;
-}
-interface Month {
-  month: string;
-  from: string;
-  to: string;
-  today: string;
-  people: PersonHours[];
-  totals: { minutes: number; advances: number };
-}
-
-const shiftMonth = (month: string, by: number) => {
-  const [y, m] = month.split('-').map(Number) as [number, number];
-  return new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 7);
-};
 
 export function MonthHours() {
   const { org } = useSession();
   const admin = org?.role === 'admin';
   const owner = admin && org.owner;
   const [month, setMonth] = useState<string | null>(null);
-  const data = useLoad(() => get<Month>(`/work-hours${month ? `?month=${month}` : ''}`), [month]);
+  const data = useLoad(
+    () => get<WorkMonth>(`/work-hours${month ? `?month=${month}` : ''}`),
+    [month],
+  );
   const [open, setOpen] = useState<string | null>(null);
   const shown = month ?? data.data?.month ?? null;
   const current = data.data?.today.slice(0, 7);
@@ -66,7 +46,7 @@ export function MonthHours() {
           className="ghost"
           aria-label={t('Previous month')}
           disabled={!shown}
-          onClick={() => shown && setMonth(shiftMonth(shown, -1))}
+          onClick={() => shown && setMonth(monthMoved(shown, -1))}
         >
           ‹
         </button>
@@ -76,7 +56,7 @@ export function MonthHours() {
           className="ghost"
           aria-label={t('Next month')}
           disabled={!shown || !current || shown >= current}
-          onClick={() => shown && setMonth(shiftMonth(shown, 1))}
+          onClick={() => shown && setMonth(monthMoved(shown, 1))}
         >
           ›
         </button>
@@ -186,7 +166,7 @@ function Advances({
   onChanged,
 }: {
   person: PersonHours;
-  month: Month;
+  month: WorkMonth;
   admin: boolean;
   onChanged: () => void;
 }) {

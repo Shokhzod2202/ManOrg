@@ -119,8 +119,8 @@ export const ru: Record<string, string> = {
   Leave: 'Выйти',
   'Leave {name}? Your purchases and coupons stay.':
     'Выйти из {name}? Ваши покупки и купоны останутся.',
-  Light: 'Светлая',
-  'Light off': 'Светлая без яркости',
+  Light: 'Подсветка',
+  'Light off': 'Выключить подсветку',
   'Loading…': 'Загрузка…',
   Main: 'Основной',
   Menu: 'Меню',

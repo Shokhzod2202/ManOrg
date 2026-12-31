@@ -86,6 +86,8 @@ const KO: Record<string, string> = {
     '<b>{date}</b> 근무 수정 요청이 승인되었습니다.',
   'Your shift correction for <b>{date}</b> was not approved.':
     '<b>{date}</b> 근무 수정 요청이 승인되지 않았습니다.',
+  'A store asked to change an order.': '매장이 주문 변경을 요청했습니다.',
+  'Your order change was accepted.': '주문 변경이 수락되었습니다.',
   'Change accepted: <b>{product}</b> now {quantity}':
     '변경 수락: <b>{product}</b> 이제 {quantity}개',
   'Change not accepted: <b>{product}</b>': '변경 거절: <b>{product}</b>',
@@ -390,6 +392,8 @@ const UZ: Record<string, string> = {
     '<b>{date}</b> smenasi uchun tuzatish tasdiqlandi.',
   'Your shift correction for <b>{date}</b> was not approved.':
     '<b>{date}</b> smenasi uchun tuzatish tasdiqlanmadi.',
+  'A store asked to change an order.': 'Doʻkon buyurtmani oʻzgartirishni soʻradi.',
+  'Your order change was accepted.': 'Buyurtmadagi oʻzgartirishingiz qabul qilindi.',
   'Change accepted: <b>{product}</b> now {quantity}':
     'Oʻzgarish qabul qilindi: <b>{product}</b> endi {quantity}',
   'Change not accepted: <b>{product}</b>': 'Oʻzgarish qabul qilinmadi: <b>{product}</b>',
@@ -701,6 +705,8 @@ const RU: Record<string, string> = {
     'Ваше исправление смены за <b>{date}</b> одобрено.',
   'Your shift correction for <b>{date}</b> was not approved.':
     'Ваше исправление смены за <b>{date}</b> не одобрено.',
+  'A store asked to change an order.': 'Магазин просит изменить заказ.',
+  'Your order change was accepted.': 'Ваше изменение заказа принято.',
   'Change accepted: <b>{product}</b> now {quantity}':
     'Изменение принято: <b>{product}</b> теперь {quantity}',
   'Change not accepted: <b>{product}</b>': 'Изменение не принято: <b>{product}</b>',

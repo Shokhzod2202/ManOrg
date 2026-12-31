@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { get } from '../lib/api';
 import { count, seoulDate, shortDate, inStockLine, won } from '../lib/format';
-import { intl, mark, t } from '../lib/i18n';
+import { intl, t } from '../lib/i18n';
 import { useLoad } from '../lib/use-load';
+import { DELIVERY_STATUS, isOut, salesOf, stockTile, type TodayDelivery } from '../lib/today-rules';
 import { Icon } from './icons';
 import { useCountUp } from './sales-report';
 import type { StockStatus } from './stock-status';
@@ -15,13 +16,6 @@ import type { StockStatus } from './stock-status';
  * a tile across the full width with its details; another tap closes it. One open at a time.
  */
 
-interface Delivery {
-  id: string | null;
-  provider: { id: string; name: string };
-  contractor: { id: string; name: string };
-  status: string;
-  lines: unknown[];
-}
 interface Order {
   id: string;
   contractor: { name: string };
@@ -29,28 +23,11 @@ interface Order {
   status: string;
   lines: unknown[];
 }
-interface Valued {
-  id: string | null;
-  deliveryDate: string;
-  status: string;
-  totalValue?: number | null;
-  contractor: { id: string; name: string };
-}
-/** Charged deliveries, as in money (F-001): completed, confirmed or with a correction asked. */
-const VALUED = new Set(['completed', 'confirmed', 'change_requested']);
 interface Summary {
   totals: { outstanding: number };
 }
 
 type TileId = 'out' | 'orders' | 'stock' | 'sales';
-
-const STATUS: Record<string, [string, 'grey' | 'warn' | 'ok' | 'bad']> = {
-  not_started: [mark('Not delivered yet'), 'grey'],
-  draft: [mark('Being delivered'), 'warn'],
-  completed: [mark('To approve'), 'warn'],
-  confirmed: [mark('Confirmed'), 'ok'],
-  change_requested: [mark('Change asked'), 'bad'],
-};
 
 /** Money short enough for half a phone: ₩1.1M, ₩1,109만. The full sum is in the open tile. */
 function shortWon(n: number) {
@@ -262,19 +239,19 @@ export function SellerToday() {
   const past = Array.from({ length: 7 }, (_, i) => seoulDate(i - 6));
 
   const deliveries = useLoad(() =>
-    get<{ items: Delivery[] }>(`/deliveries?from=${today}&to=${today}`),
+    get<{ items: TodayDelivery[] }>(`/deliveries?from=${today}&to=${today}`),
   );
   const orders = useLoad(() => get<{ items: Order[] }>(`/orders?from=${today}&to=${seoulDate(7)}`));
   const stock = useLoad(() => get<StockStatus>('/market/stock/status'));
   const expiring = useLoad(() => get<{ items: unknown[] }>('/market/stock/expiring?days=3'));
   const sales = useLoad(() =>
-    get<{ items: Valued[] }>(`/deliveries?from=${seoulDate(-13)}&to=${today}`),
+    get<{ items: TodayDelivery[] }>(`/deliveries?from=${seoulDate(-13)}&to=${today}`),
   );
   const money = useLoad(() => get<Summary>('/finance/summary'));
 
   // Going out today
   const outItems = deliveries.data?.items ?? [];
-  const outDone = outItems.filter((d) => d.status === 'completed' || d.status === 'confirmed');
+  const outDone = outItems.filter(isOut);
 
   // Orders this week, by delivery day
   const placed = (orders.data?.items ?? []).filter((o) => o.status === 'placed');
@@ -282,31 +259,18 @@ export function SellerToday() {
 
   // Stock
   const sum = stock.data?.summary;
-  const okCount = sum ? Math.max(0, sum.inStock - sum.low) : 0;
-  const stockParts = sum
-    ? [
-        { label: t('In stock'), n: okCount, tone: 'ok', href: '/app/inventory' },
-        { label: t('Running out'), n: sum.low, tone: 'warn', href: '/app/inventory' },
-        { label: t('Out of stock'), n: sum.out, tone: 'bad', href: '/app/inventory' },
-      ]
-    : [];
-  const worth = sum ? (sum.valueAtCost ?? 0) || (sum.valueAtPrice ?? 0) : 0;
-  const worthAtShelf = Boolean(sum && !sum.valueAtCost && sum.valueAtPrice);
+  const tile = sum ? stockTile(sum) : null;
+  const stockParts = (tile?.parts ?? []).map((p) => ({
+    ...p,
+    label: t(p.label),
+    href: '/app/inventory',
+  }));
+  const worth = tile?.worth ?? 0;
+  const worthAtShelf = Boolean(tile?.atShelf);
 
   // Sales: what was delivered (charged) in the last 7 days, against the 7 before
-  const valued = (sales.data?.items ?? [])
-    .filter((x) => x.id && VALUED.has(x.status))
-    .map((x) => ({ ...x, value: x.totalValue ?? 0, day: x.deliveryDate.slice(0, 10) }));
-  const byDay = (d: string) => valued.filter((x) => x.day === d).reduce((s, x) => s + x.value, 0);
-  const salesDays = past.map(byDay);
-  const salesNow = salesDays.reduce((s, n) => s + n, 0);
-  const before = valued.filter((x) => x.day < past[0]!).reduce((s, x) => s + x.value, 0);
-  const change = before ? Math.round(((salesNow - before) / before) * 100) : null;
-  const byStore = new Map<string, number>();
-  for (const x of valued)
-    if (x.day >= past[0]!)
-      byStore.set(x.contractor.name, (byStore.get(x.contractor.name) ?? 0) + x.value);
-  const topStores = [...byStore].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const sold = salesOf(sales.data?.items ?? [], past);
+  const { perDay: salesDays, now: salesNow, change, stores: topStores } = sold;
   const topMax = Math.max(1, ...topStores.map(([, v]) => v));
 
   return (
@@ -330,7 +294,7 @@ export function SellerToday() {
         {outItems.length ? (
           <div className="list" style={{ padding: 0 }}>
             {outItems.map((x) => {
-              const [label, tone] = STATUS[x.status] ?? [x.status, 'grey'];
+              const [label, tone] = DELIVERY_STATUS[x.status] ?? [x.status, 'grey'];
               return (
                 <Link
                   key={`${x.provider.id}${x.contractor.id}`}

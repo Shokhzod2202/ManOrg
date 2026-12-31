@@ -23,6 +23,7 @@ import {
   Txt,
   useLoad,
   won,
+  Directions,
 } from '@manorg/app-native';
 import type { StorePage } from '../../../src/shared';
 import { useSession } from '../../../src/lib/session';
@@ -30,7 +31,7 @@ import { rememberStore, storePath } from '../../../src/lib/store-choice';
 import { useUnread } from '../../../src/lib/unread';
 import { AppBar } from '../../../src/parts/app-bar';
 import { askToSignIn } from '../../../src/parts/guest';
-import { Directions, ProductGrid } from '../../../src/parts/pieces';
+import { ProductGrid } from '../../../src/parts/pieces';
 
 /** One store: its app-only prices, new products, the client's coupons and points there. */
 export default function Store() {

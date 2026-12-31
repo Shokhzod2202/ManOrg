@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HAYDAR SYSTEMS",
+    "NSCameraUsageDescription": "HAYDAR SYSTEMS считывает штрих-коды товаров и делает фото, которым завершается задача.",
+    "NSLocationWhenInUseUsageDescription": "При начале смены проверяется, что вы на рабочем месте, а на карте видны места рядом. Место не сохраняется.",
+    "NSFaceIDUsageDescription": "Проверяет лицо перед подтверждением денег и при открытии приложения, если включена блокировка."
+  },
+  "android": {
+    "app_name": "HAYDAR SYSTEMS"
+  }
+}
