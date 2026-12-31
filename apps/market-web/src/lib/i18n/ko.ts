@@ -3506,6 +3506,72 @@ export const ko: Record<string, string> = {
   'A client took {amount} of items to pay later.':
     '고객이 {amount}어치 상품을 나중에 결제하기로 하고 가져갔어요.',
   'A client took items to pay later': '고객이 나중에 결제하기로 하고 상품을 가져감',
+  // Decided 2026-12-30: a sales file from a kiosk or POS.
+  'Bring in a sales file': '판매 파일 가져오기',
+  'From a kiosk or POS that cannot connect': '연결할 수 없는 키오스크나 포스에서',
+  'For a kiosk or POS that cannot connect. You see every day before it is recorded.':
+    '연결할 수 없는 키오스크나 포스용입니다. 기록하기 전에 날짜별로 확인합니다.',
+  'In your POS back office, export sales by product with the date, the barcode or name, the units sold and the money.':
+    '포스 관리자 화면에서 상품별 판매를 날짜, 바코드나 상품명, 판매 수량, 금액과 함께 내보내세요.',
+  'Choose the sales file': '판매 파일 선택',
+  'Or paste the cells from a spreadsheet, with the headings':
+    '또는 스프레드시트의 셀을 제목 줄과 함께 붙여넣으세요',
+  'Read these cells': '이 셀 읽기',
+  'Pasted cells': '붙여넣은 셀',
+  'The file stays on this device. Only the sales you record are saved.':
+    '파일은 이 기기에만 있습니다. 기록한 판매만 저장됩니다.',
+  'This is an old Excel file (.xls). Open it and save it as .xlsx or CSV, or copy its cells and paste them below.':
+    '옛 엑셀 파일(.xls)입니다. 열어서 .xlsx나 CSV로 저장하거나, 셀을 복사해 아래에 붙여넣으세요.',
+  'This file could not be read. Try a CSV or .xlsx file, or paste the cells below.':
+    '파일을 읽을 수 없습니다. CSV나 .xlsx 파일을 쓰거나 아래에 셀을 붙여넣으세요.',
+  'There is nothing in this file.': '파일이 비어 있습니다.',
+  'Not in your products': '내 상품에 없음',
+  'More than one product has this name': '같은 이름의 상품이 여러 개입니다',
+  'Returned as much as was sold': '판매한 만큼 반품됨',
+  'Money received': '받은 금액',
+  'Price of one': '한 개 가격',
+  'Units sold': '판매 수량',
+  'Which column is which': '열 지정',
+  'Found by their headings. Change any that is wrong.': '제목으로 찾았습니다. 틀린 것은 바꾸세요.',
+  'Not in the file': '파일에 없음',
+  'Column {n}': '{n}번째 열',
+  'The file has no dates. Which day are these sales from?':
+    '파일에 날짜가 없습니다. 어느 날의 판매인가요?',
+  'Day of these sales': '판매 날짜',
+  'Other file': '다른 파일',
+  'Choose the column with the units sold, and one that names the product.':
+    '판매 수량 열과 상품을 알 수 있는 열을 선택하세요.',
+  'This file has more than {n} days. Bring it in by the year.':
+    '파일에 {n}일보다 많은 날짜가 있습니다. 1년씩 나누어 가져오세요.',
+  'No sales were found with these columns.': '이 열로는 판매를 찾지 못했습니다.',
+  '{n} rows have no date or no whole number of units, so they are left out.':
+    '{n}개 행은 날짜나 정수 수량이 없어 제외했습니다.',
+  'Already in': '이미 기록됨',
+  'Not over yet. Bring it in tomorrow.': '아직 끝나지 않은 날입니다. 내일 가져오세요.',
+  'None of its items are in your products': '이날의 상품이 내 상품에 없습니다',
+  'Partly in: these are the items that were left out': '일부만 기록됨: 지난번에 빠진 상품입니다',
+  '{n} have no money in the file: your own price is used':
+    '{n}개는 파일에 금액이 없어 내 판매가를 씁니다',
+  'Add the product, or its barcode or code, and choose the same file again: only what was left out is recorded.':
+    '상품이나 바코드, 코드를 추가한 뒤 같은 파일을 다시 선택하세요. 빠진 것만 기록됩니다.',
+  'Recording {done} of {of} days…': '{of}일 중 {done}일 기록 중…',
+  'The items leave your stock too. After bringing in older days, count your stock once.':
+    '재고도 함께 줄어듭니다. 지난 날짜를 가져온 뒤에는 재고를 한 번 세어 주세요.',
+  'There is nothing new to record in this file.': '이 파일에는 새로 기록할 것이 없습니다.',
+  Recorded: '기록됨',
+  'See the sales report': '판매 보고서 보기',
+  'Bring in another file': '다른 파일 가져오기',
+  // Decided 2026-12-30: a column of the sales file.
+  'Product name': '상품명',
+  // Decided 2026-12-30: a sales file, the days.
+  '{n} sold are recorded that day already. Tick it only if they are not in this file.':
+    '그날 {n}개가 이미 기록되어 있습니다. 이 파일에 없는 판매일 때만 선택하세요.',
+  '{n} sold in HayPay that day are counted on their own':
+    '그날 HayPay로 판매된 {n}개는 따로 계산됩니다',
+  'Items left out: {n}': '빠진 상품: {n}개',
+  'Record {days} · {amount}': '{days} 기록 · {amount}',
+  '{days}, {units} sold, {amount}. Compare the total with your POS.':
+    '{days}, {units}개, {amount}. 포스의 합계와 비교해 보세요.',
   // Membership
   Membership: '멤버십',
   'Until {date}': '{date}까지',

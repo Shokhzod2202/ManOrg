@@ -52,6 +52,7 @@ import { DeliveryTrendsService } from './delivery-trends.service';
 import { SalesController } from './sales.controller';
 import { StockStatusService } from './stock-status.service';
 import { SalesService } from './sales.service';
+import { PosImportService } from './pos-import.service';
 import { SlowSellersService } from './slow-sellers.service';
 import { WorkplaceController } from './workplace.controller';
 import { WorkplaceService } from './workplace.service';
@@ -115,6 +116,7 @@ import { GeocodeService } from '../organizations/geocode';
     SlowSellersService,
     ShelvesService,
     DeliveryTrendsService,
+    PosImportService,
     StockStatusService,
   ],
   exports: [InventoryService, PromotionsService],
