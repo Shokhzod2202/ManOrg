@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { actorFor, AuditService } from '../audit/audit.service';
 import { Errors } from '../common/errors';
+import { addDays, localDate } from '../common/time';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
 import { FinanceService } from '../finance/finance.service';
 import { unitPriceAt } from '../finance/pricing';
 import { priceForTier, tierForBuyer } from '../market/tier-pricing';
+import { CREDIT_DAYS, suggestCredit } from './credit-suggestion';
 
 /** What an order is worth at the store's prices now (tier price or sale, else the anchor price). */
 export async function orderValueNow(
@@ -30,6 +32,8 @@ export interface CreditInput {
   block: boolean;
 }
 
+/** Deliveries that are in the balance. */
+const DELIVERED = ['completed', 'confirmed', 'change_requested'] as const;
 /** Orders this far back that were never delivered count as open, as on the store's page. */
 const OPEN_DAYS_BACK = 21;
 
@@ -60,7 +64,7 @@ export class StoreCreditService {
     const done = await tx.delivery.findMany({
       where: {
         ...pair,
-        status: { in: ['completed', 'confirmed', 'change_requested'] },
+        status: { in: [...DELIVERED] },
         deliveryDate: { in: orders.map((o) => o.deliveryDate) },
       },
       select: { deliveryDate: true },
@@ -134,6 +138,43 @@ export class StoreCreditService {
         after,
       });
       return this.state(tx, org.organizationId, link.contractorOrgId, after);
+    });
+  }
+
+  /** A limit worth considering, from how this store paid. The store never sees it. */
+  suggestion(user: AuthUser, org: OrgContext, linkId: string) {
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const link = await this.customer(tx, org, linkId);
+      const pair = { organizationId: org.organizationId, contractorOrgId: link.contractorOrgId };
+      const seller = await tx.organization.findUniqueOrThrow({
+        where: { id: org.organizationId },
+        select: { timezone: true },
+      });
+      const from = new Date(`${addDays(localDate(seller.timezone), -CREDIT_DAYS)}T00:00:00Z`);
+      const deliveries = await tx.delivery.findMany({
+        where: { ...pair, status: { in: [...DELIVERED] }, deliveryDate: { gte: from } },
+        select: { deliveryDate: true, totalValue: true },
+      });
+      const payments = await tx.payment.findMany({
+        where: { ...pair, status: 'approved', paymentDate: { gte: from } },
+        select: { paymentDate: true, approvedAmount: true },
+      });
+      const sum = (all: { amount: number }[]) => all.reduce((s, x) => s + x.amount, 0);
+      const history = {
+        deliveries: deliveries.flatMap((d) =>
+          d.totalValue
+            ? [{ day: d.deliveryDate.toISOString().slice(0, 10), amount: d.totalValue }]
+            : [],
+        ),
+        payments: payments.flatMap((p) =>
+          p.approvedAmount && p.paymentDate
+            ? [{ day: p.paymentDate.toISOString().slice(0, 10), amount: p.approvedAmount }]
+            : [],
+        ),
+      };
+      const owed = await this.finance.owed(tx, org.organizationId, link.contractorOrgId);
+      const opening = owed - sum(history.deliveries) + sum(history.payments);
+      return suggestCredit({ opening, ...history });
     });
   }
 
