@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
+import { AiPrompt } from '../../../../../components/ai-prompt';
 import { Icon } from '../../../../../components/icons';
 import { LogoField } from '../../../../../components/logo-field';
 import { Scanner } from '../../../../../components/scanner';
@@ -19,6 +20,7 @@ import { SupplierTelegram } from '../../../../../components/supplier-telegram';
 import { ShowMore, useParts } from '../../../../../components/show-more';
 import { ErrorNote, Loaded } from '../../../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../../../lib/api';
+import { manualSupplierImportPrompt } from '../../../../../lib/ai-prompts';
 import { won } from '../../../../../lib/format';
 import { t } from '../../../../../lib/i18n';
 import { useSession } from '../../../../../lib/session';
@@ -33,7 +35,9 @@ import { useAction, useDebounced, useLoad } from '../../../../../lib/use-load';
 
 interface Item {
   id: string;
-  productId: string;
+  /** Decided 2026-12-30 (owner, issue 209): null when the store has no product for it. */
+  productId: string | null;
+  /** The product's name, or the supplier's without a product. */
   name: string;
   /** What the supplier calls it, used on orders; null uses the name above (issue 164). */
   supplierName: string | null;
@@ -79,10 +83,12 @@ interface ProductHit {
 
 /**
  * Decided 2026-12-13 (owner): one of the store's own suppliers (no Haydar account) and the list of
- * the store's items it buys there. An item is found by scanning or typing its barcode, or by name;
+ * the items it buys there. An item is found by scanning or typing its barcode, or by name;
  * the store adds its own photo of the supplier's product, box or piece, and a price if it knows one.
  * Decided 2026-12-29 (owner, issue 167): these are the supplier's settings, opened by the gear on
  * its Order page; the Suppliers list opens Order.
+ * Decided 2026-12-30 (owner, issue 209): the list stands apart from the store's products. An item of
+ * the supplier needs none, makes none, and is linked to one only where it is the same thing.
  */
 export default function OwnSupplier() {
   const { id } = useParams<{ id: string }>();
@@ -233,7 +239,13 @@ export default function OwnSupplier() {
               <SupplierReminders kind="manual" supplierId={d.id} />
             ) : null}
             {!d.archived ? <SupplierTelegram supplierId={d.id} /> : null}
-            {!d.archived ? <AddItem supplierId={d.id} onAdded={() => void state.reload()} /> : null}
+            {!d.archived ? (
+              <AddItem
+                supplierId={d.id}
+                supplierName={d.name}
+                onAdded={() => void state.reload()}
+              />
+            ) : null}
             <h2>{t('Items you buy here')}</h2>
             {!d.archived && d.items.length ? (
               <SupplierCategories supplier={d} onChanged={() => void state.reload()} />
@@ -247,7 +259,7 @@ export default function OwnSupplier() {
               />
             ) : (
               <div className="empty">
-                {t('No items yet. Scan or search for an item you already sell.')}
+                {t('No items yet. Scan or type what this supplier sells.')}
               </div>
             )}
           </>
@@ -257,12 +269,25 @@ export default function OwnSupplier() {
   );
 }
 
-/** Finds one of the store's items by barcode (camera or typed) or by name, then adds it. */
-function AddItem({ supplierId, onAdded }: { supplierId: string; onAdded: () => void }) {
+/**
+ * Finds one of the store's items by barcode (camera or typed) or by name, then adds it. What the
+ * store does not sell is written down as the supplier's own item (issue 209).
+ */
+function AddItem({
+  supplierId,
+  supplierName,
+  onAdded,
+}: {
+  supplierId: string;
+  supplierName: string;
+  onAdded: () => void;
+}) {
   const act = useAction();
   const [q, setQ] = useState('');
   const term = useDebounced(q.trim());
   const [note, setNote] = useState<string | null>(null);
+  /** The supplier's own item being written down. */
+  const [own, setOwn] = useState<{ name: string; barcode: string } | null>(null);
   const found = useLoad(
     () =>
       term
@@ -277,12 +302,32 @@ function AddItem({ supplierId, onAdded }: { supplierId: string; onAdded: () => v
     );
     if (r) {
       setQ('');
+      setOwn(null);
+      onAdded();
+    }
+  };
+
+  const addOwnItem = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!own?.name.trim()) return;
+    const barcode = own.barcode.trim();
+    const r = await act.run(() =>
+      post(`/market/custom-suppliers/${supplierId}/items`, {
+        supplierName: own.name.trim(),
+        ...(barcode ? { barcodes: [{ barcode }] } : {}),
+      }),
+    );
+    if (r) {
+      setNote(t('Added {name}. Set its box size and price below.', { name: own.name.trim() }));
+      setQ('');
+      setOwn(null);
       onAdded();
     }
   };
 
   const onCode = async (code: string) => {
     setNote(null);
+    setOwn(null);
     try {
       const hit = await get<{ product: { id: string; name: string } }>(
         `/market/barcodes/${encodeURIComponent(code)}`,
@@ -290,11 +335,8 @@ function AddItem({ supplierId, onAdded }: { supplierId: string; onAdded: () => v
       setNote(t('Found {name}.', { name: hit.product.name }));
       await add(hit.product.id);
     } catch (e) {
-      setNote(
-        e instanceof ApiError && e.status === 404
-          ? t('No product has barcode {code}. Add it under products.', { code })
-          : t('Could not look it up.'),
-      );
+      if (e instanceof ApiError && e.status === 404) setOwn({ name: '', barcode: code });
+      else setNote(t('Could not look it up.'));
     }
   };
 
@@ -304,9 +346,13 @@ function AddItem({ supplierId, onAdded }: { supplierId: string; onAdded: () => v
       <div className="row">
         <Scanner compact onCode={(c) => void onCode(c)} />
         <input
-          placeholder={t('Search your items by name or barcode')}
+          placeholder={t('Name or barcode')}
+          aria-label={t('Name or barcode')}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setNote(null);
+          }}
         />
       </div>
       {note ? <span className="muted small">{note}</span> : null}
@@ -334,9 +380,62 @@ function AddItem({ supplierId, onAdded }: { supplierId: string; onAdded: () => v
             </button>
           ))}
         </div>
-      ) : term && !found.loading ? (
-        <span className="muted small">{t('No items match.')}</span>
       ) : null}
+      {own ? (
+        <form className="stack" onSubmit={(e) => void addOwnItem(e)} data-testid="own-item-form">
+          <label>
+            {t('Name, as {supplier} calls it', { supplier: supplierName })}
+            <input
+              autoFocus
+              value={own.name}
+              maxLength={200}
+              onChange={(e) => setOwn({ ...own, name: e.target.value })}
+            />
+          </label>
+          <label>
+            {t('Barcode (optional)')}
+            <input
+              value={own.barcode}
+              maxLength={64}
+              autoCapitalize="none"
+              onChange={(e) => setOwn({ ...own, barcode: e.target.value })}
+            />
+          </label>
+          <span className="muted small">
+            {t('Only on this supplier’s list. Your own products and stock stay as they are.')}
+          </span>
+          <div className="row">
+            <button disabled={act.busy || !own.name.trim()}>{t('Add to the list')}</button>
+            <button type="button" className="ghost" onClick={() => setOwn(null)}>
+              {t('Cancel')}
+            </button>
+          </div>
+        </form>
+      ) : term && !found.loading ? (
+        <button
+          type="button"
+          className="ghost"
+          style={{ alignSelf: 'flex-start', textAlign: 'left' }}
+          data-testid="own-item-open"
+          onClick={() =>
+            setOwn(
+              /^\d{4,}$/.test(term) ? { name: '', barcode: term } : { name: term, barcode: '' },
+            )
+          }
+        >
+          {found.data?.items.length
+            ? t('None of these? Add “{q}” to this list only', { q: term })
+            : t('Not one of your products. Add “{q}” to this list only', { q: term })}
+        </button>
+      ) : null}
+      <AiPrompt
+        title={t('Import the price list with your AI assistant')}
+        intro={t(
+          'Give it the supplier’s price list as a file or photos. It fills this list; your products stay as they are.',
+        )}
+        prompt={manualSupplierImportPrompt(supplierName)}
+        testId="supplier-import-prompt"
+      />
     </div>
   );
 }
@@ -491,6 +590,7 @@ function ItemRow({
   const priceValue = price.trim() === '' ? null : Number(price);
   const pieceValue = piecePrice.trim() === '' ? null : Number(piecePrice);
   const nameValue = supplierName.trim() || null;
+  const linked = item.productId !== null;
   const changed =
     nameValue !== (item.supplierName ?? null) ||
     (item.unit === 'box' &&
@@ -620,17 +720,19 @@ function ItemRow({
             </label>
           ) : null}
           <label className="stack" style={{ gap: 4, flex: '1 1 100%' }}>
-            <span className="small">{t('Supplier’s name for it (optional)')}</span>
+            <span className="small">
+              {linked ? t('Supplier’s name for it (optional)') : t('Supplier’s name for it')}
+            </span>
             <input
               value={supplierName}
               maxLength={200}
-              placeholder={item.name}
+              placeholder={linked ? item.name : ''}
               onChange={(e) => setSupplierName(e.target.value)}
             />
           </label>
           {changed ? (
             <button
-              disabled={act.busy}
+              disabled={act.busy || (!linked && !nameValue)}
               onClick={() =>
                 void save({
                   ...(item.unit === 'box'
@@ -644,9 +746,150 @@ function ItemRow({
               {t('Save')}
             </button>
           ) : null}
+          <ItemLink key={item.version} item={item} busy={act.busy} save={save} />
         </div>
       ) : null}
       <ErrorNote error={act.error} />
     </div>
+  );
+}
+
+/**
+ * Decided 2026-12-30 (owner, issue 209): which of the store's products the item is, if any. Its own
+ * barcode and code are edited here while it has none; a linked one shows the product's.
+ */
+function ItemLink({
+  item,
+  busy,
+  save,
+}: {
+  item: Item;
+  busy: boolean;
+  save: (body: Record<string, unknown>) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const linked = item.productId !== null;
+  return (
+    <details
+      style={{ flex: '1 1 100%' }}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      data-testid="item-link"
+    >
+      <summary className="small">
+        {linked ? t('Linked to your product') : t('Not one of your products')}
+      </summary>
+      {open ? (
+        <div className="stack" style={{ gap: 8, paddingTop: 8 }}>
+          {linked ? (
+            <>
+              <span className="muted small">
+                {t('Orders of it go into the stock of {name}.', { name: item.name })}
+              </span>
+              <button
+                type="button"
+                className="ghost"
+                style={{ alignSelf: 'flex-start' }}
+                disabled={busy}
+                onClick={() => void save({ productId: null })}
+              >
+                {t('Take the link off')}
+              </button>
+            </>
+          ) : (
+            <OwnCodes item={item} busy={busy} save={save} />
+          )}
+        </div>
+      ) : null}
+    </details>
+  );
+}
+
+function OwnCodes({
+  item,
+  busy,
+  save,
+}: {
+  item: Item;
+  busy: boolean;
+  save: (body: Record<string, unknown>) => Promise<void>;
+}) {
+  const [barcode, setBarcode] = useState(item.barcode ?? '');
+  const [code, setCode] = useState(item.productCode ?? '');
+  const [q, setQ] = useState('');
+  const term = useDebounced(q.trim());
+  const found = useLoad(
+    () =>
+      term
+        ? get<{ items: ProductHit[] }>(`/market/products?limit=8&q=${encodeURIComponent(term)}`)
+        : Promise.resolve({ items: [] as ProductHit[] }),
+    [term],
+  );
+  const changed =
+    barcode.trim() !== (item.barcode ?? '') || code.trim() !== (item.productCode ?? '');
+  return (
+    <>
+      <span className="muted small">
+        {t(
+          'You can order it all the same. When you add a product with this barcode, it is linked by itself.',
+        )}
+      </span>
+      <div className="row" style={{ alignItems: 'end' }}>
+        <label className="stack" style={{ gap: 4, flex: '1 1 130px' }}>
+          <span className="small">{t('Barcode')}</span>
+          <input
+            value={barcode}
+            maxLength={64}
+            autoCapitalize="none"
+            onChange={(e) => setBarcode(e.target.value)}
+          />
+        </label>
+        <label className="stack" style={{ gap: 4, flex: '1 1 100px' }}>
+          <span className="small">{t('Supplier’s code')}</span>
+          <input
+            value={code}
+            maxLength={64}
+            autoCapitalize="none"
+            onChange={(e) => setCode(e.target.value)}
+          />
+        </label>
+        {changed ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void save({
+                ...(barcode.trim() !== (item.barcode ?? '')
+                  ? { barcodes: barcode.trim() ? [{ barcode: barcode.trim() }] : [] }
+                  : {}),
+                productCode: code.trim() || null,
+              })
+            }
+          >
+            {t('Save')}
+          </button>
+        ) : null}
+      </div>
+      <label className="stack" style={{ gap: 4 }}>
+        <span className="small">{t('Is it one of your products? Find it to link them')}</span>
+        <input
+          type="search"
+          value={q}
+          placeholder={t('Name or barcode')}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </label>
+      {found.data?.items.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          className="ghost"
+          style={{ justifyContent: 'flex-start', textAlign: 'left' }}
+          disabled={busy}
+          onClick={() => void save({ productId: p.id })}
+        >
+          {t('Link to {name}', { name: p.name })}
+        </button>
+      ))}
+    </>
   );
 }

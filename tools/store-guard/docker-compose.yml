@@ -1,0 +1,48 @@
+# Frigate, its message broker and store-guard, for the store's own mini PC (or a laptop at home).
+# Do not run this on the PC that hosts haydar.store.
+# First copy cameras.env.example, guard.env.example and frigate/config/config.example.yml to the same
+# names without "example". README.md has the steps.
+name: store-guard
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:stable
+    restart: unless-stopped
+    stop_grace_period: 30s
+    shm_size: 512mb
+    # The mini PC's Intel graphics. On a laptop without it, remove these two lines and set the
+    # detector's device to CPU.
+    devices:
+      - /dev/dri:/dev/dri
+    env_file: cameras.env
+    environment:
+      TZ: Asia/Seoul
+    volumes:
+      - ./frigate/config:/config
+      - ./frigate/media:/media/frigate
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+    ports:
+      # The page with a login. Only on this machine; reach it from outside over Tailscale.
+      - '127.0.0.1:8971:8971'
+    depends_on: [mosquitto]
+
+  store-guard:
+    build: .
+    restart: unless-stopped
+    env_file: guard.env
+    volumes:
+      - guard-data:/data
+      # The folder where your sales download puts its CSV files.
+      - ${SALES_FOLDER:-./sales}:/sales:ro
+    depends_on: [mosquitto]
+
+volumes:
+  guard-data:

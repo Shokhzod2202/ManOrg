@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { OwnOrderCorrect } from '../../../../../../../components/own-order-correct';
 import { OwnOrderReceive } from '../../../../../../../components/own-order-receive';
 import { OwnOrderShare } from '../../../../../../../components/own-order-share';
+import { PosBadge, type StockStatus } from '../../../../../../../components/pos-badge';
 import { ErrorNote, Loaded } from '../../../../../../../components/ui';
 import { get, patch } from '../../../../../../../lib/api';
 import { count, shortDate, won } from '../../../../../../../lib/format';
@@ -14,6 +15,9 @@ import { useAction, useLoad } from '../../../../../../../lib/use-load';
 interface Line {
   id: string;
   name: string;
+  /** Null: the store has no product for it (issue 209). */
+  productId?: string | null;
+  stockStatus?: StockStatus;
   /** The store's own product name now (issue 164). */
   productName: string;
   barcode: string | null;
@@ -51,6 +55,7 @@ interface Order {
   receivedAt: string | null;
   version: number;
   store: { name: string; phone: string | null; address: string | null };
+  posName?: string | null;
   lines: Line[];
 }
 
@@ -162,10 +167,14 @@ export default function OwnSupplierOrder() {
                               </div>
                             ) : null}
                             {l.barcode ? <div className="muted small">{l.barcode}</div> : null}
+                            <div className="no-print">
+                              <PosBadge status={l.stockStatus} posName={o.posName} />
+                            </div>
                           </div>
                         </div>
                       </td>
-                      <td className="num">
+                      {/* Wraps, so the table fits a phone (it was wider than the screen). */}
+                      <td className="num" style={{ whiteSpace: 'normal' }}>
                         {l.outOfStock ? (
                           <span className="danger-text">{t('Out of stock')}</span>
                         ) : l.unit === 'box' ? (
@@ -252,6 +261,7 @@ export default function OwnSupplierOrder() {
                 <OwnOrderReceive
                   orderId={o.id}
                   version={o.version}
+                  posName={o.posName}
                   lines={o.lines}
                   onDone={() => {
                     setReceiving(false);

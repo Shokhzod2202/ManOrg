@@ -19,6 +19,8 @@ import {
 import {
   type Invoice,
   NEW,
+  posWarning,
+  SKIP,
   type StockState,
   type TakeInPreview,
   takeInLines,
@@ -95,7 +97,8 @@ export function StockActions({ i, onChanged }: { i: Invoice; onChanged: () => vo
 
 /**
  * Each delivered product goes to the store's item with the same barcode, or the one matched last
- * time; every choice is shown and can be changed before it is saved.
+ * time; every choice is shown and can be changed before it is saved. With a POS, a product it has
+ * not got is flagged and left out of stock until the owner registers it (issue 209).
  */
 function TakeIn({
   path,
@@ -114,12 +117,14 @@ function TakeIn({
   const [picking, setPicking] = useState<string | null>(null);
   const act = useAction();
   const created = p.lines.filter((l) => rows[l.supplierProductId]?.productId === NEW).length;
+  const kept = p.lines.filter((l) => rows[l.supplierProductId]?.productId !== SKIP).length;
   const missing = p.lines.filter((l) => !rows[l.supplierProductId]?.productId).length;
   const set = (id: string, part: Partial<TakeInRow>) =>
     setRows((r) => ({ ...r, [id]: { ...r[id]!, ...part } }));
   const line = p.lines.find((l) => l.supplierProductId === picking);
   const choices: Pick[] = [
     ...(p.canCreate ? [{ id: NEW, name: t('Add as a new item') }] : []),
+    ...(!p.canCreate && p.posName ? [{ id: SKIP, name: t('Leave it out of stock') }] : []),
     ...(line?.match && !own.data?.items.some((o) => o.id === line.match!.id) ? [line.match] : []),
     ...(own.data?.items ?? []),
   ];
@@ -136,7 +141,10 @@ function TakeIn({
         const name =
           r.productId === NEW
             ? t('Add as a new item')
-            : (matched?.name ?? names[r.productId] ?? t('Choose your item'));
+            : r.productId === SKIP
+              ? t('Leave it out of stock')
+              : (matched?.name ?? names[r.productId] ?? t('Choose your item'));
+        const warning = r.productId === NEW ? null : posWarning(l.stockStatus);
         return (
           <View
             key={l.supplierProductId}
@@ -153,37 +161,44 @@ function TakeIn({
                 />
               ) : r.productId === NEW ? (
                 <Pill label={t('New item')} />
-              ) : l.barcodes.length ? null : (
+              ) : l.barcodes.length || r.productId === SKIP ? null : (
                 <Pill kind="bad" label={t('No barcode')} />
               )}
             </Row>
             {l.barcodes.length ? <Muted>{l.barcodes.join(' · ')}</Muted> : null}
+            {warning ? (
+              <Txt size={13} w={700} color={C.red} testID="pos-badge">
+                {t(warning, { pos: p.posName ?? '' })}
+              </Txt>
+            ) : null}
             <PickField
               label={t('Your item')}
               value={name}
               onPress={() => setPicking(l.supplierProductId)}
               testID="receive-item"
             />
-            <Row style={{ alignItems: 'flex-start' }}>
-              <View style={{ width: 104 }}>
-                <Field
-                  label={t('Quantity')}
-                  value={r.quantity}
-                  onChangeText={(v) =>
-                    set(l.supplierProductId, { quantity: v.replace(/\D/g, '').slice(0, 6) })
-                  }
-                  keyboardType="number-pad"
-                  selectTextOnFocus
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <DateField
-                  label={t('Expires on')}
-                  value={r.expiresOn}
-                  onChange={(v) => set(l.supplierProductId, { expiresOn: v })}
-                />
-              </View>
-            </Row>
+            {r.productId === SKIP ? null : (
+              <Row style={{ alignItems: 'flex-start' }}>
+                <View style={{ width: 104 }}>
+                  <Field
+                    label={t('Quantity')}
+                    value={r.quantity}
+                    onChangeText={(v) =>
+                      set(l.supplierProductId, { quantity: v.replace(/\D/g, '').slice(0, 6) })
+                    }
+                    keyboardType="number-pad"
+                    selectTextOnFocus
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <DateField
+                    label={t('Expires on')}
+                    value={r.expiresOn}
+                    onChange={(v) => set(l.supplierProductId, { expiresOn: v })}
+                  />
+                </View>
+              </Row>
+            )}
           </View>
         );
       })}
@@ -210,11 +225,19 @@ function TakeIn({
         </Muted>
       ) : null}
       {missing ? <Muted>{t('Choose your item for {n} more.', { n: missing })}</Muted> : null}
+      {p.lines.length > kept ? (
+        <Muted testID="receive-left-out">
+          {t('{n} stay out of stock. To include them, register them in {pos} first.', {
+            n: p.lines.length - kept,
+            pos: p.posName ?? '',
+          })}
+        </Muted>
+      ) : null}
       <ErrorNote error={act.error ?? own.error} />
       <Btn
         label={t('Add to stock')}
         busy={act.busy}
-        disabled={missing > 0}
+        disabled={missing > 0 || !kept}
         onPress={() => void save()}
         testID="take-in-save"
       />

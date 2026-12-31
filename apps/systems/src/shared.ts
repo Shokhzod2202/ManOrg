@@ -82,6 +82,7 @@ export * from '../../market-web/src/lib/invoice-rules';
 export * from '../../market-web/src/lib/finance-rules';
 export * from '../../market-web/src/lib/delivery-rules';
 export * from '../../market-web/src/lib/take-in';
+export { posWarning } from '../../market-web/src/lib/pos-words';
 export * from '../../market-web/src/lib/partner-docs';
 export * from '../../market-web/src/lib/shift-rules';
 export * from '../../market-web/src/lib/pick-copy';
