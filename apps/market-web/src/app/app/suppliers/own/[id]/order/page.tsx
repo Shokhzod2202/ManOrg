@@ -5,6 +5,7 @@ import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Chat, useChatUnread } from '../../../../../../components/chat';
 import { Icon } from '../../../../../../components/icons';
 import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
+import { PosBadge, type StockStatus } from '../../../../../../components/pos-badge';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
@@ -42,6 +43,7 @@ import { useAction, useLoad } from '../../../../../../lib/use-load';
 
 interface Item extends OwnSold {
   id: string;
+  stockStatus?: StockStatus;
   /** What the supplier calls it; the store's own name when it saved none (issue 164). */
   name: string;
   ownName: string;
@@ -66,6 +68,8 @@ interface Supplier {
   logoUrl?: string | null;
   mergedInto?: { id: string; name: string | null } | null;
   archived: boolean;
+  /** The store's POS (issue 209). */
+  posName?: string | null;
   categories?: SupplierCategory[];
   items: Item[];
 }
@@ -505,8 +509,8 @@ function OrderForm() {
                 if (!q) setCat('');
                 setQ(e.target.value);
               }}
-              placeholder={t('Search your items by name or barcode')}
-              aria-label={t('Search your items by name or barcode')}
+              placeholder={t('Search this list by name or barcode')}
+              aria-label={t('Search this list by name or barcode')}
               enterKeyHint="search"
             />
           </span>
@@ -725,6 +729,7 @@ function OrderForm() {
                         {unitText(i, l.quantity, l.unit)}
                         {price !== null ? ` · ${l.quantity} × ${won(price)}` : ''}
                       </span>
+                      <PosBadge status={i.stockStatus} posName={supplier.data?.posName} />
                     </span>
                     <b>{price !== null ? won(price * l.quantity) : '–'}</b>
                   </div>

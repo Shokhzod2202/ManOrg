@@ -105,7 +105,7 @@ for (const theme of ['modern', 'classic', 'warm', 'night'] as const satisfies re
         posts.push(path);
         return json(
           route,
-          { customSupplierId: 'own-2', name: 'KB Halal', items: 2, newProducts: 1 },
+          { customSupplierId: 'own-2', name: 'KB Halal', items: 2, linked: 1, newProducts: 0 },
           201,
         );
       }

@@ -124,6 +124,7 @@ describe('automatic stock-in of accepted deliveries (decided 2026-12-11)', () =>
       expiryAlertDays: [7, 3, 1],
       autoReceiveDeliveries: true,
       nearExpiryDays: null,
+      posName: null,
     });
     const audit = await auditFor(w.contractor.id, {
       organizationId: w.contractor.id,
