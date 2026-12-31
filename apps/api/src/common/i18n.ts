@@ -256,6 +256,14 @@ const KO: Record<string, string> = {
   'What you asked for is in the store now: {text}': '요청하신 상품이 매장에 들어왔습니다: {text}',
   'The store will not bring in {text}: {note}': '매장에서 {text} 상품을 들여오지 않습니다: {note}',
   'The store will not bring in {text}.': '매장에서 {text} 상품을 들여오지 않습니다.',
+  'A client took <b>{amount} won</b> of items to pay later, by {day}.':
+    '고객이 <b>{amount}원</b>어치 상품을 가져가고 {day}까지 결제하기로 했습니다.',
+  'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
+    '알림: 가져가신 상품 값 <b>{amount}원</b>을 오늘 {store}에 보내 주세요.',
+  'The store marked your <b>{amount} won</b> as paid. Thank you.':
+    '매장이 <b>{amount}원</b>을 결제 완료로 표시했습니다. 감사합니다.',
+  'The store closed your Pay later purchase of <b>{amount} won</b>. You owe nothing for it.':
+    '매장이 <b>{amount}원</b> 나중에 결제 건을 종료했습니다. 내실 금액이 없습니다.',
   'A client asked for a refund.': '고객이 환불을 요청했습니다.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     '<b>{amount}원</b> 쿠폰이 은행 문자로 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}). 입금 → 쿠폰에서 확인하세요.',
@@ -579,6 +587,14 @@ const UZ: Record<string, string> = {
   'What you asked for is in the store now: {text}': 'Siz soʻragan mahsulot doʻkonga keldi: {text}',
   'The store will not bring in {text}: {note}': 'Doʻkon {text} mahsulotini olib kelmaydi: {note}',
   'The store will not bring in {text}.': 'Doʻkon {text} mahsulotini olib kelmaydi.',
+  'A client took <b>{amount} won</b> of items to pay later, by {day}.':
+    'Mijoz <b>{amount} von</b>lik mahsulotni {day}gacha toʻlash sharti bilan oldi.',
+  'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
+    'Eslatma: olgan mahsulotlaringiz uchun bugun {store}ga <b>{amount} von</b> yuboring.',
+  'The store marked your <b>{amount} won</b> as paid. Thank you.':
+    'Doʻkon <b>{amount} von</b>ni toʻlangan deb belgiladi. Rahmat.',
+  'The store closed your Pay later purchase of <b>{amount} won</b>. You owe nothing for it.':
+    'Doʻkon <b>{amount} von</b>lik keyin toʻlash xaridingizni yopdi. U uchun qarzingiz yoʻq.',
   'A client asked for a refund.': 'Mijoz pulni qaytarishni soʻradi.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     '<b>{amount} von</b> kupon bank SMS orqali tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}). Toʻlovlar → Kuponlar boʻlimida koʻrib chiqing.',
@@ -895,6 +911,14 @@ const RU: Record<string, string> = {
   'What you asked for is in the store now: {text}': 'То, что вы просили, уже в магазине: {text}',
   'The store will not bring in {text}: {note}': 'Магазин не будет привозить {text}: {note}',
   'The store will not bring in {text}.': 'Магазин не будет привозить {text}.',
+  'A client took <b>{amount} won</b> of items to pay later, by {day}.':
+    'Клиент взял товары на <b>{amount} вон</b> с оплатой позже, до {day}.',
+  'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
+    'Напоминание: отправьте сегодня <b>{amount} вон</b> в {store} за взятые товары.',
+  'The store marked your <b>{amount} won</b> as paid. Thank you.':
+    'Магазин отметил ваши <b>{amount} вон</b> как оплаченные. Спасибо.',
+  'The store closed your Pay later purchase of <b>{amount} won</b>. You owe nothing for it.':
+    'Магазин закрыл вашу покупку «Оплатить позже» на <b>{amount} вон</b>. Вы за неё ничего не должны.',
   'A client asked for a refund.': 'Клиент попросил возврат.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     'Купон на <b>{amount} вон</b> одобрен по банковскому SMS, но поступило <b>{paid} вон</b> (отправитель {depositor}). Проверьте в разделе Платежи → Купоны.',

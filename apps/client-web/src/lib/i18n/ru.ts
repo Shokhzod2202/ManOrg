@@ -599,6 +599,26 @@ export const ru: Record<string, string> = {
   'Answers come from the store’s own list. Stock can change while you are on your way.':
     'Ответы берутся из списка магазина. Пока вы в пути, наличие может измениться.',
   'Ask what the store has': 'Спросить, что есть в магазине',
+  // Decided 2026-12-30: Pay later.
+  'You still have a purchase to pay here.': 'У вас здесь есть неоплаченная покупка.',
+  'See it': 'Посмотреть',
+  'Pay later is for up to {amount}.': 'Оплатить позже можно до {amount}.',
+  'In a hurry? Pay later': 'Спешите? Оплатите позже',
+  'Take the items now and send {amount} by {day}.':
+    'Возьмите товары сейчас, а до {day} отправьте {amount}.',
+  'You owe the store until then. If you bring the items back, tell the store: only they can close it.':
+    'До этого дня вы должны магазину. Если вернёте товары, сообщите магазину: закрыть покупку может только он.',
+  'Take now, pay by {day}': 'Взять сейчас, оплатить до {day}',
+  'This was due on {day}. Please send {amount} now, or message the store.':
+    'Срок ({day}) прошёл. Отправьте {amount} сейчас или напишите магазину.',
+  'You can leave with the items. Send {amount} by {day}, from anywhere.':
+    'Можно уходить с товарами. До {day} отправьте {amount} откуда угодно.',
+  'Show the pass at the door': 'Показать пропуск на выходе',
+  'Pay by {day}': 'Оплатить до {day}',
+  'Pays by {day}': 'Оплатит до {day}',
+  'This page updates by itself.': 'Эта страница обновляется сама.',
+  'We are matching your transfer with the bank’s message. This takes up to a minute.':
+    'Сверяем ваш перевод с сообщением банка. Это займёт до минуты.',
   // Membership
   Membership: 'Членство',
   'Until {date}': 'До {date}',

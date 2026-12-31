@@ -584,6 +584,26 @@ export const ko: Record<string, string> = {
   'Answers come from the store’s own list. Stock can change while you are on your way.':
     '답변은 매장의 자체 목록에서 나옵니다. 오시는 동안 재고가 바뀔 수 있습니다.',
   'Ask what the store has': '매장에 있는 상품 물어보기',
+  // Decided 2026-12-30: Pay later.
+  'You still have a purchase to pay here.': '아직 결제하지 않은 구매가 있어요.',
+  'See it': '보기',
+  'Pay later is for up to {amount}.': '나중에 결제는 {amount}까지 가능해요.',
+  'In a hurry? Pay later': '바쁘세요? 나중에 결제',
+  'Take the items now and send {amount} by {day}.':
+    '지금 상품을 가져가고 {day}까지 {amount}을 보내 주세요.',
+  'You owe the store until then. If you bring the items back, tell the store: only they can close it.':
+    '그때까지 매장에 낼 금액으로 남아요. 상품을 돌려주면 매장에 알려 주세요. 매장만 종료할 수 있어요.',
+  'Take now, pay by {day}': '지금 가져가고 {day}까지 결제',
+  'This was due on {day}. Please send {amount} now, or message the store.':
+    '{day}까지였어요. 지금 {amount}을 보내거나 매장에 메시지를 보내 주세요.',
+  'You can leave with the items. Send {amount} by {day}, from anywhere.':
+    '상품을 가지고 나가셔도 돼요. {day}까지 어디서든 {amount}을 보내 주세요.',
+  'Show the pass at the door': '문에서 보여줄 패스 열기',
+  'Pay by {day}': '{day}까지 결제',
+  'Pays by {day}': '{day}까지 결제 예정',
+  'This page updates by itself.': '이 페이지는 자동으로 업데이트돼요.',
+  'We are matching your transfer with the bank’s message. This takes up to a minute.':
+    '은행 문자와 이체 내역을 맞춰 보고 있어요. 최대 1분 걸려요.',
   // Membership
   Membership: '멤버십',
   'Until {date}': '{date}까지',

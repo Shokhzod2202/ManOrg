@@ -371,9 +371,9 @@ export class ClientController {
   pay(
     @CurrentUser() user: AuthUser,
     @Param('storeId', uuid) storeId: string,
-    @ZodBody(paySchema) body: { couponAmount: number },
+    @ZodBody(paySchema) body: { couponAmount: number; payLater: boolean },
   ) {
-    return this.clients.pay(user.userId, storeId, body.couponAmount);
+    return this.clients.pay(user.userId, storeId, body.couponAmount, body.payLater);
   }
 
   @Get('purchases')

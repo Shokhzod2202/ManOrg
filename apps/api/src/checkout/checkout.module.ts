@@ -16,6 +16,7 @@ import { AskStoreService } from './ask-store.service';
 import { ClientChatService } from './client-chat.service';
 import { CouponOrdersService } from './coupon-orders.service';
 import { PickupOrdersService } from './pickup-orders.service';
+import { PayLaterService } from './pay-later.service';
 import { SpeakerController, SpeakerLinkController } from './speaker.controller';
 import { SpeakerService } from './speaker.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
@@ -43,8 +44,9 @@ import { UnregisteredScansService } from './unregistered-scans.service';
     PickupOrdersService,
     BankSmsService,
     UnregisteredScansService,
+    PayLaterService,
     SpeakerService,
   ],
-  exports: [UnregisteredScansService, MembershipService],
+  exports: [UnregisteredScansService, PayLaterService, MembershipService],
 })
 export class CheckoutModule {}

@@ -232,6 +232,7 @@ describe('store manager (decided 2026-12-26)', () => {
     'checkout.manage',
     'checkout.refund',
     'checkout.transfers.reapprove',
+    'checkout.pay_later',
     'checkout.coupons.adjust',
     'checkout.membership.manage',
     'checkout.points.adjust',

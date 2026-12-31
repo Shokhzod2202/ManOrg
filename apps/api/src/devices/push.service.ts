@@ -49,6 +49,9 @@ export const PUSH_TYPES = new Set([
   'client.item_request',
   'client.refund_decided',
   'client.points_added',
+  // Decided 2026-12-30: Pay later, on its last day and once the store settled it.
+  'client.pay_later_due',
+  'client.pay_later_settled',
   'client.chat_message',
   // Decided 2026-12-30 (owner, native apps plan): everything that waits for a person's answer, and
   // the answers to what they asked. A new HayPay transfer has a client standing at the door.
