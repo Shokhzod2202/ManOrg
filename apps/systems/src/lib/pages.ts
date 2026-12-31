@@ -23,6 +23,7 @@ const PAGES = {
   store: new RegExp(
     `^/app/customers/(?!settings$)${ID}(\\?tab=(order|orders|chat|documents|terms))?$`,
   ),
+  map: /^\/app\/map$/,
   invoices: /^\/app\/invoices$/,
   payments: /^\/app\/payments$/,
   // "Forgot to end shift?" opens it with the day and the start.

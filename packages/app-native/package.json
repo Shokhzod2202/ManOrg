@@ -13,6 +13,7 @@
     "@manorg/app-core": "workspace:*"
   },
   "peerDependencies": {
+    "@maplibre/maplibre-react-native": "*",
     "expo": "*",
     "expo-audio": "*",
     "expo-camera": "*",
@@ -40,6 +41,7 @@
     "@expo/metro-runtime": "~58.0.19",
     "@expo/ui": "~58.2.1",
     "@manorg/config": "workspace:*",
+    "@maplibre/maplibre-react-native": "^11.5.2",
     "@types/node": "^22.19.0",
     "@types/react": "~19.3.0",
     "expo": "~58.1.5",

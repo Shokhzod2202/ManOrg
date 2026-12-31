@@ -154,7 +154,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "HAYDAR SYSTEMS checks that you are at your workplace when you start a shift. Your place is not kept.",
+          "locationWhenInUsePermission": "HAYDAR SYSTEMS checks that you are at your workplace when you start a shift, and shows places near you on the map. Your place is not kept.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false
