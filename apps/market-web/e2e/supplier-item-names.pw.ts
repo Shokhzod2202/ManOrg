@@ -96,7 +96,7 @@ for (const [theme, width, height] of [
       width,
     );
     // Both names find it.
-    const search = page.getByLabel('Search your items by name or barcode');
+    const search = page.getByLabel('Search this list by name or barcode');
     for (const q of ['увелка', 'rye flour']) {
       await search.fill(q);
       await expect(cards).toHaveCount(1);

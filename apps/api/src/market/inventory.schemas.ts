@@ -199,15 +199,42 @@ export const stockSettingsSchema = z
      * Null stores the default (7).
      */
     nearExpiryDays: z.number().int().min(0).max(365).nullable().optional(),
+    /**
+     * Decided 2026-12-30 (owner, issue 209): the POS the store's products come from, such as
+     * UP Solution. Null: it has none.
+     */
+    posName: z.string().trim().min(1).max(40).nullable().optional(),
   })
   .refine(
     (v) =>
       v.expiryAlertDays !== undefined ||
       v.autoReceiveDeliveries !== undefined ||
-      v.nearExpiryDays !== undefined,
+      v.nearExpiryDays !== undefined ||
+      v.posName !== undefined,
     'Send at least one setting.',
   );
 export type StockSettingsInput = z.infer<typeof stockSettingsSchema>;
+
+/** The products the store's POS has, as its sync reports them: by product id or barcode. */
+export const posProductsSchema = z.strictObject({
+  products: z
+    .array(
+      z
+        .strictObject({
+          productId: z.uuid().optional(),
+          barcode: z.string().trim().min(1).max(64).optional(),
+        })
+        .refine((v) => !!v.productId !== !!v.barcode, 'Give a productId or a barcode.'),
+    )
+    .min(1)
+    .max(1000),
+});
+export type PosProductsInput = z.infer<typeof posProductsSchema>;
+
+/** How far back the list of unregistered products looks. */
+export const unregisteredQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(365).default(60),
+});
 
 /** Decided 2026-12-13 (owner, #53): Auto Stock In for one supplier of this store. */
 export const supplierAutoStockInSchema = z.strictObject({ on: z.boolean() });

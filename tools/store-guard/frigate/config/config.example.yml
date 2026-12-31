@@ -1,0 +1,67 @@
+# Copy to config.yml. Cameras are any RTSP source: only the addresses change, never store-guard.
+mqtt:
+  host: mosquitto
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU # CPU for a laptop at home
+# model: copy the OpenVINO model block from "Object detectors" in Frigate's documentation.
+
+go2rtc:
+  streams:
+    door: rtsp://{FRIGATE_CAM_USER}:{FRIGATE_CAM_PASS}@{FRIGATE_DOOR_HOST}:554/stream1
+    door_sub: rtsp://{FRIGATE_CAM_USER}:{FRIGATE_CAM_PASS}@{FRIGATE_DOOR_HOST}:554/stream2
+    kiosk: rtsp://{FRIGATE_CAM_USER}:{FRIGATE_CAM_PASS}@{FRIGATE_KIOSK_HOST}:554/stream1
+    kiosk_sub: rtsp://{FRIGATE_CAM_USER}:{FRIGATE_CAM_PASS}@{FRIGATE_KIOSK_HOST}:554/stream2
+
+# Faces and number plates are never recognised, and sound is never recorded (Korean law).
+face_recognition:
+  enabled: false
+lpr:
+  enabled: false
+audio:
+  enabled: false
+ffmpeg:
+  output_args:
+    record: preset-record-generic # video only
+
+record:
+  enabled: true
+  motion:
+    days: 3
+  alerts:
+    retain:
+      days: 30
+  detections:
+    retain:
+      days: 30
+
+objects:
+  track: [person]
+
+cameras:
+  door:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/door
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/door_sub
+          roles: [detect]
+    detect: { width: 640, height: 360, fps: 5 }
+    zones: # draw both in Frigate's own page; these are only a start
+      door_inside:
+        coordinates: 0,0.5,1,0.5,1,1,0,1
+      door_out:
+        coordinates: 0,0,1,0,1,0.5,0,0.5
+  kiosk:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/kiosk
+          roles: [record]
+        - path: rtsp://127.0.0.1:8554/kiosk_sub
+          roles: [detect]
+    detect: { width: 640, height: 360, fps: 5 }
+    zones:
+      kiosk_area:
+        coordinates: 0.25,0.25,0.75,0.25,0.75,1,0.25,1

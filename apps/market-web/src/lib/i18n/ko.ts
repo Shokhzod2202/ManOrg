@@ -3373,6 +3373,61 @@ export const ko: Record<string, string> = {
   Decrease: '줄임',
   '{n} change': '변경 {n}건',
   '{n} changes': '변경 {n}건',
+  // Suppliers’ items without a product, and the POS (issue 209)
+  'Add to the list': '목록에 추가',
+  'Added {name}. Set its box size and price below.':
+    '추가됨: {name}. 아래에서 박스 수량과 가격을 정하세요.',
+  'Barcode (optional)': '바코드 (선택)',
+  'Copy list': '목록 복사',
+  'Counts as received. It isn’t your product, so it adds no stock.':
+    '받은 것으로 계산됩니다. 내 상품이 아니라서 재고에는 들어가지 않습니다.',
+  'Everything your suppliers send is among your products.':
+    '공급업체가 보내는 상품이 모두 내 상품에 있습니다.',
+  'Everything your suppliers send is registered in {pos}.':
+    '공급업체가 보내는 상품이 모두 {pos}에 등록되어 있습니다.',
+  'Give it the supplier’s price list as a file or photos. It fills this list; your products stay as they are.':
+    '공급업체의 가격표를 파일이나 사진으로 주세요. 이 목록만 채우고 내 상품은 그대로 둡니다.',
+  'Import the price list with your AI assistant': 'AI 비서로 가격표 가져오기',
+  'Is it one of your products? Find it to link them': '내 상품 중 하나인가요? 찾아서 연결하세요',
+  'Leave it out of stock': '재고에 넣지 않기',
+  'Link to {name}': '연결: {name}',
+  'Linked to your product': '내 상품과 연결됨',
+  'Name or barcode': '이름 또는 바코드',
+  'Name, as {supplier} calls it': '{supplier}에서 쓰는 이름',
+  'No items yet. Scan or type what this supplier sells.':
+    '아직 상품이 없습니다. 이 공급업체가 파는 상품을 스캔하거나 입력하세요.',
+  'None of these? Add “{q}” to this list only': '여기에 없나요? “{q}” 이 목록에만 추가',
+  'Not among your products': '내 상품에 없음',
+  'Not in {pos}': '{pos}에 없음',
+  'Not one of your products': '내 상품이 아님',
+  'Not one of your products. Add “{q}” to this list only':
+    '내 상품에 없습니다. “{q}” 이 목록에만 추가',
+  'On a supplier’s list: {name}': '공급업체 목록에 있음: {name}',
+  'Only on this supplier’s list. Your own products and stock stay as they are.':
+    '이 공급업체 목록에만 추가됩니다. 내 상품과 재고는 그대로입니다.',
+  'Orders of it go into the stock of {name}.': '주문한 상품은 이 재고로 들어갑니다: {name}',
+  'Register these in {pos}. They leave this list after the next sync.':
+    '{pos}에 등록하세요. 다음 동기화 후 이 목록에서 사라집니다.',
+  'Search this list by name or barcode': '이름이나 바코드로 이 목록 검색',
+  'Suppliers sent these, and they are not among your products.':
+    '공급업체가 보낸 상품인데 내 상품에는 없습니다.',
+  'Supplier’s code': '공급업체 코드',
+  'Supplier’s name for it': '공급업체 상품명',
+  'Take the link off': '연결 해제',
+  'The POS your products come from:': '상품이 등록된 POS:',
+  'This product isn’t registered in the POS ({pos})': 'POS({pos})에 등록되지 않은 상품입니다',
+  'What suppliers send that it hasn’t got is then marked, on orders and deliveries.':
+    '공급업체가 보내는 상품 중 POS에 없는 것은 주문과 배송에 표시됩니다.',
+  'You can order it all the same. When you add a product with this barcode, it is linked by itself.':
+    '그래도 주문할 수 있습니다. 이 바코드로 상품을 추가하면 자동으로 연결됩니다.',
+  'and {n} more': '외 {n}건',
+  'e.g. UP Solution': '예: UP Solution',
+  '{n} from the last {days} days and what is coming': '최근 {days}일과 예정된 주문에서 {n}개',
+  '{n} stay out of stock. To include them, register them in {pos} first.':
+    '{n}개는 재고에 넣지 않습니다. 넣으려면 먼저 {pos}에 등록하세요.',
+  '{supplier} · delivery {date}': '{supplier} · 배송 {date}',
+  '{supplier} · order #{n} · {date}': '{supplier} · 주문 #{n} · {date}',
+  '{supplier} · order for {date}': '{supplier} · {date} 주문',
   // Decided 2026-12-30: a sales file from a kiosk or POS.
   'Bring in a sales file': '판매 파일 가져오기',
   'From a kiosk or POS that cannot connect': '연결할 수 없는 키오스크나 포스에서',
