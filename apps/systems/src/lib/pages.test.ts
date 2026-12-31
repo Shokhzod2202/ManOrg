@@ -8,6 +8,7 @@ describe('pages the app draws', () => {
     expect(pageName('/app/inventory?view=expiring')).toBe('stock');
     expect(pageName('/app/distributors')).toBe('suppliers');
     expect(pageName('/app/distributors/7f3c-1?tab=catalog')).toBe('supplier');
+    expect(pageName('/app/distributors/7f3c-1/settings')).toBe('supplierSettings');
     expect(pageName('/app/distributors/7f3c-1?tab=invoices')).toBe('supplier');
     expect(pageName('/app/invoices')).toBe('invoices');
     expect(pageName('/app/distributors/7f3c-1?tab=money')).toBe('supplier');
@@ -15,6 +16,15 @@ describe('pages the app draws', () => {
     expect(pageName('/app/distributors/7f3c-1?tab=documents')).toBe('supplier');
     expect(pageName('/app/payments')).toBe('payments');
     expect(pageName('/app/order?supplier=7f3c-1&review=1')).toBe('order');
+    for (const q of ['', '?changes=1', '?contractor=7f3c-1', '?contractor=7f3c-1&date=2026-12-31'])
+      expect(pageName(`/app/deliveries${q}`)).toBe('deliveries');
+    for (const q of ['', '?date=2026-12-30', '?date=2026-12-30&end=1', '?add=7f3c-1&n=12'])
+      expect(pageName(`/app/output${q}`)).toBe('output');
+    expect(pageName('/app/output-history')).toBe('outputHistory');
+    expect(pageName('/app/tasks?done=2026-12-30#task-1f')).toBe('tasks');
+    expect(pageName('/app/hours')).toBe('hours');
+    expect(pageName('/app/ingredients')).toBe('ingredients');
+    expect(pageName('/app/ingredient-orders#io-7f3c')).toBe('ingredientOrders');
     expect(pageName('/app/truck')).toBe('truck');
     expect(pageName('/app/shifts')).toBe('shifts');
     expect(pageName('/app/map')).toBe('map');
@@ -31,6 +41,7 @@ describe('pages the app draws', () => {
       '/app/distributors/7f3c-1?tab=else',
       '/app/order/standing',
       '/app/suppliers',
+      '/app/deliveries?status=draft',
       '/app/suppliers/own/7f3c-1',
       '/app/payments/requests',
       '/app/orders/automation',

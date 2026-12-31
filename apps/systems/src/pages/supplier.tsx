@@ -8,6 +8,7 @@ import {
   ErrorNote,
   H2,
   Icon,
+  IconBtn,
   LinkBtn,
   List,
   ListRow,
@@ -42,14 +43,17 @@ import type { PageProps } from './props';
 
 type Tab = 'catalog' | 'invoices' | 'finance' | 'chat' | 'documents';
 const TABS: PageTab<Tab>[] = [
-  ['catalog', mark('Catalog'), 'tag'],
+  ['catalog', mark('Order'), 'tag'],
   ['invoices', mark('Invoices'), 'receipt'],
   ['finance', mark('Finance'), 'wallet'],
   ['chat', mark('Chat'), 'chat'],
   ['documents', mark('Documents'), 'doc'],
 ];
 
-/** One supplier: its catalog to order from, and the way to its invoices, money, chat and papers. */
+/**
+ * One supplier: ordering first, then its invoices, money, chat and papers. What is changed rarely
+ * is behind the gear.
+ */
 export function SupplierPage({ path, bottom }: PageProps) {
   const id = path.split('?')[0]!.split('/').at(-1)!;
   const org = useOrg();
@@ -80,19 +84,15 @@ export function SupplierPage({ path, bottom }: PageProps) {
   if (!s)
     return (
       <Page bottom={bottom}>
-        <Loaded<unknown> state={list.data && runs ? past : list}>
-          {() => (
-            <Card>
-              <Txt>{t('This supplier is not in your list, or has not approved you yet.')}</Txt>
-              <LinkBtn label={t('Back to Suppliers')} onPress={() => go('/app/distributors')} />
-            </Card>
-          )}
-        </Loaded>
+        <Loaded<unknown> state={list.data && runs ? past : list}>{() => <NotYours />}</Loaded>
       </Page>
     );
   const head = (
     <>
-      <SupplierHead s={s} />
+      <SupplierHead
+        s={s}
+        onSettings={runs ? () => go(`/app/distributors/${id}/settings`) : undefined}
+      />
       <PageTabs tabs={tabs} tab={tab} badges={{ chat: unread }} onTab={setTab} />
     </>
   );
@@ -115,7 +115,6 @@ export function SupplierPage({ path, bottom }: PageProps) {
       <Page bottom={bottom} testID="supplier-documents">
         {head}
         <SharedDocs partnerId={id} />
-        {runs ? <LeaveSupplier s={s} /> : null}
       </Page>
     );
   if (tab === 'chat')
@@ -174,7 +173,60 @@ function PastSupplierPage({ p, bottom }: { p: PastSupplier; bottom: number }) {
   );
 }
 
-function SupplierHead({ s, children }: { s: Supplier; children?: ReactElement | null }) {
+/** Standing orders, keeping this supplier oneself, and disconnecting it. */
+export function SupplierSettings({ path, bottom }: PageProps) {
+  const id = path.split('/').at(-2)!;
+  const runs = runsIt(useOrg());
+  const go = useOpen();
+  const list = useLoad<{ items: Supplier[] }>('/market/suppliers');
+  return (
+    <Page bottom={bottom} testID="supplier-settings">
+      <Loaded state={list}>
+        {(d) => {
+          const s = d.items.find((x) => x.organization.id === id && x.status === 'approved');
+          if (!s || !runs) return <NotYours />;
+          return (
+            <>
+              <SupplierHead s={s} />
+              {s.organization.type === 'distributor' ? (
+                <List>
+                  <ListRow first onPress={() => go('/app/order/standing')} testID="so-open">
+                    <Icon name="cal" size={20} color={C.main} />
+                    <Txt w={700} style={{ flex: 1 }}>
+                      {t('Standing orders')}
+                    </Txt>
+                    <Icon name="right" size={18} color={C.muted} />
+                  </ListRow>
+                </List>
+              ) : null}
+              <LeaveSupplier s={s} />
+            </>
+          );
+        }}
+      </Loaded>
+    </Page>
+  );
+}
+
+function NotYours() {
+  const go = useOpen();
+  return (
+    <Card>
+      <Txt>{t('This supplier is not in your list, or has not approved you yet.')}</Txt>
+      <LinkBtn label={t('Back to Suppliers')} onPress={() => go('/app/distributors')} />
+    </Card>
+  );
+}
+
+function SupplierHead({
+  s,
+  onSettings,
+  children,
+}: {
+  s: Supplier;
+  onSettings?: () => void;
+  children?: ReactElement | null;
+}) {
   return (
     <Row gap={12}>
       <SupplierLogo type={s.organization.type} url={s.organization.logoUrl} size={50} />
@@ -196,6 +248,14 @@ function SupplierHead({ s, children }: { s: Supplier; children?: ReactElement | 
         </Muted>
         {children}
       </View>
+      {onSettings ? (
+        <IconBtn
+          name="gear"
+          label={t('Supplier settings')}
+          onPress={onSettings}
+          testID="supplier-gear"
+        />
+      ) : null}
     </Row>
   );
 }

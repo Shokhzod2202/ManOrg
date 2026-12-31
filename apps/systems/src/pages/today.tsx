@@ -26,6 +26,7 @@ import { PushOffer } from '../parts/push-offer';
 import { SellerOrders } from '../parts/selling/orders';
 import { ChangesToDecide } from '../parts/selling/changes';
 import { CorrectionsWaiting } from '../parts/invoices/corrections';
+import { MyHours, ProducerAdminDay, ProducerEmployeeDay } from '../parts/today/producer';
 import { Announcements } from '../parts/today/announcements';
 import { Expiring, StoreToday } from '../parts/today/store';
 import { SellerTiles } from '../parts/today/tiles';
@@ -73,7 +74,15 @@ export function Today({ bottom }: PageProps) {
         {org.organization.type === 'contractor' && runsIt(org) ? (
           <StoreToday admin={org.role === 'admin'} />
         ) : null}
+        {org.organization.type === 'provider' ? (
+          org.role === 'admin' ? (
+            <ProducerAdminDay />
+          ) : (
+            <ProducerEmployeeDay />
+          )
+        ) : null}
         <MyTasks everyone={runsIt(org)} />
+        {org.organization.type === 'provider' && org.role !== 'admin' ? <MyHours /> : null}
         {org.organization.type !== 'provider' && !runsIt(org) ? <Expiring /> : null}
       </View>
     </Page>

@@ -24,6 +24,8 @@ import {
   tokens,
   WHO,
 } from '@manorg/app-native';
+import type { BoardView, ProductSort } from '../shared';
+import { arrivalState, stopArrival } from './arrival';
 import { type Membership, openOrgs, pickOrg } from './menu';
 import { orgId, setOrgId } from './org';
 import { clearOutbox, loadOutbox } from './outbox';
@@ -39,6 +41,9 @@ export interface Me {
     smartDefaults?: boolean;
     supplierOrder?: Record<string, string[]>;
     showShiftPlan?: boolean;
+    /** How a producer's order board and product lists look for this person. */
+    ordersView?: BoardView;
+    productSort?: ProductSort;
   };
 }
 
@@ -134,6 +139,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setOrgId(null);
       db.set(WHO, null);
       db.set(ORG, null);
+      void stopArrival().catch(() => undefined);
       void copies.clear();
       void clearOutbox();
     });
@@ -146,6 +152,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       awake();
     };
   }, [reloadMe]);
+
+  // Watches for the workplace that is open, when the person turned the reminder on.
+  const here = org?.organization.id;
+  useEffect(() => {
+    if (here) void arrivalState(here).catch(() => undefined);
+  }, [here]);
 
   const chooseOrg = useCallback(
     (id: string) => {

@@ -6,6 +6,7 @@ import { C, t } from '@manorg/app-native';
 import { bare } from '../src/lib/links';
 import { menuFor } from '../src/lib/menu';
 import { useSession } from '../src/lib/session';
+import { pageName } from '../src/lib/pages';
 import { pageFor } from '../src/pages';
 import { AppBar } from '../src/parts/app-bar';
 import { OfficeView } from '../src/parts/office-view';
@@ -28,7 +29,13 @@ export default function OnePage() {
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
       <AppBar
-        title={item && item.path !== '/app' ? t(item.label) : org.organization.name}
+        title={
+          pageName(path) === 'supplierSettings'
+            ? t('Supplier settings')
+            : item && item.path !== '/app'
+              ? t(item.label)
+              : org.organization.name
+        }
         onBack={inside ?? (() => (router.canGoBack() ? router.back() : router.replace('/first')))}
       />
       <WaitingNote />

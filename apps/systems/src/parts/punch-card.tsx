@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
-import * as Crypto from 'expo-crypto';
 import {
-  api,
   ApiError,
   bad,
   Btn,
@@ -25,30 +23,14 @@ import {
 } from '@manorg/app-native';
 import { dayText, seoulTime } from '../lib/days';
 import { useOpen } from '../lib/open';
+import {
+  type Place,
+  type PunchAction as Action,
+  punchPlace,
+  type PunchState,
+  sendPunch,
+} from '../lib/punch';
 import { mark } from '../shared';
-
-type Action = 'start' | 'pause' | 'resume' | 'end';
-interface PunchState {
-  serverTime: string;
-  status: 'off' | 'working' | 'paused';
-  needsLocation?: boolean;
-  startNeedsLocation?: boolean;
-  startRadiusM?: number;
-  allowedActions: Action[];
-  current: { startedAt: string; workedMinutes: number } | null;
-  todayPlan: { startDate: string; endDate: string; startTime: string; endTime: string } | null;
-  /** A producer's staff log the day's output before the shift can end. */
-  endNeedsOutput?: boolean;
-  endRequested?: boolean;
-  openShiftDate?: string | null;
-  endRefused?: { shiftDate: string } | null;
-  outsideNotice?: {
-    action: Action;
-    occurredAt: string;
-    shiftDate: string;
-    startedAt: string;
-  } | null;
-}
 
 const LABEL: Record<Action, string> = {
   start: mark('Start shift'),
@@ -103,11 +85,10 @@ export function PunchCard({ onPunched }: { onPunched?: () => void } = {}) {
       setError(null);
       setDone(null);
       try {
-        let location: { latitude: number; longitude: number; accuracy?: number } | undefined;
+        let location: Place | undefined;
         if (needsPlace) {
-          const p = await whereAmI(true);
-          if (p && typeof p === 'object')
-            location = { latitude: p.lat, longitude: p.lng, accuracy: p.accuracy };
+          const p = await punchPlace();
+          if (typeof p === 'object') location = p;
           // Only a start is refused without a place, so nobody is ever stuck on a shift.
           else if (action === 'start') {
             setLocationOff(p === 'denied');
@@ -121,11 +102,7 @@ export function PunchCard({ onPunched }: { onPunched?: () => void } = {}) {
             return;
           }
         }
-        const next = await api.post<PunchState>(
-          '/punch',
-          { action, ...(location ? { location } : {}) },
-          { idempotencyKey: Crypto.randomUUID() },
-        );
+        const next = await sendPunch(action, location);
         setData(next);
         onPunched?.();
         if (next.endRefused) {

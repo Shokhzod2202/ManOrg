@@ -6287,6 +6287,24 @@ button.co-need {
   padding: 0;
 }
 
+/* The public privacy page: comfortable lines on a phone and on a computer. */
+.privacy {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+.privacy h1 {
+  /* The longest Russian word fits a 360 px phone. */
+  font-size: clamp(1.5rem, 7.4vw, 2rem);
+}
+.privacy ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.privacy li + li {
+  margin-top: 8px;
+}
+
 /* Decided 2026-12-29 (issue 167): the days of a reminder, all seven in view on the narrowest phone. */
 .week-days {
   display: grid;

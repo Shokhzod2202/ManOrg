@@ -45,7 +45,7 @@ export const OWN_TEXTS: Record<string, { ko: string; uz: string; ru: string }> =
   },
   'Open phone settings': {
     ko: '휴대폰 설정 열기',
-    uz: 'Telefon sozlamalarini ochish',
-    ru: 'Открыть настройки телефона',
+    uz: 'Sozlamalarni ochish',
+    ru: 'Открыть настройки',
   },
 };

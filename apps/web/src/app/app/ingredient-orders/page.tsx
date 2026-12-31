@@ -14,23 +14,13 @@ import {
   type Schemas,
 } from '../../../lib/api';
 import { t } from '../../../lib/i18n';
+import { ingredientBoard, remindFrom } from '../../../lib/ingredient-orders';
 import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 
 type IngOrder = Schemas['IngredientOrder'];
 
 const won = (n: number) => `₩${n.toLocaleString('en-US')}`;
-const DONE_SHOWN = 30;
-/** Employees see what arrived in the last 3 days open at the top, as on Home. */
-const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
-/** As the API: "Remind again" once an hour, counted from the order or the last reminder. */
-const REMIND_EVERY_MS = 60 * 60 * 1000;
-
-/** When "Remind again" works next; null when it works now. */
-function remindFrom(o: IngOrder, now = Date.now()): Date | null {
-  const next = new Date(o.remindedAt ?? o.createdAt).getTime() + REMIND_EVERY_MS;
-  return next > now ? new Date(next) : null;
-}
 
 /**
  * Decided 2026-12-03: ingredient orders have their own page (in More), apart from Tasks. Three
@@ -48,13 +38,7 @@ export default function IngredientOrdersPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const items = data?.items ?? [];
-  const toBuy = items.filter((o) => o.status === 'requested');
-  const bought = items.filter((o) => o.status === 'fulfilled');
-  const checked = items.filter((o) => o.status === 'checked').slice(0, DONE_SHOWN);
-  const shops = [...new Set(toBuy.map((o) => o.ingredient.source))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const { toBuy, shops, bought, checked, arrived, earlier } = ingredientBoard(data?.items ?? []);
 
   // A link from Ingredients or a notice opens here, at that order.
   useEffect(() => {
@@ -109,8 +93,6 @@ export default function IngredientOrdersPage() {
         ))}
       </details>
     ) : null;
-  const recentFrom = Date.now() - RECENT_MS;
-  const isRecent = (o: IngOrder) => !!o.checkedAt && Date.parse(o.checkedAt) >= recentFrom;
 
   // Decided 2026-12-16 (owner): employees check in what was bought, so it comes before To buy.
   const boughtBlock = bought.length ? (
@@ -161,9 +143,7 @@ export default function IngredientOrdersPage() {
       <ErrorBox error={error ?? err} onRetry={reload} />
       <Flash msg={msg} />
       {loading && !data ? <Loading /> : null}
-      {admin
-        ? null
-        : arrivedCard(checked.filter(isRecent), true, t('Arrived · ready to use'), 'ing-arrived')}
+      {admin ? null : arrivedCard(arrived, true, t('Arrived · ready to use'), 'ing-arrived')}
       {admin ? null : boughtBlock}
       {data && !toBuy.length && !bought.length ? (
         <Empty>{t('Nothing to buy or check. New ingredient orders appear here.')}</Empty>
@@ -176,15 +156,12 @@ export default function IngredientOrdersPage() {
             {t('To buy')}
             <span className="pill bad">{toBuy.length}</span>
           </h2>
-          {shops.map((shop) => {
-            const list = toBuy.filter((o) => o.ingredient.source === shop);
-            const priced = list.filter((o) => o.packPrice !== null && o.packPrice !== undefined);
-            const cost = priced.reduce((n, o) => n + (o.packPrice ?? 0) * o.quantity, 0);
+          {shops.map(({ shop, list, cost }) => {
             return (
               <div key={shop} className="card io-shop">
                 <div className="row between wrap">
                   <b className="io-shop-name">{shop || t('No place set')}</b>
-                  {priced.length ? (
+                  {cost !== null ? (
                     <span className="muted small">
                       {t('about {amount}', { amount: won(cost) })}
                     </span>
@@ -232,12 +209,7 @@ export default function IngredientOrdersPage() {
 
       {admin
         ? arrivedCard(checked, false, t('Arrived'), 'ing-arrived')
-        : arrivedCard(
-            checked.filter((o) => !isRecent(o)),
-            false,
-            t('Arrived earlier'),
-            'ing-arrived-earlier',
-          )}
+        : arrivedCard(earlier, false, t('Arrived earlier'), 'ing-arrived-earlier')}
     </div>
   );
 }

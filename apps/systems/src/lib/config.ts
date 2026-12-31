@@ -6,4 +6,4 @@ export const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://haydar.
 /** The store and distributor website, and the producers' one: office pages open from them. */
 export const STORE_WEB = API_ORIGIN;
 export const BAKERY_WEB = `${API_ORIGIN}/bakery`;
-export const PRIVACY_URL = `${API_ORIGIN}/client/privacy`;
+export const PRIVACY_URL = `${API_ORIGIN}/privacy`;

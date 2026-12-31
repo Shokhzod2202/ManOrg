@@ -9,8 +9,10 @@ const PAGES = {
   scan: /^\/app\/scan$/,
   // A message can open one part of Stock.
   stock: /^\/app\/inventory(\?view=\w+)?$/,
-  tasks: /^\/app\/tasks$/,
+  // A message about a done task opens Done at its day.
+  tasks: /^\/app\/tasks(\?done=\d{4}-\d\d-\d\d)?$/,
   suppliers: /^\/app\/distributors$/,
+  supplierSettings: new RegExp(`^/app/distributors/${ID}/settings$`),
   supplier: new RegExp(
     `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money|chat|documents))?$`,
   ),
@@ -28,6 +30,16 @@ const PAGES = {
   payments: /^\/app\/payments$/,
   // "Forgot to end shift?" opens it with the day and the start.
   shifts: /^\/app\/shifts(\?correct=\d{4}-\d\d-\d\d(&start=\d\d:\d\d)?)?$/,
+  // A producer's deliveries: one day's stores, one store's delivery, or the corrections waiting.
+  deliveries: new RegExp(
+    `^/app/deliveries(\\?(changes=1|(contractor=${ID}&?)?(date=\\d{4}-\\d\\d-\\d\\d)?))?$`,
+  ),
+  // An employee logs output: for a day, ending the shift after it, or with a finished cook's pieces.
+  output: /^\/app\/output(\?(date=\d{4}-\d\d-\d\d&end=1|date=\d{4}-\d\d-\d\d|add=[\w-]+&n=\d+))?$/,
+  outputHistory: /^\/app\/output-history$/,
+  hours: /^\/app\/hours$/,
+  ingredients: /^\/app\/ingredients$/,
+  ingredientOrders: /^\/app\/ingredient-orders$/,
   truck: /^\/app\/truck$/,
   // Which of its lists the app draws is decided in checkout-place.
   checkout: /^\/app\/checkout(\?[\w=&%.+-]*)?$/,

@@ -18,6 +18,9 @@
       "extends": "base",
       "distribution": "internal",
       "channel": "preview",
+      "env": {
+        "ARRIVAL_REMINDER": "1"
+      },
       "android": {
         "buildType": "apk"
       }

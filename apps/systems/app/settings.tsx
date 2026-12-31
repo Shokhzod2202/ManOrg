@@ -22,6 +22,7 @@ import {
   Txt,
 } from '@manorg/app-native';
 import { PRIVACY_URL } from '../src/lib/config';
+import { ArrivalRow } from '../src/parts/arrival-row';
 import { look, LOOKS, setLook } from '../src/lib/looks';
 import { useOpen } from '../src/lib/open';
 import { useSession } from '../src/lib/session';
@@ -97,6 +98,7 @@ export default function Settings() {
         <Card>
           <H2>{t('This phone')}</H2>
           <PushRow />
+          <ArrivalRow />
           <LockRow />
         </Card>
         <Btn kind="ghost" label={t('Sign out')} testID="sign-out" onPress={() => void signOut()} />

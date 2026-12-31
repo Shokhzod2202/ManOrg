@@ -3,16 +3,21 @@ import { drawn } from '../lib/checkout-place';
 import type { Membership } from '../lib/menu';
 import { type PageName, pageName } from '../lib/pages';
 import { Checkout } from './checkout';
+import { Deliveries } from './deliveries';
+import { WorkHours } from './hours';
 import { Invoices } from './invoices';
 import { MapPage } from './map';
 import { More } from './more';
+import { IngredientOrders } from './ingredient-orders';
+import { Ingredients } from './ingredients';
+import { Output, OutputHistory } from './output';
 import type { PageProps } from './props';
 import { SellerOrderPage, SellerOrdersPage } from './orders';
 import { Payments } from './payments';
 import { Scan } from './scan';
 import { Shifts } from './shifts';
 import { Stock } from './stock';
-import { NewOrder, SupplierPage } from './supplier';
+import { NewOrder, SupplierPage, SupplierSettings } from './supplier';
 import { StorePage } from './store';
 import { Stores } from './stores';
 import { Suppliers } from './suppliers';
@@ -30,6 +35,7 @@ const BODY: Record<PageName, PageBody> = {
   tasks: Tasks,
   suppliers: Suppliers,
   supplier: SupplierPage,
+  supplierSettings: SupplierSettings,
   order: NewOrder,
   sellerOrders: SellerOrdersPage,
   sellerOrder: SellerOrderPage,
@@ -39,6 +45,12 @@ const BODY: Record<PageName, PageBody> = {
   invoices: Invoices,
   payments: Payments,
   shifts: Shifts,
+  deliveries: Deliveries,
+  output: Output,
+  outputHistory: OutputHistory,
+  hours: WorkHours,
+  ingredients: Ingredients,
+  ingredientOrders: IngredientOrders,
   truck: Truck,
   checkout: Checkout,
 };
@@ -47,7 +59,9 @@ const BODY: Record<PageName, PageBody> = {
 export function pageFor(path: string, org: Membership): PageBody | null {
   const name = pageName(path);
   if (name === 'checkout' && !drawn(path, org)) return null;
-  // A producer's orders are not a distributor's: they stay on its website until the app has them.
-  if (org.organization.type === 'provider' && name?.startsWith('sellerOrder')) return null;
+  // Only a producer has this page; a store's deliveries are in its Invoices.
+  if (name === 'deliveries' && org.organization.type !== 'provider') return null;
+  // A producer has one board of what to make, not a page for each order.
+  if (org.organization.type === 'provider' && name === 'sellerOrder') return null;
   return name && BODY[name];
 }

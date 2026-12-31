@@ -1,6 +1,13 @@
 'use client';
 
-import { sortProducts, useProductSort } from '../../lib/product-sort';
+import { useProductSort } from '../../lib/product-sort';
+import {
+  type BoardView as View,
+  boardOf,
+  anyDelivered,
+  type DueNext,
+  madePct,
+} from '../../lib/order-board';
 import { useEffect, useState } from 'react';
 import { type ApiError, formatDate, post, type Schemas } from '../../lib/api';
 import { useSession } from '../../lib/session';
@@ -10,9 +17,6 @@ import { t } from '../../lib/i18n';
 import { OrderValuePanel, won } from './value';
 import { EditOrder } from './edit-order';
 import { Select } from '../select';
-
-type DueNext = Schemas['DueNextOrders'];
-type View = 'list' | 'matrix' | 'products';
 
 const VIEWS: { key: View; label: string; icon: string }[] = [
   { key: 'list', label: 'List', icon: 'list' },
@@ -106,57 +110,11 @@ export function OrdersBoard({
   if (error && !data) return <ErrorBox error={error} onRetry={reload} />;
   if (!data) return null;
 
-  const allOrders = data.orders;
-  const contractors = [...new Map(allOrders.map((o) => [o.contractor.id, o.contractor])).values()];
-  const picked = contractor && contractors.some((c) => c.id === contractor) ? contractor : '';
-  const shownOrders = picked ? allOrders.filter((o) => o.contractor.id === picked) : allOrders;
-  // One contractor: totals are that contractor's lines, so ticks and counts stay honest.
-  const baseTotals = picked
-    ? [
-        ...shownOrders
-          .flatMap((o) => o.lines)
-          .reduce((m, l) => {
-            const tm = m.get(l.productId) ?? {
-              productId: l.productId,
-              productName: l.productName,
-              sortOrder: l.sortOrder,
-              typeName: l.typeName,
-              quantity: 0,
-              madeQuantity: 0,
-              done: false,
-              unitPrice: l.unitPrice,
-              amount: l.unitPrice === null ? null : 0,
-            };
-            tm.quantity += l.quantity;
-            tm.madeQuantity += l.madeQuantity;
-            if (tm.amount !== null) tm.amount += l.amount ?? 0;
-            tm.done = tm.madeQuantity >= tm.quantity;
-            return m.set(l.productId, tm);
-          }, new Map<string, Schemas['ProductTotal']>())
-          .values(),
-      ]
-    : data.totals;
-  // Decided 2026-11-30: the person's product sort (custom, A to Z or by type).
-  const totals = sortProducts(baseTotals, productSort, (x) => ({
-    name: x.productName,
-    sortOrder: x.sortOrder,
-    typeName: x.typeName,
-  }));
-  const orders = [...shownOrders].sort(
-    (a, b) =>
-      (a.approxTime?.start ?? '99').localeCompare(b.approxTime?.start ?? '99') ||
-      a.contractor.name.localeCompare(b.contractor.name),
+  const { contractors, picked, orders, totals, dates, units, done, unpriced, value } = boardOf(
+    data,
+    contractor,
+    productSort,
   );
-  const dates = [...new Set(orders.map((o) => o.deliveryDate))];
-  const units = totals.reduce((n, tm) => n + tm.quantity, 0);
-  const doneCount = totals.filter((tm) => tm.done).length;
-  // Decided 2026-11-30: order value for people who may see finance (amounts are null otherwise).
-  const value =
-    !wall && data.amount !== null && data.amount !== undefined
-      ? picked
-        ? shownOrders.reduce((n, o) => n + (o.amount ?? 0), 0)
-        : data.amount
-      : null;
   const whose =
     target === 'all'
       ? null
@@ -175,7 +133,7 @@ export function OrdersBoard({
             {t('{orders} stores · {units} items · {done}/{total} made', {
               orders: orders.length,
               units,
-              done: doneCount,
+              done,
               total: totals.length,
             })}
           </span>
@@ -274,9 +232,6 @@ export function OrdersBoard({
       ) : view === 'products' ? (
         <div className="tiles">
           {totals.map((tm) => {
-            const pct = tm.quantity
-              ? Math.min(100, Math.round((tm.madeQuantity / tm.quantity) * 100))
-              : 0;
             const cls = tm.done ? 'tile done' : tm.madeQuantity > 0 ? 'tile part' : 'tile';
             return (
               <button
@@ -302,7 +257,7 @@ export function OrdersBoard({
                   )}
                 </span>
                 <span className="bar">
-                  <span style={{ width: `${pct}%` }} />
+                  <span style={{ width: `${madePct(tm)}%` }} />
                 </span>
               </button>
             );
@@ -448,7 +403,7 @@ export function OrdersBoard({
           </table>
         </div>
       )}
-      {value !== null && orders.length ? (
+      {!wall && value !== null && orders.length ? (
         <OrderValuePanel
           title={
             whose !== null
@@ -463,12 +418,11 @@ export function OrdersBoard({
           }
           amount={value}
           note={
-            date &&
-            orders.some((o) => o.deliveryStatus !== 'not_started' && o.deliveryStatus !== 'draft')
+            date && anyDelivered(orders)
               ? t('ordered amounts at today’s prices; Deliveries has the real amounts')
               : undefined
           }
-          unpriced={totals.filter((tm) => tm.unitPrice === null).length}
+          unpriced={unpriced}
           contractors={orders.map((o) => ({
             key: o.orderId,
             name: o.contractor.name,

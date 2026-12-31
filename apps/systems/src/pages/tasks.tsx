@@ -25,104 +25,208 @@ import {
   useAction,
   useLoad,
 } from '@manorg/app-native';
+import type { Schemas } from '@manorg/contracts';
 import { dayText, seoulDate, seoulDay } from '../lib/days';
+import { useLit } from '../lib/lit';
 import { runsIt } from '../lib/menu';
 import type { PageProps } from './props';
-import { useOpen } from '../lib/open';
 import { submit, useWaiting, workSent } from '../lib/outbox';
 import { useOrg, useSession } from '../lib/session';
+import { DayNav } from '../parts/checkout/bits';
 import { Chips } from '../parts/chips';
+import { ConfirmSheet } from '../parts/confirm-sheet';
+import { TaskFeedback } from '../parts/tasks/feedback';
+import { TaskForm } from '../parts/tasks/form';
+import { RepeatingTasks } from '../parts/tasks/repeating';
+import { VoluntaryTask } from '../parts/tasks/voluntary';
 import { TaskCamera } from '../parts/task-camera';
 
-interface Person {
-  id: string;
-  name: string;
-}
-interface Task {
-  id: string;
-  title: string;
-  description: string | null;
-  status: 'open' | 'done';
-  dueDate: string | null;
-  forAll: boolean;
-  voluntary?: boolean;
-  assignees: Person[];
-  createdBy: Person | null;
-  completedAt: string | null;
-  completedBy: Person | null;
-  photos: { id: string; url: string }[];
-  comments?: unknown[];
-}
-type View_ = 'open' | 'done';
+type Task = Schemas['Task'];
+/** Done tasks come one day at a time, with the nearest days that have any. */
+type TaskPage = { items: Task[]; prevDate?: string | null; nextDate?: string | null };
+type Editing = { task?: Task; rule?: Schemas['RecurringTask'] };
+type View_ = 'open' | 'done' | 'repeating';
 
 /**
  * Tasks finish with a photo from the camera, taken now; the gallery is never offered and the
  * server refuses it. Without a signal the photo waits on the phone and is sent once.
+ *
+ * A producer also has voluntary and repeating tasks, any day's done tasks, reactions and comments,
+ * as on its website.
  */
-export function Tasks({ bottom, inTab }: PageProps) {
+export function Tasks({ path, bottom, inTab }: PageProps) {
   const org = useOrg();
-  const open = useOpen();
-  const [view, setView] = useState<View_>('open');
+  const producer = org.organization.type === 'provider';
+  const admin = org.role === 'admin';
+  const asked = /\?done=([\d-]{10})/.exec(path)?.[1];
+  const [view, setView] = useState<View_>(asked ? 'done' : 'open');
+  const [day, setDay] = useState(asked ?? seoulDate());
+  const [voluntary, setVoluntary] = useState(false);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [removing, setRemoving] = useState<Task | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  // Goes up when a repeating task is saved, so their list is read again.
+  const [rules, setRules] = useState(0);
+  const remove = useAction();
+  const { lit, scroll, toLit } = useLit(path, 'task');
   const [adding, setAdding] = useState(false);
   const [shooting, setShooting] = useState<Task | null>(null);
-  const tasks = useLoad<{ items: Task[] }>(
-    view === 'open'
-      ? '/tasks?status=open&type=general'
-      : `/tasks?status=done&type=general&date=${seoulDate()}`,
+  const tasks = useLoad<TaskPage>(
+    view === 'repeating'
+      ? null
+      : view === 'open'
+        ? '/tasks?status=open&type=general'
+        : `/tasks?status=done&type=general&date=${producer ? day : seoulDate()}`,
   );
   const reload = tasks.reload;
   useEffect(() => workSent.on(() => void reload()), [reload]);
-  const producer = org.organization.type === 'provider';
   return (
     <>
       <Page
         bottom={bottom}
         testID="tasks"
+        scrollRef={scroll}
         refresh={<RefreshControl refreshing={false} onRefresh={() => void reload()} />}
       >
         <Row between>
           {inTab ? <H1>{t('Tasks')}</H1> : <View />}
           {runsIt(org) ? (
             <Btn small icon="plus" label={t('New task')} onPress={() => setAdding(true)} />
+          ) : producer ? (
+            <Btn
+              small
+              icon="plus"
+              label={t('Add voluntary task')}
+              onPress={() => setVoluntary(true)}
+              testID="add-voluntary"
+            />
           ) : null}
         </Row>
+        {msg ? (
+          <Notice kind="ok" testID="done">
+            {msg}
+          </Notice>
+        ) : null}
         <Choice
           label={t('Tasks')}
           value={view}
           onChange={setView}
           options={[
-            { id: 'open', label: t('To do') },
-            { id: 'done', label: t('Done today') },
+            { id: 'open', label: producer ? t('Open') : t('To do') },
+            { id: 'done', label: producer ? t('Done') : t('Done today') },
+            ...(producer && admin ? [{ id: 'repeating' as const, label: t('Repeating') }] : []),
           ]}
         />
-        <Loaded
-          state={tasks}
-          isEmpty={(d) => !d.items.length}
-          empty={view === 'open' ? t('Nothing to do right now.') : t('Nothing finished yet today.')}
-        >
-          {(d) => (
-            <>
-              {d.items.map((task) => (
-                <TaskCard key={task.id} task={task} onShoot={() => setShooting(task)} />
-              ))}
-            </>
-          )}
-        </Loaded>
-        {producer ? (
-          <LinkBtn
-            label={t('Reactions, comments and repeating tasks')}
-            onPress={() => open('/app/tasks?all=1')}
+        {producer && view === 'done' ? (
+          <DayNav
+            day={day}
+            onDay={setDay}
+            near={{ prev: tasks.data?.prevDate, next: tasks.data?.nextDate }}
           />
         ) : null}
+        {view === 'repeating' ? (
+          <RepeatingTasks key={rules} onEdit={(rule) => setEditing({ rule })} />
+        ) : (
+          <Loaded
+            state={tasks}
+            isEmpty={(d) => !d.items.length}
+            empty={
+              view === 'open'
+                ? t('Nothing to do right now.')
+                : day === seoulDate()
+                  ? t('Nothing finished yet today.')
+                  : t('Nothing was finished on this day.')
+            }
+          >
+            {(d) => (
+              <>
+                {d.items.map((task) => (
+                  <View key={task.id} ref={task.id === lit ? toLit : undefined}>
+                    <TaskCard
+                      task={task}
+                      lit={task.id === lit}
+                      producer={producer}
+                      onShoot={() => setShooting(task)}
+                      onEdit={
+                        producer && admin && task.status === 'open' && !task.voluntary
+                          ? () => setEditing({ task })
+                          : undefined
+                      }
+                      onRemove={() => setRemoving(task)}
+                    />
+                  </View>
+                ))}
+              </>
+            )}
+          </Loaded>
+        )}
       </Page>
       <NewTask
-        open={adding}
+        open={adding && !producer}
         onClose={() => setAdding(false)}
         onDone={() => {
           setAdding(false);
           setView('open');
           void reload();
         }}
+      />
+      <Sheet
+        open={(adding && producer) || editing !== null}
+        onClose={() => {
+          setAdding(false);
+          setEditing(null);
+        }}
+        testID="task-sheet"
+      >
+        {(adding && producer) || editing ? (
+          <TaskForm
+            from={editing ?? undefined}
+            onClose={() => {
+              setAdding(false);
+              setEditing(null);
+            }}
+            onDone={(text, repeats) => {
+              setAdding(false);
+              setEditing(null);
+              setMsg(text);
+              setView(repeats ? 'repeating' : 'open');
+              setRules((n) => n + 1);
+              void reload();
+            }}
+          />
+        ) : null}
+      </Sheet>
+      <Sheet open={voluntary} onClose={() => setVoluntary(false)} testID="voluntary">
+        {voluntary ? (
+          <VoluntaryTask
+            onClose={() => setVoluntary(false)}
+            onMade={(task) => {
+              setVoluntary(false);
+              setView('open');
+              setShooting(task);
+              void reload();
+            }}
+          />
+        ) : null}
+      </Sheet>
+      <ConfirmSheet
+        open={removing !== null}
+        danger
+        title={t('Remove “{title}”?', { title: removing?.title ?? '' })}
+        text={t('It has no photo yet, so it was not logged.')}
+        ok={t('Remove')}
+        busy={remove.busy}
+        error={remove.error}
+        onConfirm={() =>
+          void remove.run(async () => {
+            if (!removing) return;
+            await api.del(`/tasks/${removing.id}`, { ifMatch: removing.version });
+            good();
+            setRemoving(null);
+            await reload();
+          })
+        }
+        onCancel={() => setRemoving(null)}
       />
       <TaskCamera
         title={shooting?.title ?? null}
@@ -139,6 +243,7 @@ export function Tasks({ bottom, inTab }: PageProps) {
           if (r.kind === 'refused') return r.error;
           good();
           setShooting(null);
+          if (r.kind === 'done') setMsg(`${t('Done')}: ${shooting.title}`);
           return null;
         }}
       />
@@ -146,7 +251,23 @@ export function Tasks({ bottom, inTab }: PageProps) {
   );
 }
 
-function TaskCard({ task, onShoot }: { task: Task; onShoot: () => void }) {
+function TaskCard({
+  task,
+  lit,
+  producer,
+  onShoot,
+  onEdit,
+  onRemove,
+}: {
+  task: Task;
+  /** A message or a link opened the page for this one. */
+  lit: boolean;
+  producer: boolean;
+  onShoot: () => void;
+  onEdit?: () => void;
+  /** Takes back one's own voluntary task that has no photo yet. */
+  onRemove: () => void;
+}) {
   const { me } = useSession();
   const waiting = useWaiting().some(
     (j) => j.body.kind === 'task-photo' && j.body.taskId === task.id,
@@ -161,24 +282,28 @@ function TaskCard({ task, onShoot }: { task: Task; onShoot: () => void }) {
       ? t('For {names}', { names: task.assignees.map((p) => p.name).join(', ') })
       : t('For the admins');
   return (
-    <Card testID="task">
+    <Card testID="task" style={lit ? { borderWidth: 2, borderColor: C.main } : undefined}>
       <Txt w={700} size={16}>
         {task.title}
       </Txt>
-      {task.status === 'done' ? (
-        <Pill kind="ok" label={t('Done')} />
-      ) : due ? (
-        <Pill
-          kind={late ? 'bad' : due === today ? 'warn' : 'grey'}
-          label={
-            late
-              ? t('Not done · was due {dueDate}', { dueDate: dayText(due) })
-              : due === today
-                ? t('Due today')
-                : t('Due {dueDate}', { dueDate: dayText(due) })
-          }
-        />
-      ) : null}
+      <Row gap={6} wrap>
+        {task.status === 'done' ? (
+          <Pill kind="ok" label={t('Done')} />
+        ) : due ? (
+          <Pill
+            kind={late ? 'bad' : due === today ? 'warn' : 'grey'}
+            label={
+              late
+                ? t('Not done · was due {dueDate}', { dueDate: dayText(due) })
+                : due === today
+                  ? t('Due today')
+                  : t('Due {dueDate}', { dueDate: dayText(due) })
+            }
+          />
+        ) : null}
+        {task.recurringTaskId ? <Pill label={t('Repeats')} /> : null}
+        {task.voluntary ? <Pill label={t('Voluntary')} /> : null}
+      </Row>
       {task.description ? <Txt size={14}>{task.description}</Txt> : null}
       <Muted>
         {who}
@@ -217,17 +342,25 @@ function TaskCard({ task, onShoot }: { task: Task; onShoot: () => void }) {
             onPress={onShoot}
           />
           <Muted>{t('Use the camera now. Pictures from the gallery are not accepted.')}</Muted>
+          {task.voluntary && task.createdBy?.id === me?.id ? (
+            <LinkBtn
+              color={C.red}
+              label={t('Remove')}
+              onPress={onRemove}
+              testID="remove-voluntary"
+            />
+          ) : null}
         </>
       ) : null}
+      {onEdit ? (
+        <Btn small kind="ghost" label={t('Edit')} onPress={onEdit} testID="edit-task" />
+      ) : null}
+      {producer && task.status === 'done' ? <TaskFeedback task={task} /> : null}
     </Card>
   );
 }
 
-interface Member {
-  status: string;
-  role: 'admin' | 'employee';
-  user: Person;
-}
+type Member = Schemas['Member'];
 const DAYS = [0, 1, 2, 3];
 
 function NewTask({

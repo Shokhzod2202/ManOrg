@@ -79,8 +79,8 @@ export const NATIVE_TEXTS: Record<string, { ko: string; uz: string; ru: string }
   },
   'Open phone settings': {
     ko: '휴대폰 설정 열기',
-    uz: 'Telefon sozlamalarini ochish',
-    ru: 'Открыть настройки телефона',
+    uz: 'Sozlamalarni ochish',
+    ru: 'Открыть настройки',
   },
   'Open {app}': { ko: '{app} 열기', uz: '{app}ni ochish', ru: 'Открыть {app}' },
   'Point at a barcode': {

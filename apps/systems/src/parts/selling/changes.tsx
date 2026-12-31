@@ -90,10 +90,23 @@ export function ChangesToDecide({ onChanged }: { onChanged: () => void }) {
 }
 
 /** Every answered change. An admin can still accept a rejected one until the delivery. */
-export function SellerChangeHistory({ onChanged }: { onChanged: () => void }) {
+export function SellerChangeHistory({
+  onChanged,
+  days,
+}: {
+  onChanged: () => void;
+  /** Only changes to orders for these delivery days; null while they are not known yet. */
+  days?: string[] | null;
+}) {
   const admin = useOrg().role === 'admin';
   const [open, setOpen] = useState(false);
-  const state = useLoad<{ items: Change[] }>('/order-change-requests?status=closed');
+  const state = useLoad<{ items: Change[] }>(
+    days === undefined
+      ? '/order-change-requests?status=closed'
+      : days?.length
+        ? `/order-change-requests?status=closed&dates=${days.join(',')}`
+        : null,
+  );
   const act = useAction();
   const items = state.data?.items ?? [];
   if (!items.length) return null;
