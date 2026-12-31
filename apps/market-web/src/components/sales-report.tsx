@@ -4,39 +4,18 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Loaded } from './ui';
 import { get } from '../lib/api';
 import { seoulDate, won } from '../lib/format';
-import { intl, mark, t } from '../lib/i18n';
+import { intl, t } from '../lib/i18n';
 import { useLoad } from '../lib/use-load';
-
-type Period = 'today' | 'week' | 'month';
-interface Sum {
-  total: number;
-  units: number;
-  profit: number;
-}
-export interface SalesReport extends Sum {
-  period: Period;
-  from: string;
-  to: string;
-  unpricedUnits: number;
-  vat: number;
-  cost: number;
-  costedTotal: number;
-  uncostedUnits: number;
-  previous: Sum & { from: string; to: string };
-  days: (Sum & { date: string })[];
-  products: (Sum & { productId: string; name: string })[];
-}
-
-const PERIODS: [Period, string][] = [
-  ['today', mark('Today')],
-  ['week', mark('7 days')],
-  ['month', mark('This month')],
-];
-const AGAINST: Record<Period, string> = {
-  today: mark('yesterday'),
-  week: mark('the 7 days before'),
-  month: mark('the same days last month'),
-};
+import {
+  changePct,
+  dayNamed,
+  noSales,
+  SALES_AGAINST,
+  SALES_PERIODS,
+  type SalesDay,
+  type SalesPeriod,
+  type SalesReport,
+} from '../lib/today-rules';
 
 export function reducedMotion() {
   return (
@@ -127,9 +106,7 @@ function Bars3D({
       <div className="s3d-labels">
         {r.days.map((d, i) => (
           <span key={d.date} className={i === lit ? 'now' : ''}>
-            {!month || i === lit || i === last || (i + 1) % 5 === 0 || i === 0
-              ? dayLabel(d.date, month)
-              : ''}
+            {dayNamed(i, last, lit, month) ? dayLabel(d.date, month) : ''}
           </span>
         ))}
       </div>
@@ -142,14 +119,6 @@ const longDay = (iso: string) =>
     new Date(`${iso}T00:00:00Z`),
   );
 
-interface DayRow {
-  key: string;
-  label: string;
-  total: number;
-  units: number;
-  profit: number;
-}
-
 /** One picked day: its total, items sold and best sellers, and the full report for that day. */
 function DayDetail({ date, onClose }: { date: string; onClose: () => void }) {
   // Decided 2026-12-14 (issue #52): the day card slides into view when a bar is tapped.
@@ -161,10 +130,7 @@ function DayDetail({ date, onClose }: { date: string; onClose: () => void }) {
     });
   }, [date]);
   const day = useLoad(
-    () =>
-      get<{ total: number; units: number; rows: DayRow[] }>(
-        `/market/sales/breakdown?by=product&from=${date}&to=${date}`,
-      ),
+    () => get<SalesDay>(`/market/sales/breakdown?by=product&from=${date}&to=${date}`),
     [date],
   );
   return (
@@ -266,8 +232,8 @@ function MoneyBar({
 function Report({ r }: { r: SalesReport }) {
   const total = useCountUp(r.total);
   const prev = r.previous.total;
-  const change = prev > 0 ? Math.round(((r.total - prev) / prev) * 100) : null;
-  const against = t(AGAINST[r.period]);
+  const change = changePct(r.total, prev);
+  const against = t(SALES_AGAINST[r.period]);
   const top = r.products[0]?.total || 1;
   const [picked, setPicked] = useState<string | null>(null);
   return (
@@ -361,7 +327,7 @@ function Report({ r }: { r: SalesReport }) {
  * money comes from what was recorded as Sold, at each item's price then.
  */
 export function SalesCard() {
-  const [period, setPeriod] = useState<Period>('today');
+  const [period, setPeriod] = useState<SalesPeriod>('today');
   const report = useLoad(() => get<SalesReport>(`/market/sales/report?period=${period}`), [period]);
   // Decided 2026-12-14 (issue #52): the bars rise again when the app comes back to the front, as
   // they do when Today is opened or the period or date changes (the report is keyed on them).
@@ -380,7 +346,7 @@ export function SalesCard() {
     <section className="card stack sales-card">
       <h2 style={{ margin: 0 }}>{t('Sales')}</h2>
       <div className="seg" role="tablist" aria-label={t('Sales period')}>
-        {PERIODS.map(([p, label]) => (
+        {SALES_PERIODS.map(([p, label]) => (
           <button
             key={p}
             type="button"
@@ -395,7 +361,7 @@ export function SalesCard() {
       </div>
       <Loaded
         state={report}
-        isEmpty={(r) => r.units === 0 && r.previous.units === 0 && !r.days.some((d) => d.units)}
+        isEmpty={noSales}
         empty={t('No sales recorded yet. Record what sells with Sold on the Scan tab.')}
       >
         {(r) => <Report key={`${r.period}:${r.from}:${r.to}:${shown}`} r={r} />}
