@@ -1,3 +1,4 @@
+import { memberPrice } from './membership';
 import { type Prisma } from '../generated/prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import { Errors } from '../common/errors';
@@ -17,7 +18,8 @@ import {
  * context (app.organization_id = the store).
  */
 
-export type PriceSource = 'app' | 'sale' | 'shelf' | 'scale';
+/** member: decided 2026-12-30, the shelf price less the client's membership percent. */
+export type PriceSource = 'app' | 'sale' | 'member' | 'shelf' | 'scale';
 export interface ClientPrice {
   price: number;
   source: PriceSource;
@@ -34,6 +36,8 @@ export async function clientPrices(
   organizationId: string,
   productIds: string[],
   now = new Date(),
+  /** The client's membership percent here (memberRate); offers never add up, the lowest wins. */
+  memberBp = 0,
 ): Promise<Map<string, ClientPrice | null>> {
   const ids = [...new Set(productIds)];
   const live = { startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] };
@@ -62,6 +66,8 @@ export async function clientPrices(
     const offers: { price: number; source: PriceSource }[] = [];
     if (a !== null && a > 0) offers.push({ price: a, source: 'app' });
     if (sale !== null && sale > 0) offers.push({ price: sale, source: 'sale' });
+    if (s !== null && s > 0 && memberBp > 0)
+      offers.push({ price: memberPrice(s, memberBp), source: 'member' });
     const best = offers.sort((x, y) => x.price - y.price)[0];
     if (best && (s === null || best.price < s)) {
       out.set(id, { ...best, was: s });
@@ -107,6 +113,10 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       payLaterEnabled: false,
       payLaterMax: 30_000,
       payLaterDays: 1,
+      membershipEnabled: false,
+      membershipPrice: 5000,
+      membershipDays: 30,
+      membershipDiscountBp: 500,
       version: 0,
     }
   );
