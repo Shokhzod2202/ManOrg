@@ -164,9 +164,7 @@ function ProviderDeliveries() {
                     <b>{c.contractor.name}</b>
                     <br />
                     <span className="muted small">
-                      {c.approxTime
-                        ? `About ${c.approxTime.start}–${c.approxTime.end}`
-                        : t('No time set')}
+                      {c.approxTime ? t('About {start}–{end}', c.approxTime) : t('No time set')}
                     </span>
                   </span>
                   <span className={pillFor(d?.status ?? 'not_started')}>

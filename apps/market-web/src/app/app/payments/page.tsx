@@ -15,6 +15,7 @@ import {
 import { Icon } from '../../../components/icons';
 import { LogOwnPayment, ownBalances } from '../../../components/own-supplier-money';
 import { ApiError, get, post } from '../../../lib/api';
+import { splitPayment, type Unpaid } from '../../../lib/finance-rules';
 import { seoulDate, won } from '../../../lib/format';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
@@ -36,11 +37,6 @@ interface Summary {
   contractors: SummaryRow[];
   totals: { outstanding: number; pendingPayments: number };
 }
-interface Unpaid {
-  id: string;
-  deliveryDate: string;
-  remainingValue: number;
-}
 
 /**
  * A distributor checks a payment. Approving splits it over the store's unpaid deliveries, oldest
@@ -57,16 +53,7 @@ function Review({ p, onDone }: { p: Payment; onDone: () => void }) {
       const dels = await get<{ items: Unpaid[] }>(
         `/finance/deliveries?contractor_id=${p.contractor!.id}&from=${seoulDate(-339)}&to=${seoulDate(60)}`,
       );
-      let left = Number(amount);
-      const allocations: { deliveryId: string; amount: number }[] = [];
-      for (const d of [...dels.items]
-        .filter((x) => x.remainingValue > 0)
-        .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))) {
-        if (left <= 0) break;
-        const take = Math.min(left, d.remainingValue);
-        allocations.push({ deliveryId: d.id, amount: take });
-        left -= take;
-      }
+      const { allocations, left } = splitPayment(Number(amount), dels.items);
       if (left > 0)
         throw new ApiError(
           400,

@@ -25,8 +25,10 @@ page is a record, not a plan of work.
 - **Move hosting from the Bakery PC to AWS.** Problem: the live app runs on one shop PC (with the
   Shop PC as standby), so a power cut or Windows update can take every organization down. Idea:
   managed hosting with backups and an hourly health check that places and cancels a test order.
-  Status: **partly built**: the hourly check is ready and waits for its test account
-  ([decision](decisions/2026-12-30-health-check.md)); moving the hosting is not started.
+  Status: **partly built**: a daily backup that is proved by restoring it
+  ([decision](decisions/2026-12-30-db-backup.md)) is ready to turn on, and the hourly check is
+  ready and waits for its test account ([decision](decisions/2026-12-30-health-check.md)); moving
+  the hosting is not started.
 
 ## The network
 

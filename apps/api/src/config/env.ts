@@ -8,6 +8,18 @@ loadEnv({ path: path.resolve(__dirname, '../../../../.env'), quiet: true });
 const unsetIfEmpty = <T extends z.ZodTypeAny>(t: T) =>
   z.preprocess((v) => (v === '' ? undefined : v), t);
 
+/** Android signing key fingerprints, with commas between them. */
+const fingerprints = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((x) => x.trim().toUpperCase())
+      .filter(Boolean),
+  )
+  .pipe(z.array(z.string().regex(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/)));
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -64,8 +76,8 @@ const schema = z
     /** Optional: required when "enhanced push security" is on in the Expo project. A secret. */
     EXPO_ACCESS_TOKEN: z.string().optional(),
     /**
-     * Decided 2026-12-29 (native apps): so store posters open the HayPay app. Both are public values:
-     * the company's Apple team ID, and the SHA-256 fingerprint of the Android signing key (several,
+     * Decided 2026-12-29 (native apps): so links open the phone apps. All are public values: the
+     * company's Apple team ID, and each app's Android signing key fingerprint (SHA-256; several,
      * with commas, when Google Play signs with its own key).
      */
     APPLE_TEAM_ID: unsetIfEmpty(
@@ -74,16 +86,8 @@ const schema = z
         .regex(/^[A-Z0-9]{10}$/)
         .optional(),
     ),
-    HAYPAY_ANDROID_CERT_SHA256: z
-      .string()
-      .default('')
-      .transform((v) =>
-        v
-          .split(',')
-          .map((x) => x.trim().toUpperCase())
-          .filter(Boolean),
-      )
-      .pipe(z.array(z.string().regex(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/))),
+    HAYPAY_ANDROID_CERT_SHA256: fingerprints,
+    SYSTEMS_ANDROID_CERT_SHA256: fingerprints,
     /** Telegram bot (decided 2026-11-13). A secret: only in the server's environment, never in git. */
     TELEGRAM_BOT_TOKEN: z.string().optional(),
     TELEGRAM_BOT_USERNAME: z.string().default('haydar_inc_bot'),

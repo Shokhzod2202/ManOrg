@@ -10,49 +10,16 @@ import { runsStore, useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { getLocale, t } from '../lib/i18n';
 import { saveFile } from '../lib/save-file';
+import {
+  type Invoice,
+  invoiceNumber,
+  newestFirst,
+  type Party,
+  payState,
+} from '../lib/invoice-rules';
+import type { StockState } from '../lib/take-in';
 
-export { saveFile };
-
-export interface Party {
-  id: string;
-  name: string;
-  address?: string | null;
-  phone?: string | null;
-}
-
-/** One delivery as the store is billed for it (F-001: delivered quantities, prices fixed then). */
-export interface Invoice {
-  id: string;
-  deliveryDate: string;
-  status: string;
-  totalValue: number;
-  /** Null for a store's manager: what was paid and is owed stays with admins. */
-  paidValue: number | null;
-  remainingValue: number | null;
-  lines: {
-    productName: string;
-    deliveredQuantity: number;
-    unitPrice: number | null;
-    lineValue: number | null;
-  }[];
-  supplier: Party;
-}
-
-/** A short, stable reference to quote on the phone or in a transfer note. */
-export function invoiceNumber(i: Pick<Invoice, 'id' | 'deliveryDate'>): string {
-  return `INV-${i.deliveryDate.replaceAll('-', '')}-${i.id.slice(0, 4).toUpperCase()}`;
-}
-
-function payState(i: Invoice): [string, string] {
-  if (i.status === 'change_requested') return [t('Correction asked'), 'warn'];
-  // Decided 2026-12-07: the supplier asks this store to approve each delivery.
-  if (i.status === 'completed') return [t('To approve'), 'warn'];
-  if (i.paidValue === null || i.remainingValue === null) return [t('Delivered'), 'ok'];
-  if (i.totalValue > 0 && i.remainingValue <= 0) return ['Paid', 'ok'];
-  if (i.paidValue > 0) return [t('Part paid'), 'warn'];
-  if (i.totalValue === 0) return [t('No charge'), 'grey'];
-  return ['Unpaid', 'bad'];
-}
+export { type Invoice, invoiceNumber, type Party, saveFile };
 
 /**
  * Decided 2026-12-07 (owner): the store's order history is its invoices, one per delivery, from
@@ -73,9 +40,7 @@ export function useInvoices(suppliers: Party[] | null, days: number) {
         return r.items.map((i) => ({ ...i, supplier: s }));
       }),
     );
-    return lists
-      .flat()
-      .sort((a, b) => b.deliveryDate.localeCompare(a.deliveryDate) || a.id.localeCompare(b.id));
+    return newestFirst(lists.flat());
   }, [key, days]);
 }
 
@@ -116,11 +81,11 @@ export function InvoiceView({
           <div className="inv-title">{t('Invoice')}</div>
           <div className="muted small">{invoiceNumber(i)}</div>
         </div>
-        <span className={`pill ${tone}`}>{state}</span>
+        <span className={`pill ${tone}`}>{t(state)}</span>
       </div>
       <div className="inv-parties">
         <div>
-          <div className="inv-label">{t('From')}</div>
+          <div className="inv-label">{t('Supplier')}</div>
           <b>{i.supplier.name}</b>
           {i.supplier.address ? <div className="small">{i.supplier.address}</div> : null}
           {i.supplier.phone ? <div className="small">{i.supplier.phone}</div> : null}
@@ -240,16 +205,6 @@ export function InvoiceView({
       {onReceived ? <StockActions key={i.status} i={i} onChanged={onReceived} /> : null}
     </div>
   );
-}
-
-interface StockState {
-  received: boolean;
-  /** Decided 2026-12-12 (owner): the store's Auto Stock In switch and what it did here. */
-  autoStockIn?: { on: boolean; received: boolean; corrected: boolean };
-  takeOut: {
-    correction: 'pending' | 'approved' | 'rejected';
-    lines: { productId: string; productName: string; inStock: number; suggested: number }[];
-  } | null;
 }
 
 /**
@@ -463,7 +418,7 @@ export function InvoiceList({
                   </span>
                   <span className="inv-amount">
                     <b>{won(i.totalValue)}</b>
-                    <span className={`pill ${tone}`}>{label}</span>
+                    <span className={`pill ${tone}`}>{t(label)}</span>
                   </span>
                   <Icon name={on ? 'down' : 'right'} size={18} />
                 </button>

@@ -4,7 +4,19 @@ import { Loaded } from './ui';
 import { get } from '../lib/api';
 import { seoulDate, shortDate, won } from '../lib/format';
 import { useLoad } from '../lib/use-load';
-import { mark, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
+import {
+  EVENT_STATUS,
+  type FinanceDelivery,
+  type FinanceEvent,
+  type Period,
+  type PeriodChoice,
+  periodDates,
+  type Range,
+  type Totals,
+} from '../lib/finance-rules';
+
+export type { Period, Totals };
 
 /**
  * The money a store has with one supplier, as the old contractor account showed it (F-001):
@@ -12,96 +24,10 @@ import { mark, t } from '../lib/i18n';
  * settlement schedule. Values use delivered quantities and the price fixed on the delivery day.
  */
 
-export interface FinanceDelivery {
-  id: string;
-  deliveryDate: string;
-  status: string;
-  totalValue: number;
-  paidValue: number;
-  remainingValue: number;
-  lines: {
-    productName: string;
-    deliveredQuantity: number;
-    unitPrice: number | null;
-    lineValue: number | null;
-  }[];
-}
-export interface FinanceEvent {
-  kind: 'delivery' | 'payment' | 'adjustment';
-  date: string;
-  id: string;
-  amount: number;
-  status: string;
-  note: string | null;
-}
-export interface Period {
-  id: string;
-  startDate: string;
-  endDate: string;
-  kind: 'mid_month' | 'month_end' | 'custom';
-  status: 'open' | 'closed';
-  openingBalance: number;
-  deliveredValue: number;
-  approvedPayments: number;
-  adjustments: number;
-  closingBalance: number;
-  closedAt: string | null;
-}
-export interface Totals {
-  deliveredValue: number;
-  approvedPayments: number;
-  pendingPayments: number;
-  outstanding: number;
-}
-export interface Range {
-  from: string;
-  to: string;
-}
-
-type Choice = 'period' | 'month' | 'last' | 'quarter';
-const CHOICES: [Choice, string][] = [
-  ['period', mark('This period')],
-  ['month', mark('This month')],
-  ['last', mark('Last month')],
-  ['quarter', mark('3 months')],
-];
-
-/**
- * The first and last day of a month in Seoul, `back` months before this one. The whole month, so
- * a delivery dated later this month (its due day) is in it too.
- */
-export function monthRange(back: number, today = seoulDate()): Range {
-  const [y, m] = today.split('-').map(Number) as [number, number];
-  const first = new Date(Date.UTC(y, m - 1 - back, 1));
-  const last = new Date(Date.UTC(y, m - back, 0));
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { from: iso(first), to: iso(last) };
-}
-
-/** The settlement period that today falls in, if the supplier set one up. */
-export function currentPeriod(items: Period[], today = seoulDate()): Period | null {
-  return items.find((p) => p.startDate <= today && today <= p.endDate) ?? null;
-}
-
-/**
- * Which dates the money view covers. Smart default: the settlement period running now when the
- * supplier has one (that is the bill the store will get), otherwise this month.
- */
+/** The dates the money view covers, and the way to choose others. */
 export function usePeriodChoice(periods: Period[] | null) {
-  const [choice, setChoice] = useState<Choice | null>(null);
-  const open = periods ? currentPeriod(periods) : null;
-  const picked: Choice = choice ?? (open ? 'period' : 'month');
-  const effective: Choice = picked === 'period' && !open ? 'month' : picked;
-  const range: Range =
-    effective === 'period' && open
-      ? { from: open.startDate, to: open.endDate }
-      : effective === 'last'
-        ? monthRange(1)
-        : effective === 'quarter'
-          ? { from: monthRange(2).from, to: monthRange(0).to }
-          : monthRange(0);
-  const options = CHOICES.filter(([c]) => c !== 'period' || open);
-  return { choice: effective, setChoice, range, options };
+  const [chosen, setChoice] = useState<PeriodChoice | null>(null);
+  return { ...periodDates(periods, chosen), setChoice };
 }
 
 export function PeriodPicker({
@@ -110,9 +36,9 @@ export function PeriodPicker({
   onChange,
   range,
 }: {
-  value: Choice;
-  options: [Choice, string][];
-  onChange: (c: Choice) => void;
+  value: PeriodChoice;
+  options: [PeriodChoice, string][];
+  onChange: (c: PeriodChoice) => void;
   range: Range;
 }) {
   return (
@@ -233,14 +159,6 @@ export function DeliveryValues({ providerId, range }: { providerId: string; rang
     </Loaded>
   );
 }
-
-const EVENT_STATUS: Record<string, string> = {
-  pending: mark('waiting'),
-  approved: mark('confirmed'),
-  rejected: mark('rejected'),
-  cancelled: mark('withdrawn'),
-  reversed: mark('reversed'),
-};
 
 /** CFD-6: deliveries, payments and corrections in date order. */
 export function MoneyHistory({ providerId, range }: { providerId: string; range: Range }) {

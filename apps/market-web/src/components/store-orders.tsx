@@ -10,27 +10,17 @@ import { count, seoulDate, shortDate, won } from '../lib/format';
 import { useSession } from '../lib/session';
 import type { Supplier } from '../lib/suppliers';
 import { useLoad } from '../lib/use-load';
-import { mark, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
+import {
+  deliveredDays,
+  INVOICE_RANGES,
+  isDelivered,
+  openOrders,
+  type Order,
+  orderStage,
+} from '../lib/invoice-rules';
 
-export interface Order {
-  id: string;
-  provider: { id: string; name: string };
-  deliveryDate: string;
-  status: 'placed' | 'cancelled';
-  lines: { productId: string; productName: string; quantity: number }[];
-  value?: { kind: 'estimate' | 'actual'; amount: number } | null;
-  confirmedAt?: string | null;
-  sellerNote?: string | null;
-  openChangeRequestIds?: string[];
-}
-
-/** Sent, Confirmed, Delivered: where a store's order is (decided 2026-12-06, store plan). */
-function stage(o: Order, delivered: boolean): [string, string] {
-  if (o.status === 'cancelled') return ['Cancelled', 'grey'];
-  if (delivered) return ['Delivered', 'ok'];
-  if (o.confirmedAt) return ['Confirmed', ''];
-  return ['Sent', 'warn'];
-}
+export type { Order };
 
 /**
  * The store's orders as a short list: supplier, delivery day, items and status. A tap shows the
@@ -49,15 +39,15 @@ export function OrderRows({
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [changing, setChanging] = useState<string | null>(null);
-  const delivered = new Set(invoices.map((i) => `${i.supplier.id}${i.deliveryDate}`));
+  const days = deliveredDays(invoices);
   return (
     <div className="list" data-testid="orders">
       {orders.map((o) => {
-        const isDelivered = delivered.has(`${o.provider.id}${o.deliveryDate}`);
-        const [label, tone] = stage(o, isDelivered);
+        const came = isDelivered(o, days);
+        const [label, tone] = orderStage(o, came);
         const on = open === o.id;
         const waiting = (o.openChangeRequestIds?.length ?? 0) > 0;
-        const canChange = o.status === 'placed' && !isDelivered && o.value?.kind !== 'actual';
+        const canChange = o.status === 'placed' && !came && o.value?.kind !== 'actual';
         const pieces = o.lines.reduce((n, l) => n + l.quantity, 0);
         return (
           <div key={o.id} className="inv-item" data-testid="order">
@@ -85,7 +75,7 @@ export function OrderRows({
               </span>
               <span className="inv-amount">
                 {o.value ? <b>{won(o.value.amount)}</b> : null}
-                <span className={`pill ${tone}`}>{label}</span>
+                <span className={`pill ${tone}`}>{t(label)}</span>
                 {waiting ? <span className="pill warn">{t('Change waiting')}</span> : null}
               </span>
               <Icon name={on ? 'down' : 'right'} size={18} />
@@ -166,17 +156,11 @@ export function supplierParty(s: Supplier): Party {
   };
 }
 
-const RANGES = [
-  [30, mark('30 days')],
-  [90, mark('3 months')],
-  [365, mark('A year')],
-] as const;
-
 /** Pick how far back invoices go (the server answers at most 400 days at a time). */
 export function RangePicker({ days, onDays }: { days: number; onDays: (d: number) => void }) {
   return (
     <div className="seg" role="tablist" aria-label={t('How far back')}>
-      {RANGES.map(([d, label]) => (
+      {INVOICE_RANGES.map(([d, label]) => (
         <button
           key={d}
           type="button"
@@ -211,10 +195,7 @@ export function StoreInvoices() {
     void orders.reload();
   };
   const supplierOf = (id: string) => orders.data?.find((o) => o.id === id)?.provider.name;
-  const delivered = new Set((invoices.data ?? []).map((i) => `${i.supplier.id}${i.deliveryDate}`));
-  const open = (orders.data ?? []).filter(
-    (o) => o.status === 'placed' && !delivered.has(`${o.provider.id}${o.deliveryDate}`),
-  );
+  const open = openOrders(orders.data ?? [], invoices.data ?? []);
   return (
     <div className="stack">
       <div className="page-head">

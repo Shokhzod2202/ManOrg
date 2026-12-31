@@ -47,7 +47,9 @@ export function MyHours() {
       )}
       {me.unfinished ? (
         <span className="hint-bad">
-          {t('{n} shifts not ended yet: they count once ended.', { n: me.unfinished })}
+          {me.unfinished === 1
+            ? t('1 shift not ended yet: it counts once ended.')
+            : t('{n} shifts not ended yet: they count once ended.', { n: me.unfinished })}
         </span>
       ) : null}
     </section>

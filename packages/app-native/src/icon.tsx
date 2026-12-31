@@ -16,6 +16,7 @@ const PATHS = {
     'M4 9 5.5 4h13L20 9M4 9h16v11H4zM4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5',
   map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
   plus: 'M12 5v14M5 12h14',
+  edit: 'M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4',
   back: 'm15 6-6 6 6 6',
   down: 'm6 9 6 6 6-6',
   up: 'm6 15 6-6 6 6',
@@ -83,10 +84,13 @@ export function Icon({
   name,
   size = 22,
   color = C.ink,
+  filled,
 }: {
   name: IconName;
   size?: number;
   color?: string;
+  /** Drawn full instead of as a line, e.g. a star that is on. */
+  filled?: boolean;
 }) {
   return (
     <Svg
@@ -100,6 +104,7 @@ export function Icon({
       <Path
         d={PATHS[name]}
         stroke={color}
+        fill={filled ? color : 'none'}
         strokeWidth={1.75}
         strokeLinecap="round"
         strokeLinejoin="round"
