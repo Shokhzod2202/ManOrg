@@ -40,6 +40,16 @@ it('shows Wanted to staff only once the store turned it on', () => {
   expect(ids(false, true)).toContain('wanted');
 });
 
+it('shows Pay later once it is on, or while someone still owes', () => {
+  const ids = (on: boolean, owing: number) =>
+    shownSubs(SUBS.payments, 'purchases', { payLater: { on, owing, overdue: 0 } }, true).map(
+      (x) => x.id,
+    );
+  expect(ids(false, 0)).not.toContain('later');
+  expect(ids(true, 0)).toContain('later');
+  expect(ids(false, 1)).toContain('later');
+});
+
 it('moves a day over the end of a month', () => {
   expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
   expect(shiftDay('2027-03-01', -1)).toBe('2027-02-28');

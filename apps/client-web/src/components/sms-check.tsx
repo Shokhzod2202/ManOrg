@@ -111,9 +111,11 @@ export function SmsCheck({
         <span className="spinner" aria-hidden="true" />
         <strong>{t('Checking your payment…')}</strong>
         <span className="muted small">
-          {t(
-            'We are matching your transfer with the bank’s message. This takes up to a minute. Keep your items with you until it says Paid.',
-          )}
+          {purchase.payLaterAt
+            ? t('We are matching your transfer with the bank’s message. This takes up to a minute.')
+            : t(
+                'We are matching your transfer with the bank’s message. This takes up to a minute. Keep your items with you until it says Paid.',
+              )}
         </span>
         <span className="muted small" data-testid="sms-checking-left">
           {t('{seconds} s', { seconds: Math.max(0, Math.ceil((deadline - now) / 1000)) })}

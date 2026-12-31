@@ -62,6 +62,8 @@ import { CouponOrdersService } from './coupon-orders.service';
 import { AskStoreService } from './ask-store.service';
 import { ClientChatService } from './client-chat.service';
 import { PickupOrdersService } from './pickup-orders.service';
+import { type SettlePayLaterInput, settlePayLaterSchema } from './pay-later.schemas';
+import { PayLaterService } from './pay-later.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
 
 const uuid = new ParseUUIDPipe();
@@ -79,7 +81,27 @@ export class CheckoutController {
     private readonly ask: AskStoreService,
     private readonly unregistered: UnregisteredScansService,
     private readonly coupons: CouponOrdersService,
+    private readonly payLater: PayLaterService,
   ) {}
+
+  /** Decided 2026-12-30: purchases clients took to pay later. */
+  @Get('pay-later')
+  @RequireOrg('checkout.pay_later')
+  listPayLater(@CurrentUser() user: AuthUser, @CurrentOrg() org: OrgContext) {
+    return this.payLater.list(user, org);
+  }
+
+  @Post('pay-later/:id/settle')
+  @HttpCode(200)
+  @RequireOrg('checkout.pay_later')
+  settlePayLater(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(settlePayLaterSchema) body: SettlePayLaterInput,
+  ) {
+    return this.payLater.settle(user, org, id, body);
+  }
 
   /** Decided 2026-12-24 (owner): coupon purchases apart, with day/week/month history. */
   @Get('coupon-orders')

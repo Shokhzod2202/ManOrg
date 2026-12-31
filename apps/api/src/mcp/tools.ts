@@ -1152,6 +1152,17 @@ export const TOOLS: Tool[] = [
     call: (a) => ({ method: 'GET', path: '/checkout/item-requests', query: { filter: a.filter } }),
   }),
 
+  tool({
+    name: 'pay_later',
+    title: 'Who still owes for Pay later',
+    description:
+      'Purchases HayPay clients took to pay later (decided 2026-12-30), the earliest day first: the client, the amount in won, the last day to pay, whether it is overdue, and sentAt when the client says the transfer is sent (then it waits in the store’s To check). Admins only.',
+    input: z.object({}),
+    write: false,
+    types: STORES,
+    call: () => ({ method: 'GET', path: '/checkout/pay-later' }),
+  }),
+
   // Write tools: create and change only, never delete.
   tool({
     name: 'answer_pickup_order',
@@ -1189,6 +1200,25 @@ export const TOOLS: Tool[] = [
       body: { ids: a.request_ids, status: a.status, ...(a.note ? { note: a.note } : {}) },
     }),
   }),
+  tool({
+    name: 'settle_pay_later',
+    title: 'Mark a Pay later purchase paid or returned',
+    description:
+      'For a purchase in pay_later without sentAt. paid: the money came another way, for example cash. returned: the items came back and nothing is owed; needs a note. Ask the person first: the client is told, and it cannot be undone here. Audited.',
+    input: z.object({
+      purchase_id: id('purchase'),
+      result: z.enum(['paid', 'returned']),
+      note: z.string().max(300).optional().describe('What happened. Required for returned.'),
+    }),
+    write: true,
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: `/checkout/pay-later/${a.purchase_id}/settle`,
+      body: { result: a.result, ...(a.note ? { note: a.note } : {}) },
+    }),
+  }),
+
   tool({
     name: 'glance_coupon',
     title: 'Mark a coupon a bank SMS approved as looked at',

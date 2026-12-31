@@ -3528,4 +3528,33 @@ export const ru: Record<string, string> = {
   'This is in stock now.': 'Сейчас есть в наличии.',
   'Why not? The client sees this. (optional)': 'Почему нет? Клиент это увидит. (необязательно)',
   'We have it now': 'Уже есть',
+  // Decided 2026-12-30: Pay later.
+  'Pay later': 'Оплатить позже',
+  'Nobody owes anything. Purchases clients take to pay later show here.':
+    'Никто не должен. Покупки с оплатой позже появятся здесь.',
+  'Still owed': 'Ещё должны',
+  'Past their day': 'Срок прошёл',
+  'Pay by {day}': 'Оплатить до {day}',
+  'They sent a transfer. Check it': 'Клиент отправил перевод. Проверить',
+  'Did you get {amount} from {name}?': 'Вы получили {amount} от {name}?',
+  'Did all the items come back? {name} will owe nothing.':
+    'Все товары вернулись? {name} ничего не будет должен.',
+  'What happened': 'Что произошло',
+  'For example: cash': 'Например: наличными',
+  'Yes, paid': 'Да, оплачено',
+  'Yes, they came back': 'Да, вернулись',
+  'Paid another way': 'Оплачено иначе',
+  'Items came back': 'Товары вернулись',
+  'Pay later, past their day': 'Оплата позже, срок прошёл',
+  'Let clients pay later': 'Разрешить клиентам платить позже',
+  'A client who already paid for a purchase here can take items now and send the transfer by a date. One at a time. You see who owes in Payments → Pay later.':
+    'Клиент, который уже оплачивал покупку здесь, может взять товары сейчас и отправить перевод до срока. Не больше одной такой покупки. Кто должен, видно в разделе Платежи → Оплатить позже.',
+  'Up to (won)': 'Не больше (вон)',
+  'Days to pay': 'Дней на оплату',
+  'Pays later': 'Оплатит позже',
+  'They may leave with the items and send {amount} by {day}.':
+    'Может уйти с товарами. До {day} отправит {amount}.',
+  'A client took {amount} of items to pay later.':
+    'Клиент взял товары на {amount} с оплатой позже.',
+  'A client took items to pay later': 'Клиент взял товары с оплатой позже',
 };

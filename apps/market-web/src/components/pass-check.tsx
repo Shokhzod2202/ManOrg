@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { won } from '../lib/format';
+import { dayMonth, won } from '../lib/format';
 import { intl, mark, t } from '../lib/i18n';
 
 /** Decided 2026-12-09 (docs/client/MANUAL.md section 7): a client's purchase pass starts HP1. */
@@ -14,6 +14,8 @@ export interface PassCheck {
   ownPass?: boolean;
   /** Decided 2026-12-16: valid, but the store still checks the bank transfer by hand. */
   waiting?: boolean;
+  /** Decided 2026-12-30: valid, and the client pays by this day (Pay later). */
+  payBy?: string | null;
   purchase: {
     receiptNo: string;
     itemCount: number;
@@ -96,14 +98,25 @@ export function PassResult({ result, onClose }: { result: PassCheck; onClose: ()
         {waiting ? '🕓' : result.valid ? '✓' : '✕'}
       </span>
       <b className="pass-title">
-        {waiting ? t('Payment under manual check') : result.valid ? t('Paid') : t('Not valid')}
+        {result.valid && result.payBy
+          ? t('Pays later')
+          : waiting
+            ? t('Payment under manual check')
+            : result.valid
+              ? t('Paid')
+              : t('Not valid')}
       </b>
       {waiting && p ? (
         <span className="pass-wait-note" data-testid="pass-waiting">
-          {t(
-            'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.',
-            { amount: won(p.transferAmount ?? p.total), sender: p.senderName || '—' },
-          )}
+          {result.payBy
+            ? t('They may leave with the items and send {amount} by {day}.', {
+                amount: won(p.transferAmount ?? p.total),
+                day: dayMonth(result.payBy),
+              })
+            : t(
+                'The bank SMS did not confirm {amount} from {sender}. They may leave; check the transfer later in Handheld checkout.',
+                { amount: won(p.transferAmount ?? p.total), sender: p.senderName || '—' },
+              )}
         </span>
       ) : null}
       {result.valid && p ? (
