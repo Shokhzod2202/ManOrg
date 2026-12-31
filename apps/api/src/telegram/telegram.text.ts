@@ -26,6 +26,22 @@ export const REACTION_EMOJI: Record<string, string> = {
 
 /** One line per notification type; unknown types still say something useful. */
 export const LINES: Record<string, (p: Payload) => Msg> = {
+  // Decided 2026-12-30: a store's membership.
+  'client.membership_given': (p) => [
+    '{store} gave you a membership until {day}. You see member prices now.',
+    { store: p.store, day: p.until },
+  ],
+  'client.membership_ending': (p) => [
+    'Your membership at {store} ends on {day}. It does not renew by itself.',
+    { store: p.store, day: p.until },
+  ],
+  'client.membership_ended': (p) =>
+    Number(p.amount) > 0
+      ? [
+          '{store} ended your membership: {reason}. <b>{amount} won</b> went back to your coupon balance.',
+          { store: p.store, reason: p.reason, amount: won(p.amount) },
+        ]
+      : ['{store} ended your membership: {reason}.', { store: p.store, reason: p.reason }],
   'task.assigned': (p) =>
     p.dueDate
       ? ['New task: <b>{title}</b>\nDue {due}', { title: p.title, due: p.dueDate }]

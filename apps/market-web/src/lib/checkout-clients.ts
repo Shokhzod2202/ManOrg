@@ -12,11 +12,22 @@ export interface ClientRow {
   purchases: number;
   totalSpent: number;
   couponBalance: number;
+  /** Decided 2026-12-30: a member of this store until then. */
+  memberUntil?: string | null;
+}
+
+/** A client's membership at this store, as the store sees it. */
+export interface ClientMembership {
+  on: boolean;
+  days: number;
+  until: string | null;
+  /** Won that would go back if the store ended it now. */
+  unused: number;
 }
 
 /** One client opened: their points, the bank names we know, coupons and purchases. */
 export interface ClientDetails {
-  client: { couponBalance: number; points?: number };
+  client: { couponBalance: number; points?: number; membership?: ClientMembership };
   bankNames?: { id: string; name: string; createdAt: string; createdBy: string | null }[];
   pointHistory?: {
     id: string;

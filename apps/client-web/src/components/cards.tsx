@@ -27,6 +27,7 @@ export function ProductTile({
         {card.was ? <span className="was">{won(card.was)}</span> : null}
       </span>
       {card.priceSource === 'app' ? <span className="pill ok">{t('App price')}</span> : null}
+      {card.priceSource === 'member' ? <span className="pill ok">{t('Member price')}</span> : null}
     </>
   );
   if (!onAdd) return <div className="menu-card">{body}</div>;

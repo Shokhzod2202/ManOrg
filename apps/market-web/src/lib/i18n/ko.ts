@@ -3572,4 +3572,25 @@ export const ko: Record<string, string> = {
   'Record {days} · {amount}': '{days} 기록 · {amount}',
   '{days}, {units} sold, {amount}. Compare the total with your POS.':
     '{days}, {units}개, {amount}. 포스의 합계와 비교해 보세요.',
+  // Membership
+  Membership: '멤버십',
+  'Until {date}': '{date}까지',
+  'Not a member': '회원 아님',
+  '{amount} for the unused days goes back to the client’s coupon balance.':
+    '남은 날의 {amount}이 고객의 쿠폰 잔액으로 돌아갑니다.',
+  'It was given free, so no money goes back.': '무료로 드린 것이라 돌려줄 돈이 없습니다.',
+  'Reason, the client sees it when it ends': '이유 (종료할 때 고객에게 보임)',
+  'Give membership': '멤버십 주기',
+  'End membership': '멤버십 종료',
+  'Give free days': '무료로 주기',
+  'End early': '일찍 종료',
+  'Offer a membership': '멤버십 제공',
+  'Clients pay for it from their coupon balance and get a percent off your shelf prices. A lower sale or app price still wins. It never renews by itself.':
+    '고객이 쿠폰 잔액으로 내고 매장 가격에서 할인을 받습니다. 더 낮은 세일가나 앱 가격이 있으면 그 가격입니다. 자동으로 연장되지 않습니다.',
+  'Price (won)': '가격 (원)',
+  'Percent off': '할인율 (%)',
+  'A change is for new members only. Running memberships keep what they were bought for.':
+    '바꾼 내용은 새 회원에게만 적용됩니다. 이미 산 멤버십은 살 때 조건 그대로입니다.',
+  // Membership length
+  'Lasts (days)': '기간 (일)',
 };

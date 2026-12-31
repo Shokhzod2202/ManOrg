@@ -13,6 +13,7 @@ import type {
   ItemRequestListQuery,
 } from './checkout.schemas';
 import { clientPrices, notifyClient, settingsFor } from './core';
+import { memberRate } from './membership';
 
 /** Products in one answer, so nobody reads a whole price list with a few questions. */
 const MAX_FOUND = 5;
@@ -92,7 +93,7 @@ export class AskStoreService {
             products.filter((p) => !found.some((f) => f.id === p.id) && stock(p.id) === 'in_stock'),
           )
         : [];
-      const show = await this.cards(tx, storeId, [...found, ...instead, ...together]);
+      const show = await this.cards(tx, storeId, userId, [...found, ...instead, ...together]);
       return {
         match: exact.length ? 'found' : found.length ? 'close' : 'none',
         more: Math.max(0, near.length - found.length),
@@ -358,9 +359,15 @@ export class AskStoreService {
       .slice(0, MAX_MORE);
   }
 
-  private async cards(tx: Tx, storeId: string, list: { id: string; name: string }[]) {
+  private async cards(
+    tx: Tx,
+    storeId: string,
+    userId: string,
+    list: { id: string; name: string }[],
+  ) {
     const ids = list.map((p) => p.id);
-    const prices = await clientPrices(tx, storeId, ids);
+    const memberBp = await memberRate(tx, storeId, userId);
+    const prices = await clientPrices(tx, storeId, ids, new Date(), memberBp);
     const pictures = await tx.product.findMany({
       where: { organizationId: storeId, id: { in: ids } },
       select: { id: true, imageUrl: true },
