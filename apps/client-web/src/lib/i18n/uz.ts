@@ -543,4 +543,24 @@ export const uz: Record<string, string> = {
   'Your password': 'Parolingiz',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+  // Roadmap: pre-order and pickup
+  'This store does not take orders for pickup now.':
+    'Bu doʻkon hozir olib ketish uchun buyurtma olmaydi.',
+  'Order for pickup': 'Olib ketish uchun buyurtma',
+  'Pay at the store when you pick it up.': 'Olib ketayotganda doʻkonda toʻlaysiz.',
+  'Pickup day': 'Olib ketish kuni',
+  'Note to the store (optional)': 'Doʻkonga izoh (ixtiyoriy)',
+  'Order for {amount}': '{amount}ga buyurtma berish',
+  'Choose products first': 'Avval mahsulot tanlang',
+  'The store tells you when it is ready. You can cancel before you pick it up.':
+    'Tayyor boʻlganda doʻkon xabar beradi. Olib ketguncha bekor qilishingiz mumkin.',
+  'Waiting for the store': 'Doʻkon javobi kutilmoqda',
+  'Ready to pick up': 'Olib ketishga tayyor',
+  'Picked up': 'Olib ketilgan',
+  Declined: 'Rad etilgan',
+  'Orders for pickup': 'Olib ketish buyurtmalari',
+  'Yes, cancel it': 'Ha, bekor qilish',
+  'Keep it': 'Qoldirish',
+  'I am at the store, pay': 'Doʻkondaman, toʻlash',
+  Time: 'Vaqt',
 };

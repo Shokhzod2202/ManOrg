@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutPlace, shiftDay } from './checkout-lists';
+import { checkoutPlace, shiftDay, shownSubs, SUBS } from './checkout-lists';
 
 const place = (tab: string | null, sub: string | null, admin: boolean, runs = admin) => {
   const p = checkoutPlace({ tab, sub }, { admin, runs });
@@ -22,6 +22,14 @@ describe('where a Handheld checkout address opens', () => {
     expect(place('setup', 'account', false, true)).toEqual(['setup', 'menu']);
     expect(place('payments', 'coupons', false)).toEqual(['payments', 'purchases']);
   });
+});
+
+it('shows Pickup to staff only once the store takes orders for it', () => {
+  const ids = (on: boolean, runs: boolean) =>
+    shownSubs(SUBS.payments, 'purchases', { pickup: on }, runs).map((x) => x.id);
+  expect(ids(false, false)).not.toContain('pickup');
+  expect(ids(true, false)).toContain('pickup');
+  expect(ids(false, true)).toContain('pickup');
 });
 
 it('moves a day over the end of a month', () => {
