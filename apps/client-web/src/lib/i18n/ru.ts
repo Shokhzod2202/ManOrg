@@ -572,6 +572,33 @@ export const ru: Record<string, string> = {
   'Keep it': 'Оставить',
   'I am at the store, pay': 'Я в магазине, оплатить',
   Time: 'Время',
+  // Roadmap: ask the store
+  'In stock': 'В наличии',
+  'Sold out': 'Закончилось',
+  'Ask the staff': 'Спросите персонал',
+  Waiting: 'Ожидает',
+  'In the store now': 'Уже в магазине',
+  'Not coming': 'Не привезут',
+  'Price at the counter': 'Цена на кассе',
+  'Ask the store': 'Спросить магазин',
+  'Write what you are looking for, in your language.': 'Напишите, что вы ищете, на своём языке.',
+  'What are you looking for?': 'Что вы ищете?',
+  'Do you have rice?': 'Есть ли у вас рис?',
+  Ask: 'Спросить',
+  'The store does not list “{text}”.': 'В списке магазина нет «{text}».',
+  'Nothing has exactly that name. These are the closest:':
+    'Точно такого названия нет. Самые близкие:',
+  '{n} more fit. Add a word to narrow it down.':
+    'Подходит ещё {n}. Добавьте слово, чтобы уточнить.',
+  'In stock instead': 'Вместо этого есть в наличии',
+  'Often bought with it': 'Часто берут вместе',
+  'Tell me when it is back': 'Сообщить, когда появится',
+  'Ask the store to bring it in': 'Попросить магазин привезти',
+  'Message the store': 'Написать магазину',
+  'What you asked for': 'Что вы просили',
+  'Answers come from the store’s own list. Stock can change while you are on your way.':
+    'Ответы берутся из списка магазина. Пока вы в пути, наличие может измениться.',
+  'Ask what the store has': 'Спросить, что есть в магазине',
   // Decided 2026-12-30: Pay later.
   'You still have a purchase to pay here.': 'У вас здесь есть неоплаченная покупка.',
   'See it': 'Посмотреть',
@@ -587,7 +614,6 @@ export const ru: Record<string, string> = {
   'You can leave with the items. Send {amount} by {day}, from anywhere.':
     'Можно уходить с товарами. До {day} отправьте {amount} откуда угодно.',
   'Show the pass at the door': 'Показать пропуск на выходе',
-  'Message the store': 'Написать магазину',
   'Pay by {day}': 'Оплатить до {day}',
   'Pays by {day}': 'Оплатит до {day}',
   'This page updates by itself.': 'Эта страница обновляется сама.',

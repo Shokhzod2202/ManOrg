@@ -246,6 +246,9 @@ const KO: Record<string, string> = {
   'The store could not take your pickup order: {reason}':
     '매장에서 픽업 주문을 받지 못했습니다: {reason}',
   'The store could not take your pickup order.': '매장에서 픽업 주문을 받지 못했습니다.',
+  'What you asked for is in the store now: {text}': '요청하신 상품이 매장에 들어왔습니다: {text}',
+  'The store will not bring in {text}: {note}': '매장에서 {text} 상품을 들여오지 않습니다: {note}',
+  'The store will not bring in {text}.': '매장에서 {text} 상품을 들여오지 않습니다.',
   'A client took <b>{amount} won</b> of items to pay later, by {day}.':
     '고객이 <b>{amount}원</b>어치 상품을 가져가고 {day}까지 결제하기로 했습니다.',
   'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
@@ -567,6 +570,9 @@ const UZ: Record<string, string> = {
   'The store could not take your pickup order: {reason}':
     'Doʻkon buyurtmangizni qabul qila olmadi: {reason}',
   'The store could not take your pickup order.': 'Doʻkon buyurtmangizni qabul qila olmadi.',
+  'What you asked for is in the store now: {text}': 'Siz soʻragan mahsulot doʻkonga keldi: {text}',
+  'The store will not bring in {text}: {note}': 'Doʻkon {text} mahsulotini olib kelmaydi: {note}',
+  'The store will not bring in {text}.': 'Doʻkon {text} mahsulotini olib kelmaydi.',
   'A client took <b>{amount} won</b> of items to pay later, by {day}.':
     'Mijoz <b>{amount} von</b>lik mahsulotni {day}gacha toʻlash sharti bilan oldi.',
   'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':
@@ -881,6 +887,9 @@ const RU: Record<string, string> = {
   'The store could not take your pickup order: {reason}':
     'Магазин не смог принять ваш заказ: {reason}',
   'The store could not take your pickup order.': 'Магазин не смог принять ваш заказ.',
+  'What you asked for is in the store now: {text}': 'То, что вы просили, уже в магазине: {text}',
+  'The store will not bring in {text}: {note}': 'Магазин не будет привозить {text}: {note}',
+  'The store will not bring in {text}.': 'Магазин не будет привозить {text}.',
   'A client took <b>{amount} won</b> of items to pay later, by {day}.':
     'Клиент взял товары на <b>{amount} вон</b> с оплатой позже, до {day}.',
   'A reminder: please send <b>{amount} won</b> to {store} today for the items you took.':

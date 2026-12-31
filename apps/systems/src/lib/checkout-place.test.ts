@@ -32,6 +32,7 @@ describe('which Handheld checkout lists the app draws', () => {
     expect(drawn('/app/checkout?tab=setup&sub=account', admin)).toBe(false);
     expect(drawn('/app/checkout?tab=payments&sub=sms', admin)).toBe(false);
     expect(drawn('/app/checkout?tab=payments&sub=pickup', admin)).toBe(false);
+    expect(drawn('/app/checkout?tab=clients&sub=wanted', admin)).toBe(false);
     expect(drawn('/app/checkout?tab=payments&sub=later', admin)).toBe(false);
   });
   it('never draws a list the person may not see', () => {

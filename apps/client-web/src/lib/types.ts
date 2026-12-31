@@ -50,6 +50,8 @@ export interface StorePage {
   transferDiscount?: number;
   /** Roadmap "Pre-order and pickup": the store takes orders ahead. */
   pickup?: boolean;
+  /** Roadmap "Store AI for shoppers": the store answers what it has. */
+  ask?: boolean;
   /** Decided 2026-12-30: take the items now and pay by a date; null while the store has it off. */
   payLater?: {
     max: number;
@@ -192,4 +194,28 @@ export interface Coupons {
     purchaseId: string | null;
     at: string;
   }[];
+}
+
+/** Roadmap "Store AI for shoppers": a product in an answer, and what a client asked for. */
+export interface AskedProduct {
+  productId: string;
+  name: string;
+  imageUrl: string | null;
+  price: number | null;
+  was: number | null;
+  availability: 'in_stock' | 'out' | 'ask_staff';
+}
+export interface AskAnswer {
+  match: 'found' | 'close' | 'none';
+  more: number;
+  items: AskedProduct[];
+  instead: AskedProduct[];
+  together: AskedProduct[];
+}
+export interface ItemRequest {
+  id: string;
+  text: string;
+  productId: string | null;
+  status: 'open' | 'arrived' | 'declined';
+  note: string | null;
 }

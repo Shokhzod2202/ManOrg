@@ -32,6 +32,14 @@ it('shows Pickup to staff only once the store takes orders for it', () => {
   expect(ids(false, true)).toContain('pickup');
 });
 
+it('shows Wanted to staff only once the store turned it on', () => {
+  const ids = (on: boolean, runs: boolean) =>
+    shownSubs(SUBS.clients, 'messages', { ask: on }, runs).map((x) => x.id);
+  expect(ids(false, false)).not.toContain('wanted');
+  expect(ids(true, false)).toContain('wanted');
+  expect(ids(false, true)).toContain('wanted');
+});
+
 it('shows Pay later once it is on, or while someone still owes', () => {
   const ids = (on: boolean, owing: number) =>
     shownSubs(SUBS.payments, 'purchases', { payLater: { on, owing, overdue: 0 } }, true).map(

@@ -8462,6 +8462,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/stores/{storeId}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ask a store whether it has something
+         * @description Roadmap "Store AI for shoppers" (2026-12-30), base version. q is a question in the client's own words (English, Korean, Uzbek or Russian; common food words match across them). The answer comes only from the store's products, prices, stock and sales: at most 5 products, so a price list cannot be read this way; stock is in_stock, out or ask_staff, never a number. match is close when no name has every word. Signed-in clients of the store only; at most 30 a minute. 409 ASK_OFF until the store turns it on.
+         */
+        get: operations["askClientStore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/client/stores/{storeId}/item-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this client asked the store to bring in
+         * @description The client's own 20 latest, with the store's answers (2026-12-30). 409 ASK_OFF.
+         */
+        get: operations["listClientItemRequests"];
+        put?: never;
+        /**
+         * Ask the store to bring something in
+         * @description Roadmap "Store AI for shoppers" (2026-12-30). With productId the text becomes that product's name. Asking again for the same thing returns the open request. 409 TOO_MANY_OPEN with 10 unanswered ones. The client gets a message when the store answers. Audited.
+         */
+        post: operations["requestClientItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/pickup-orders": {
         parameters: {
             query?: never;
@@ -9236,6 +9280,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/item-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What clients asked the store to bring in
+         * @description Roadmap "Store AI for shoppers" (2026-12-30; checkout.chat). The same thing asked by several clients is one item, the most wanted first; ids answers them together. Clients are counted, not named. enabled says whether clients can ask.
+         */
+        get: operations["listItemRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/item-requests/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Let clients ask what the store has, or stop it
+         * @description Roadmap "Store AI for shoppers" (2026-12-30; checkout.manage). Off until turned on, because it lets clients look up prices by name. Audited.
+         */
+        put: operations["turnAskStore"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/item-requests/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer what clients asked for
+         * @description Roadmap "Store AI for shoppers" (2026-12-30; checkout.chat). arrived or declined, with an optional note; each client gets a message once. 404 when an id is not this store's, 409 ALREADY_ANSWERED when none is open. Changes no stock. Audited.
+         */
+        post: operations["answerItemRequests"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/pickup-orders": {
         parameters: {
             query?: never;
@@ -9664,6 +9768,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AskedProduct: {
+            /** Format: uuid */
+            productId: string;
+            name: string;
+            imageUrl: string | null;
+            /** @description Won */
+            price: number | null;
+            was: number | null;
+            /** @enum {string} */
+            availability: "in_stock" | "out" | "ask_staff";
+        };
+        ItemRequest: {
+            /** Format: uuid */
+            id: string;
+            text: string;
+            /** Format: uuid */
+            productId: string | null;
+            /** @enum {string} */
+            status: "open" | "arrived" | "declined";
+            note: string | null;
+            /** Format: date-time */
+            answeredAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
         DeletionOrganization: {
             /** Format: uuid */
             id: string;
@@ -32179,6 +32308,118 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    askClientStore: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        match: "found" | "close" | "none";
+                        /** @description How many other products also fit. */
+                        more: number;
+                        /** @description What was asked for, in stock first. */
+                        items: components["schemas"]["AskedProduct"][];
+                        /** @description In stock and of the same type, when none of items is; best sellers first. */
+                        instead: components["schemas"]["AskedProduct"][];
+                        /** @description In stock and paid for in the same purchase at least twice in 180 days. */
+                        together: components["schemas"]["AskedProduct"][];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description Too many questions in a minute. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listClientItemRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        requests: components["schemas"]["ItemRequest"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    requestClientItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    text: string;
+                    /** Format: uuid */
+                    productId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        request: components["schemas"]["ItemRequest"];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     listClientPickupOrders: {
         parameters: {
             query?: never;
@@ -32481,6 +32722,10 @@ export interface operations {
                         pickupOrders?: number;
                         /** @description Whether the store takes orders for pickup (2026-12-30). */
                         pickup?: boolean;
+                        /** @description Things clients asked the store to bring in, not answered (2026-12-30). */
+                        itemRequests?: number;
+                        /** @description Whether clients can ask what the store has (2026-12-30). */
+                        ask?: boolean;
                         /** @description Pay later (2026-12-30): whether it is on, how many still owe, and how many are past their day. */
                         payLater?: {
                             on: boolean;
@@ -34036,6 +34281,127 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listItemRequests: {
+        parameters: {
+            query?: {
+                filter?: "open" | "done";
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                        items: {
+                            ids: string[];
+                            text: string;
+                            /** Format: uuid */
+                            productId: string | null;
+                            /** @description The store has this product now, so it can be answered. */
+                            inStock: boolean;
+                            clients: number;
+                            /** Format: date-time */
+                            firstAskedAt: string;
+                            /** @enum {string} */
+                            status: "open" | "arrived" | "declined";
+                            note: string | null;
+                            /** Format: date-time */
+                            answeredAt: string | null;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    turnAskStore: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        enabled: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    answerItemRequests: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                    /** @enum {string} */
+                    status: "arrived" | "declined";
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        answered: number;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
     listPickupOrders: {

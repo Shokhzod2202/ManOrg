@@ -47,9 +47,14 @@ import {
   chatPageSchema,
   type PickupOrderInput,
   pickupOrderSchema,
+  type AskQuery,
+  askSchema,
+  type ItemRequestInput,
+  itemRequestSchema,
   type UnregisteredScanInput,
   unregisteredScanSchema,
 } from '../checkout/checkout.schemas';
+import { AskStoreService } from '../checkout/ask-store.service';
 import { ClientChatService } from '../checkout/client-chat.service';
 import { PickupOrdersService } from '../checkout/pickup-orders.service';
 import {
@@ -150,6 +155,7 @@ export class ClientController {
     private readonly clients: ClientService,
     private readonly chat: ClientChatService,
     private readonly pickups: PickupOrdersService,
+    private readonly ask: AskStoreService,
     private readonly unregistered: UnregisteredScansService,
   ) {}
 
@@ -175,6 +181,31 @@ export class ClientController {
   @Get('chats')
   chats(@CurrentUser() user: AuthUser) {
     return this.chat.clientChats(user.userId);
+  }
+
+  /** Roadmap "Store AI for shoppers": does the store have it, what does it cost, what else. */
+  @Get('stores/:storeId/ask')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  askStore(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodQuery(askSchema) q: AskQuery,
+  ) {
+    return this.ask.ask(user.userId, storeId, q.q);
+  }
+
+  @Get('stores/:storeId/item-requests')
+  itemRequests(@CurrentUser() user: AuthUser, @Param('storeId', uuid) storeId: string) {
+    return this.ask.mine(user.userId, storeId);
+  }
+
+  @Post('stores/:storeId/item-requests')
+  requestItem(
+    @CurrentUser() user: AuthUser,
+    @Param('storeId', uuid) storeId: string,
+    @ZodBody(itemRequestSchema) body: ItemRequestInput,
+  ) {
+    return this.ask.request(user.userId, storeId, body);
   }
 
   @Get('stores/:storeId/messages')

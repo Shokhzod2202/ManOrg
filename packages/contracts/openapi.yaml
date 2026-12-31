@@ -18842,6 +18842,167 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /client/stores/{storeId}/ask:
+    get:
+      operationId: askClientStore
+      summary: Ask a store whether it has something
+      description: >-
+        Roadmap "Store AI for shoppers" (2026-12-30), base version. q is a question in the client's own
+        words (English, Korean, Uzbek or Russian; common food words match across them). The answer
+        comes only from the store's products, prices, stock and sales: at most 5 products, so a price
+        list cannot be read this way; stock is in_stock, out or ask_staff, never a number. match is
+        close when no name has every word. Signed-in clients of the store only; at most 30 a minute.
+        409 ASK_OFF until the store turns it on.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [match, more, items, instead, together]
+                properties:
+                  match:
+                    type: string
+                    enum: [found, close, none]
+                  more:
+                    type: integer
+                    description: How many other products also fit.
+                  items:
+                    type: array
+                    description: What was asked for, in stock first.
+                    items:
+                      $ref: '#/components/schemas/AskedProduct'
+                  instead:
+                    type: array
+                    description: In stock and of the same type, when none of items is; best sellers first.
+                    items:
+                      $ref: '#/components/schemas/AskedProduct'
+                  together:
+                    type: array
+                    description: In stock and paid for in the same purchase at least twice in 180 days.
+                    items:
+                      $ref: '#/components/schemas/AskedProduct'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          description: Too many questions in a minute.
+  /client/stores/{storeId}/item-requests:
+    get:
+      operationId: listClientItemRequests
+      summary: What this client asked the store to bring in
+      description: The client's own 20 latest, with the store's answers (2026-12-30). 409 ASK_OFF.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [requests]
+                properties:
+                  requests:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ItemRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    post:
+      operationId: requestClientItem
+      summary: Ask the store to bring something in
+      description: >-
+        Roadmap "Store AI for shoppers" (2026-12-30). With productId the text becomes that product's
+        name. Asking again for the same thing returns the open request. 409 TOO_MANY_OPEN with 10
+        unanswered ones. The client gets a message when the store answers. Audited.
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                productId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request]
+                properties:
+                  request:
+                    $ref: '#/components/schemas/ItemRequest'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /client/pickup-orders:
     get:
       operationId: listClientPickupOrders
@@ -19234,6 +19395,12 @@ paths:
                   pickup:
                     type: boolean
                     description: Whether the store takes orders for pickup (2026-12-30).
+                  itemRequests:
+                    type: integer
+                    description: Things clients asked the store to bring in, not answered (2026-12-30).
+                  ask:
+                    type: boolean
+                    description: Whether clients can ask what the store has (2026-12-30).
                   payLater:
                     type: object
                     description: 'Pay later (2026-12-30): whether it is on, how many still owe, and how many are past their day.'
@@ -21203,6 +21370,162 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/item-requests:
+    get:
+      operationId: listItemRequests
+      summary: What clients asked the store to bring in
+      description: >-
+        Roadmap "Store AI for shoppers" (2026-12-30; checkout.chat). The same thing asked by several
+        clients is one item, the most wanted first; ids answers them together. Clients are counted,
+        not named. enabled says whether clients can ask.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: filter
+          in: query
+          schema:
+            type: string
+            enum: [open, done]
+            default: open
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, items]
+                properties:
+                  enabled:
+                    type: boolean
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [
+                          ids,
+                          text,
+                          productId,
+                          inStock,
+                          clients,
+                          firstAskedAt,
+                          status,
+                          note,
+                          answeredAt,
+                        ]
+                      properties:
+                        ids:
+                          type: array
+                          items: { type: string, format: uuid }
+                        text: { type: string }
+                        productId: { type: string, format: uuid, nullable: true }
+                        inStock:
+                          type: boolean
+                          description: The store has this product now, so it can be answered.
+                        clients: { type: integer }
+                        firstAskedAt: { type: string, format: date-time }
+                        status: { type: string, enum: [open, arrived, declined] }
+                        note: { type: string, nullable: true }
+                        answeredAt: { type: string, format: date-time, nullable: true }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/item-requests/switch:
+    put:
+      operationId: turnAskStore
+      summary: Let clients ask what the store has, or stop it
+      description: >-
+        Roadmap "Store AI for shoppers" (2026-12-30; checkout.manage). Off until turned on, because
+        it lets clients look up prices by name. Audited.
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: { type: boolean }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/item-requests/answer:
+    post:
+      operationId: answerItemRequests
+      summary: Answer what clients asked for
+      description: >-
+        Roadmap "Store AI for shoppers" (2026-12-30; checkout.chat). arrived or declined, with an
+        optional note; each client gets a message once. 404 when an id is not this store's, 409
+        ALREADY_ANSWERED when none is open. Changes no stock. Audited.
+      tags:
+        - checkout
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ids, status]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: { type: string, format: uuid }
+                status: { type: string, enum: [arrived, declined] }
+                note: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answered]
+                properties:
+                  answered: { type: integer }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /checkout/pickup-orders:
     get:
       operationId: listPickupOrders
@@ -22242,6 +22565,27 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    AskedProduct:
+      type: object
+      required: [productId, name, imageUrl, price, was, availability]
+      properties:
+        productId: { type: string, format: uuid }
+        name: { type: string }
+        imageUrl: { type: string, nullable: true }
+        price: { type: integer, nullable: true, description: Won, today; null when none is set. }
+        was: { type: integer, nullable: true }
+        availability: { type: string, enum: [in_stock, out, ask_staff] }
+    ItemRequest:
+      type: object
+      required: [id, text, productId, status, note, answeredAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string }
+        productId: { type: string, format: uuid, nullable: true }
+        status: { type: string, enum: [open, arrived, declined] }
+        note: { type: string, nullable: true }
+        answeredAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
     DeletionOrganization:
       type: object
       required: [id, name]

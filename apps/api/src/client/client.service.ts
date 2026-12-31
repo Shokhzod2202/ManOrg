@@ -645,6 +645,8 @@ export class ClientService {
       transferDiscount: settings.transferDiscountBp / 100,
       /** Roadmap "Pre-order and pickup": the store takes orders ahead. */
       pickup: settings.pickupEnabled,
+      /** Roadmap "Store AI for shoppers": the store answers what it has. */
+      ask: settings.askEnabled,
       // Decided 2026-12-30: whether this client may take the items now and pay by a date.
       payLater:
         userId && hasBankAccount(settings)

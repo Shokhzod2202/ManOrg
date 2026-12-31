@@ -42,6 +42,7 @@ export const PUSH_TYPES = new Set([
   'client.coupon_approved',
   'client.coupon_rejected',
   'client.pickup_order',
+  'client.item_request',
   'client.refund_decided',
   'client.points_added',
   // Decided 2026-12-30: Pay later, on its last day and once the store settled it.
