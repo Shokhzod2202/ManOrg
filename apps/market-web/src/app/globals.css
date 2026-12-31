@@ -3331,8 +3331,10 @@ html[data-typing] .order-pill {
   height: 180px;
   align-items: end;
 }
+/* Decided 2026-12-30: every column as wide as the others; a two-digit day used to widen its bar. */
 .rep-col {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
   height: 100%;
   min-width: 0;
@@ -3352,6 +3354,8 @@ html[data-typing] .order-pill {
   background: var(--line);
 }
 .rep-tick {
+  display: flex;
+  justify-content: center;
   overflow: visible;
   font-size: 0.65rem;
   color: var(--muted);
