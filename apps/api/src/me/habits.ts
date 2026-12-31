@@ -12,6 +12,9 @@ export const HABITS = {
   // Decided 2026-12-30: how products are ordered in the sales report.
   'reports.order': ['sales', 'profit', 'margin', 'slow'],
   'stock.cover': ['7', '14', '28'],
+  // Decided 2026-12-30: how many days a distributor compares, and what comes first.
+  'trends.days': ['7', '30', '90'],
+  'trends.order': ['most', 'fell'],
   // Decided 2026-12-11 (owner): how the distributor's pick list is copied.
   'pick.copy': ['code', 'barcode', 'full'],
   // Decided 2026-12-26 (owner): the store's shift calendar, as in the Bakery app.

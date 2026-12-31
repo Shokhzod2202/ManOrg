@@ -3428,4 +3428,21 @@ export const ko: Record<string, string> = {
   '{supplier} · delivery {date}': '{supplier} · 배송 {date}',
   '{supplier} · order #{n} · {date}': '{supplier} · 주문 #{n} · {date}',
   '{supplier} · order for {date}': '{supplier} · {date} 주문',
+  // What a distributor delivered (2026-12-30)
+  'Dates of what you delivered': '배송 실적 기간',
+  'Order of stores and products in what you delivered': '배송 실적의 매장·상품 순서',
+  'Most sold': '많이 팔린 순',
+  'Fell most': '가장 많이 줄어든 순',
+  'Sold on the spot': '현장 판매',
+  'Delivered to stores': '매장에 배송',
+  'What you delivered, against the same number of days before.':
+    '배송한 금액을 직전 같은 기간과 비교합니다.',
+  'All stores': '모든 매장',
+  'Nothing was delivered in these days or the days before them.':
+    '이 기간과 그 직전 기간에 배송이 없습니다.',
+  '{amount} in the {days} days before': '직전 {days}일 {amount}',
+  'One bar is a week.': '막대 하나가 1주입니다.',
+  'last on {date}': '마지막 {date}',
+  'before: {amount}': '이전: {amount}',
+  'Show all {n}': '{n}개 모두 보기',
 };
