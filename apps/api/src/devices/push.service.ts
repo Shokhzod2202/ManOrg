@@ -5,6 +5,10 @@ import { notificationText } from '../telegram/telegram.text';
 
 /** Spec section 9: the events that also go to the phone; the rest stay in the in-app inbox. */
 export const PUSH_TYPES = new Set([
+  // Decided 2026-12-30: a store's membership was given, ends soon, or was ended by the store.
+  'client.membership_given',
+  'client.membership_ending',
+  'client.membership_ended',
   'application.approved',
   'application.rejected',
   'application.created',
