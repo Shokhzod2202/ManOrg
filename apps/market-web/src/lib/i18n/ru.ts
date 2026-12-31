@@ -2836,6 +2836,7 @@ export const ru: Record<string, string> = {
   'tab: Scan': 'Сканер',
   'tab: Orders': 'Заказы',
   'tab: Invoices': 'Счета',
+  'tab: Documents': 'Файлы',
   // Decided 2026-12-15: Russian counts 2-4 in a form of its own (see countKey).
   'few: {n} days': '{n} дня',
   'few: {n} items': '{n} позиции',
@@ -3410,4 +3411,11 @@ export const ru: Record<string, string> = {
   'Let your AI assistant record the shelves': 'Поручите запись полок ИИ-помощнику',
   'Copy this prompt, then give your assistant a list or photos of your shelves.':
     'Скопируйте этот текст и дайте помощнику список или фото полок.',
+  Accepted: 'Принято',
+  Unpaid: 'Не оплачено',
+  Increase: 'Больше',
+  Decrease: 'Меньше',
+  '{n} change': '{n} изменение',
+  '{n} changes': '{n} изменений',
+  'few: {n} changes': '{n} изменения',
 };

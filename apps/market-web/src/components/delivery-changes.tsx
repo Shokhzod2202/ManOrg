@@ -6,43 +6,26 @@ import { seoulDate, shortDate } from '../lib/format';
 import { runsStore, useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { t } from '../lib/i18n';
+import {
+  correctionLines,
+  type DeliveryRow,
+  type Extra,
+  otherName,
+  type Side,
+} from '../lib/delivery-rules';
+
+export type { DeliveryRow };
 
 /**
  * Decided 2026-12-07 (owner): delivery corrections, as in the Bakery app. Either side (the
  * supplier's admin or the store's admin) asks to correct what a recorded delivery says came; the
  * delivery stays as it is until the other side approves or rejects. One correction at a time.
  */
-export interface DeliveryRow {
-  id: string | null;
-  provider: { id: string; name: string };
-  contractor: { id: string; name: string };
-  deliveryDate: string;
-  status: string;
-  lines: { productId: string; productName: string; deliveredQuantity: number }[];
-  pendingChange?: {
-    id: string;
-    lines: {
-      productId: string;
-      deliveredQuantity: number;
-      productName?: string;
-      added: boolean;
-    }[];
-    reason: string | null;
-    createdAt: string;
-    requestedBy?: 'provider' | 'contractor';
-  } | null;
-}
-
-type Side = 'provider' | 'contractor';
-
 /** Which side of a delivery this organization is: a distributor delivers, a store receives. */
 export function useSide(): Side {
   const { org } = useSession();
   return org?.organization.type === 'distributor' ? 'provider' : 'contractor';
 }
-
-const otherName = (d: DeliveryRow, side: Side) =>
-  side === 'provider' ? d.contractor.name : d.provider.name;
 
 /** A correction waiting: the side that asked sees it waits; the other side's admin decides. */
 export function PendingCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => void }) {
@@ -158,9 +141,6 @@ export function CorrectionsWaiting({ onChanged }: { onChanged?: () => void }) {
   );
 }
 
-/** A product added to a correction that was not on the delivery. */
-type Extra = { productId: string; name: string; qty: number };
-
 /**
  * Ask the other side to correct a recorded delivery: the quantities start at what was recorded,
  * only the changed ones are sent, products that did not come on it can be added, and a reason is
@@ -182,14 +162,7 @@ export function AskCorrection({ d, onDone }: { d: DeliveryRow; onDone: () => voi
   );
   const taken = new Set([...d.lines.map((l) => l.productId), ...extra.map((e) => e.productId)]);
   const addable = (products.data?.items ?? []).filter((p) => !taken.has(p.id));
-  const lines = [
-    ...d.lines
-      .filter((l) => qty[l.productId] !== l.deliveredQuantity)
-      .map((l) => ({ productId: l.productId, deliveredQuantity: qty[l.productId] ?? 0 })),
-    ...extra
-      .filter((e) => e.qty > 0)
-      .map((e) => ({ productId: e.productId, deliveredQuantity: e.qty })),
-  ];
+  const lines = correctionLines(d, qty, extra);
 
   const send = async () => {
     const r = await act.run(() =>

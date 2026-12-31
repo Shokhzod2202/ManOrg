@@ -40,6 +40,8 @@ export interface CallOptions {
   idempotencyKey?: string;
   /** Acts in another organization than the chosen one; null for none. */
   org?: string | null;
+  /** The answer is a file (a PDF): its bytes come back instead of JSON. */
+  bytes?: boolean;
 }
 
 export interface ClientOptions {
@@ -212,6 +214,12 @@ export function createClient(opts: ClientOptions) {
     if (res.status === 401 && !open) await signedOut();
     if (!res.ok) throw await fail(res);
     if (res.status === 204) return undefined as T;
+    if (o.bytes)
+      return new Uint8Array(
+        await res.arrayBuffer().catch(() => {
+          throw offline();
+        }),
+      ) as T;
     return (await res.json().catch(() => {
       throw offline();
     })) as T;

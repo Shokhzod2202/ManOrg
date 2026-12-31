@@ -3366,4 +3366,10 @@ export const ko: Record<string, string> = {
   'Let your AI assistant record the shelves': 'AI 비서에게 진열 위치 기록 맡기기',
   'Copy this prompt, then give your assistant a list or photos of your shelves.':
     '이 문구를 복사하고 선반 목록이나 사진을 비서에게 주세요.',
+  Accepted: '수락됨',
+  Unpaid: '미지급',
+  Increase: '늘림',
+  Decrease: '줄임',
+  '{n} change': '변경 {n}건',
+  '{n} changes': '변경 {n}건',
 };

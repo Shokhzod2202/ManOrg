@@ -3423,4 +3423,10 @@ export const uz: Record<string, string> = {
   'Let your AI assistant record the shelves': 'Javonlarni AI yordamchingiz yozsin',
   'Copy this prompt, then give your assistant a list or photos of your shelves.':
     'Shu matnni nusxalang va yordamchingizga javonlar ro‘yxati yoki suratlarini bering.',
+  Accepted: 'Qabul qilindi',
+  Unpaid: 'To‘lanmagan',
+  Increase: 'Ko‘paytirish',
+  Decrease: 'Kamaytirish',
+  '{n} change': '{n} ta o‘zgarish',
+  '{n} changes': '{n} ta o‘zgarish',
 };
