@@ -40,8 +40,12 @@ import {
   type SupplierAutoStockInInput,
   supplierAutoStockInSchema,
   updateLocationSchema,
+  type PosProductsInput,
+  posProductsSchema,
+  unregisteredQuerySchema,
 } from './inventory.schemas';
 import { InventoryService } from './inventory.service';
+import { PosProductsService } from './pos-products.service';
 import { type StockStatusQuery, stockStatusQuery } from './sales.schemas';
 import { StockStatusService } from './stock-status.service';
 
@@ -50,6 +54,7 @@ import { StockStatusService } from './stock-status.service';
 export class InventoryController {
   constructor(
     private readonly inventory: InventoryService,
+    private readonly pos: PosProductsService,
     private readonly stockStatus: StockStatusService,
   ) {}
 
@@ -253,6 +258,28 @@ export class InventoryController {
     @ZodBody(stockSettingsSchema) body: StockSettingsInput,
   ) {
     return this.inventory.updateSettings(user, org, body);
+  }
+
+  /** Decided 2026-12-30 (owner, issue 209): the POS sync says which products the POS has. */
+  @Put('pos-products')
+  @RequireOrg('market.products.manage')
+  reportPosProducts(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(posProductsSchema) body: PosProductsInput,
+  ) {
+    return this.pos.report(user, org, body);
+  }
+
+  /** What came from suppliers and is not registered in the POS (issue 209). */
+  @Get('unregistered')
+  @RequireOrg('market.stock.read')
+  unregistered(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(unregisteredQuerySchema) query: { days: number },
+  ) {
+    return this.pos.unregistered(user, org, query.days);
   }
 
   /** Decided 2026-12-13 (owner, #53): Auto Stock In for one supplier; store admins only. */

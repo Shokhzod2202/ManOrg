@@ -3,6 +3,7 @@ import { Errors } from '../common/errors';
 import { type AuthUser, dbContext, type OrgContext } from '../common/request-context';
 import { DatabaseService } from '../database/database.service';
 import { switchOrganization, type Tx } from '../database/prisma-client';
+import type { Prisma } from '../generated/prisma/client';
 import { type CustomUnit, pricePerPiece } from './custom-item-units';
 import { StorageService } from '../storage/storage.service';
 import { barcodeForms } from './gtin';
@@ -14,6 +15,12 @@ const SEOUL_OFFSET_MS = 9 * 3_600_000;
 const seoulToday = () => new Date(Date.now() + SEOUL_OFFSET_MS).toISOString().slice(0, 10);
 const lastSaleDay = (endsAt: Date | null) =>
   endsAt ? new Date(endsAt.getTime() - 1 + SEOUL_OFFSET_MS).toISOString().slice(0, 10) : null;
+
+/** On the list of a Manual supplier the store orders from. */
+const ORDERABLE = (storeId: string) => ({
+  archivedAt: null,
+  supplier: { organizationId: storeId, archivedAt: null, mergedIntoOrgId: null },
+});
 
 /** A delivery in one of these states can no longer take a change to its order. */
 const DONE_STATES = ['completed', 'confirmed', 'change_requested'] as const;
@@ -165,8 +172,36 @@ export class ProductOffersService {
       await switchOrganization(tx, storeId);
       // Cheapest first, so the best price is on top when two suppliers sell it.
       items.sort((a, b) => (a.yourPrice ?? Infinity) - (b.yourPrice ?? Infinity));
-      const manual = await this.manualOffers(tx, storeId, productId, drafts);
+      const manual = await this.manualOffers(tx, storeId, { productId }, drafts);
       return { product: { id: product.id, name: product.name }, items, manual };
+    });
+  }
+
+  /**
+   * Decided 2026-12-30 (owner, issue 209): a scanned barcode the store has no product for, but a
+   * Manual supplier's list does. It is ordered the same way; no product is made. The name is the
+   * supplier's own. 404 when no supplier's item without a product carries it.
+   */
+  offersByCode(user: AuthUser, org: OrgContext, code: string) {
+    const storeId = org.organizationId;
+    return this.db.run(dbContext(user, org), async (tx) => {
+      const forms = [...new Set([code.trim(), ...barcodeForms(code.trim())])];
+      const where = {
+        productId: null,
+        OR: forms.map((barcode) => ({ barcodes: { array_contains: [{ barcode }] } })),
+      };
+      const named = await tx.customSupplierItem.findFirst({
+        where: { organizationId: storeId, ...ORDERABLE(storeId), ...where },
+        orderBy: { createdAt: 'asc' },
+        select: { supplierName: true },
+      });
+      if (!named) throw Errors.notFound('Barcode');
+      const drafts = await tx.orderDraft.findMany({
+        where: { organizationId: storeId, userId: user.userId, closedAt: null },
+        select: { supplierOrgId: true, lines: true },
+      });
+      const manual = await this.manualOffers(tx, storeId, where, drafts);
+      return { name: named.supplierName ?? code, manual };
     });
   }
 
@@ -178,15 +213,14 @@ export class ProductOffersService {
   private async manualOffers(
     tx: Tx,
     storeId: string,
-    productId: string,
+    which: Prisma.CustomSupplierItemWhereInput,
     drafts: { supplierOrgId: string; lines: unknown }[],
   ) {
     const rows = await tx.customSupplierItem.findMany({
       where: {
         organizationId: storeId,
-        productId,
-        archivedAt: null,
-        supplier: { organizationId: storeId, archivedAt: null, mergedIntoOrgId: null },
+        ...ORDERABLE(storeId),
+        ...which,
       },
       orderBy: { createdAt: 'asc' },
       select: {
@@ -214,7 +248,8 @@ export class ProductOffersService {
             OR: [
               { supplierQuantity: 0 },
               { item: { archivedAt: { not: null } } },
-              { item: { product: { deletedAt: { not: null } } } },
+              // An item without a product stays orderable (issue 209).
+              { item: { product: { is: { deletedAt: { not: null } } } } },
             ],
           },
         },

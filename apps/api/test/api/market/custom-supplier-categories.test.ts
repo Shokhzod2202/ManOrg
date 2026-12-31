@@ -266,7 +266,13 @@ describe('a Manual supplier’s own categories (issue 166)', () => {
     const flour = (await tool('manual_supplier_items', { supplier_id: supplierId })).items.find(
       (i: { name: string }) => i.name === 'Rye flour',
     );
-    expect(flour).toEqual({ id: items[2], name: 'Rye flour' });
+    // Its version is for linking it to a product (issue 209).
+    expect(flour).toEqual({
+      id: items[2],
+      name: 'Rye flour',
+      version: expect.any(Number),
+      linked: true,
+    });
     await tool('sort_manual_supplier_items', {
       supplier_id: supplierId,
       category_id: sweets.id,

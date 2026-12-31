@@ -16,7 +16,8 @@ import {
   type UpdateCustomOrderInput,
 } from './custom-supplier-orders.schemas';
 import { type CustomUnit, soldBy } from './custom-item-units';
-import { itemBarcode } from './custom-suppliers.service';
+import { allCodes, itemBarcode, itemName, ON_LIST } from './custom-suppliers.service';
+import { type PosStatus, posStatus } from './pos-status';
 import { sellAgain } from './selling';
 import { addStock, resolveLocation } from './stock-ledger';
 import { queueSupplierOrderPost } from '../telegram/supplier-order-posts';
@@ -30,11 +31,15 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 const LINE_INCLUDE = {
   item: {
     select: {
+      productId: true,
+      supplierName: true,
       imageKey: true,
+      barcodes: true,
       product: {
         select: {
           name: true,
           imageUrl: true,
+          deletedAt: true,
           barcodes: {
             select: { barcode: true, unitsPerScan: true },
             orderBy: { createdAt: 'asc' as const },
@@ -48,7 +53,7 @@ const LINE_INCLUDE = {
 type LineRow = {
   id: string;
   itemId: string;
-  productId: string;
+  productId: string | null;
   name: string;
   unit: string;
   unitsPerBox: number;
@@ -60,14 +65,21 @@ type LineRow = {
   receivedPieces: number | null;
   billedPieces: number | null;
   item: {
+    productId: string | null;
+    supplierName: string | null;
     imageKey: string | null;
+    barcodes: unknown;
     product: {
       name: string;
       imageUrl: string;
+      deletedAt: Date | null;
       barcodes: { barcode: string; unitsPerScan: number }[];
-    };
+    } | null;
   };
 };
+
+/** The store's product a line goes into stock as: the one its item is linked to now, if any. */
+const stockProduct = (l: LineRow) => l.item.productId;
 
 type OrderRow = {
   id: string;
@@ -190,16 +202,20 @@ export class CustomSupplierOrdersService {
     };
   }
 
-  private async line(l: LineRow) {
-    const key = l.item.imageKey || l.item.product.imageUrl || null;
+  private async line(l: LineRow, pos?: PosStatus) {
+    const key = l.item.imageKey || l.item.product?.imageUrl || null;
+    const productId = stockProduct(l);
     const s = settled(l);
     return {
       id: l.id,
       itemId: l.itemId,
-      productId: l.productId,
+      // Decided 2026-12-30 (owner, issue 209): the product it goes into stock as; null when the
+      // store has none, and what is unregistered is said.
+      productId,
+      ...(pos ? { stockStatus: pos.of(productId) } : {}),
       name: l.name,
-      productName: l.item.product.name,
-      barcode: itemBarcode(l.item.product.barcodes),
+      productName: l.item.product?.name ?? itemName(l.item),
+      barcode: itemBarcode(allCodes(l.item)),
       imageUrl: key ? await this.storage.signedUrl(key) : null,
       unit: l.unit as 'box' | 'piece',
       unitsPerBox: l.unitsPerBox,
@@ -485,7 +501,8 @@ export class CustomSupplierOrdersService {
    * line goes to the store's own item it was ordered as, in pieces: by default what is coming
    * (the supplier's quantity, none when out of stock), or how many came. Its cost per piece is the
    * supplier's price, else the store's, divided by the pieces in a box; unpriced lines go in
-   * without a cost. The order becomes `received` and can no longer be changed. Audited.
+   * without a cost. A line of an item the store has no product for is received without going into
+   * stock (issue 209). The order becomes `received` and can no longer be changed. Audited.
    */
   receive(
     user: AuthUser,
@@ -516,19 +533,7 @@ export class CustomSupplierOrdersService {
       });
       const taking = plan.filter((p) => p.pieces > 0);
       if (!taking.length) throw Errors.validation({ lines: ['Enter how many pieces came.'] });
-      const live = new Set(
-        (
-          await tx.product.findMany({
-            where: {
-              organizationId: org.organizationId,
-              id: { in: taking.map((p) => p.line.productId) },
-              deletedAt: null,
-            },
-            select: { id: true },
-          })
-        ).map((p) => p.id),
-      );
-      const gone = taking.filter((p) => !live.has(p.line.productId));
+      const gone = taking.filter((p) => p.line.item.product?.deletedAt);
       if (gone.length)
         throw Errors.unprocessable(
           'PRODUCT_DELETED',
@@ -545,10 +550,13 @@ export class CustomSupplierOrdersService {
           where: { id: p.line.id },
           data: { receivedPieces: p.pieces, billedPieces: p.pieces },
         });
-        if (p.pieces <= 0) continue;
+        // Decided 2026-12-30 (owner, issue 209): what the store has no product for is on the
+        // invoice and counts as owed, but never becomes stock or a product.
+        const productId = stockProduct(p.line);
+        if (p.pieces <= 0 || !productId) continue;
         await addStock(tx, {
           organizationId: org.organizationId,
-          productId: p.line.productId,
+          productId,
           locationId,
           quantity: p.pieces,
           kind: 'receive',
@@ -563,7 +571,7 @@ export class CustomSupplierOrdersService {
       await sellAgain(tx, this.audit, {
         organizationId: org.organizationId,
         actor: actorFor(user),
-        productIds: plan.map((p) => p.line.productId),
+        productIds: plan.flatMap((p) => stockProduct(p.line) ?? []),
         reason: 'stock_in',
       });
       const after = await this.load(tx, org.organizationId, orderId);
@@ -579,7 +587,7 @@ export class CustomSupplierOrdersService {
           locationId,
           lines: plan.map((p) => ({
             name: p.line.name,
-            productId: p.line.productId,
+            productId: stockProduct(p.line),
             pieces: p.pieces,
             unitCost: p.unitCost,
           })),
@@ -706,11 +714,17 @@ export class CustomSupplierOrdersService {
       where: { id: org.organizationId },
       select: { name: true, phone: true, address: true },
     });
+    const pos = await posStatus(
+      tx,
+      org.organizationId,
+      o.lines.map((l) => stockProduct(l)),
+    );
     return {
       ...this.summary(o),
       supplierPhone: o.supplier.phone,
       store,
-      lines: await Promise.all(o.lines.map((l) => this.line(l))),
+      posName: pos.posName,
+      lines: await Promise.all(o.lines.map((l) => this.line(l, pos))),
     };
   }
 
@@ -763,8 +777,7 @@ export class CustomSupplierOrdersService {
         organizationId: org.organizationId,
         supplierId,
         id: { in: lines.map((l) => l.itemId) },
-        archivedAt: null,
-        product: { deletedAt: null },
+        ...ON_LIST,
       },
       include: { product: { select: { name: true } } },
     });
@@ -779,7 +792,7 @@ export class CustomSupplierOrdersService {
       const i = byId.get(l.itemId)!;
       const was = onOrder.get(l.itemId);
       const unit = l.unit ?? (was?.unit as CustomUnit | undefined) ?? (i.unit as CustomUnit);
-      const name = i.supplierName ?? i.product.name;
+      const name = itemName(i);
       const sold = soldBy(i, unit) ?? (was?.unit === unit ? was : null);
       if (!sold)
         throw Errors.validation({
