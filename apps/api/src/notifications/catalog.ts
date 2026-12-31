@@ -362,6 +362,15 @@ export const NOTICE_TYPES: readonly NoticeType[] = [
     orgs: STORE,
     staff: true,
   },
+  // Roadmap "Pre-order and pickup": an order to prepare, or one the client cancelled.
+  {
+    type: 'checkout.pickup_order',
+    group: 'checkout',
+    audience: 'admins',
+    employees: true,
+    orgs: STORE,
+    staff: true,
+  },
   // Decided 2026-12-30: a client left with items to pay for by a date. Money, so admins only.
   {
     type: 'checkout.pay_later',

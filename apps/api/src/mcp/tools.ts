@@ -1131,6 +1131,17 @@ export const TOOLS: Tool[] = [
   }),
 
   tool({
+    name: 'pickup_orders',
+    title: 'Orders for pickup',
+    description:
+      'What clients ordered ahead in HayPay for pickup: open (default: placed or ready, earliest pickup first) or done. Each has the client, pickup time, note, products and total at the prices when ordered. Nothing is paid ahead. enabled says whether the store takes them.',
+    input: z.object({ filter: z.enum(['open', 'done']).optional() }),
+    write: false,
+    types: STORES,
+    call: (a) => ({ method: 'GET', path: '/checkout/pickup-orders', query: { filter: a.filter } }),
+  }),
+
+  tool({
     name: 'pay_later',
     title: 'Who still owes for Pay later',
     description:
@@ -1142,6 +1153,24 @@ export const TOOLS: Tool[] = [
   }),
 
   // Write tools: create and change only, never delete.
+  tool({
+    name: 'answer_pickup_order',
+    title: 'Answer an order for pickup',
+    description:
+      'For an open order in pickup_orders: ready tells the client to come, declined needs a reason the client sees, collected closes it once handed over. It records no sale and moves no stock. Audited.',
+    input: z.object({
+      pickup_order_id: id('pickup order'),
+      status: z.enum(['ready', 'collected', 'declined']),
+      reason: z.string().max(300).optional().describe('Required for declined.'),
+    }),
+    write: true,
+    types: STORES,
+    call: (a) => ({
+      method: 'POST',
+      path: `/checkout/pickup-orders/${a.pickup_order_id}/answer`,
+      body: { status: a.status, ...(a.reason ? { reason: a.reason } : {}) },
+    }),
+  }),
   tool({
     name: 'settle_pay_later',
     title: 'Mark a Pay later purchase paid or returned',

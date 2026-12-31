@@ -471,6 +471,8 @@ model Organization {
   appPrices                   AppPrice[]
   newProducts                 NewProduct[]
   clientPurchases             ClientPurchase[]
+  pickupOrders                PickupOrder[]
+  pickupOrderLines            PickupOrderLine[]
   couponOffers                CouponOffer[]
 
   @@index([name])
@@ -729,6 +731,7 @@ model Product {
   appPrices        AppPrice[]
   newProducts      NewProduct[]
   clientLines      ClientPurchaseLine[]
+  pickupLines      PickupOrderLine[]
   customItems      CustomSupplierItem[]
   sharedItemLinks SharedItemLink[]
 
@@ -3416,6 +3419,8 @@ model CheckoutSettings {
   /// Decided 2026-12-18 (owner): percent off the transfer part of a purchase, in hundredths of a
   /// percent (500 = 5%). 0 = off. Coupons are not discounted again.
   transferDiscountBp   Int      @default(0) @map("transfer_discount_bp")
+  /// Roadmap "Pre-order and pickup": clients may order ahead. Off until an admin turns it on.
+  pickupEnabled        Boolean  @default(false) @map("pickup_enabled")
   /// Decided 2026-12-30: known clients may take the items now and transfer by a date. Off until an
   /// admin turns it on; the most one client may owe, and how many days they have.
   payLaterEnabled      Boolean  @default(false) @map("pay_later_enabled")
@@ -3870,6 +3875,51 @@ model RefundRequest {
   @@index([organizationId, status, createdAt])
   @@index([userId])
   @@map("refund_requests")
+}
+
+/// Roadmap "Pre-order and pickup": what a client ordered ahead, paid when it is picked up. status:
+/// placed, ready, collected, declined or cancelled.
+model PickupOrder {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  status         String    @default("placed")
+  pickupAt       DateTime  @map("pickup_at") @db.Timestamptz(3)
+  note           String?
+  /// Won, at the prices of the moment it was ordered. Paying checks the prices again.
+  total          Int
+  answeredById   String?   @map("answered_by") @db.Uuid
+  answeredAt     DateTime? @map("answered_at") @db.Timestamptz(3)
+  declineReason  String?   @map("decline_reason")
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  lines        PickupOrderLine[]
+
+  @@index([organizationId, status, pickupAt])
+  @@index([userId])
+  @@map("pickup_orders")
+}
+
+model PickupOrderLine {
+  id             String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String @map("organization_id") @db.Uuid
+  userId         String @map("user_id") @db.Uuid
+  pickupOrderId  String @map("pickup_order_id") @db.Uuid
+  productId      String @map("product_id") @db.Uuid
+  name           String
+  quantity       Int
+  unitPrice      Int    @map("unit_price")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  order        PickupOrder  @relation(fields: [pickupOrderId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([pickupOrderId])
+  @@index([organizationId])
+  @@map("pickup_order_lines")
 }
 
 /// Decided 2026-12-10 (owner): one conversation between a client and a store, with how far each

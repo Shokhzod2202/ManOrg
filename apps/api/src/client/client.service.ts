@@ -16,6 +16,7 @@ import {
   releaseHold,
   JOIN_RADIUS_MAX_M,
   settingsFor,
+  shownToClients,
   shownPhone,
   transferDiscountFor,
   writeLedger,
@@ -642,6 +643,8 @@ export class ClientService {
       },
       // Decided 2026-12-18 (owner): percent off the transfer part of each purchase (0 = off).
       transferDiscount: settings.transferDiscountBp / 100,
+      /** Roadmap "Pre-order and pickup": the store takes orders ahead. */
+      pickup: settings.pickupEnabled,
       // Decided 2026-12-30: whether this client may take the items now and pay by a date.
       payLater:
         userId && hasBankAccount(settings)
@@ -851,7 +854,7 @@ export class ClientService {
       } else {
         productId = input.productId;
         quantity = input.quantity;
-        if (!(await this.shownToClients(tx, storeId, productId))) {
+        if (!(await shownToClients(tx, storeId, productId))) {
           throw Errors.notFound('Product');
         }
       }
@@ -1433,6 +1436,50 @@ export class ClientService {
   }
 
   /**
+   * Roadmap "Pre-order and pickup": at the store, the ordered products go into the basket to be
+   * paid as always, at today's prices. A product already in the basket is not added twice; one no
+   * longer sold in the app is counted in `skipped`.
+   */
+  addOrdered(userId: string, storeId: string, items: { productId: string; quantity: number }[]) {
+    return this.inStore(userId, storeId, async (tx) => {
+      const basket = (await this.openBasket(tx, userId, storeId, true))!;
+      const ids = items.map((i) => i.productId);
+      const prices = await clientPrices(tx, storeId, ids);
+      const products = await tx.product.findMany({
+        where: { id: { in: ids }, organizationId: storeId, deletedAt: null },
+        select: { id: true, name: true },
+      });
+      let skipped = 0;
+      for (const i of items) {
+        const price = prices.get(i.productId);
+        const product = products.find((p) => p.id === i.productId);
+        if (!price || !product) {
+          skipped += 1;
+          continue;
+        }
+        const same = await tx.clientPurchaseLine.findFirst({
+          where: { purchaseId: basket.id, productId: i.productId, scaleLabel: null },
+        });
+        if (same) continue;
+        await tx.clientPurchaseLine.create({
+          data: {
+            organizationId: storeId,
+            userId,
+            purchaseId: basket.id,
+            productId: i.productId,
+            name: product.name,
+            quantity: i.quantity,
+            unitPrice: price.price,
+            priceSource: price.source,
+          },
+        });
+      }
+      await this.recount(tx, basket.id);
+      return { skipped, basket: await this.presentBasket(tx, basket.id) };
+    });
+  }
+
+  /**
    * PASS-1 to PASS-3: a fresh one-time QR pass for a paid purchase. Earlier unused passes stop
    * working; the plain code is returned once and never stored.
    */
@@ -1885,37 +1932,6 @@ export class ClientService {
       select: { productId: true },
     });
     return hit ? { productId: hit.productId, unitsPerScan: 1, scale } : null;
-  }
-
-  /** Products the client may add by tapping: the menu, new products and app-only sales. */
-  private async shownToClients(tx: Tx, storeId: string, productId: string) {
-    const now = new Date();
-    const [m, n, a] = await Promise.all([
-      tx.menuItem.count({
-        where: {
-          organizationId: storeId,
-          productId,
-          removedAt: null,
-          product: { imageUrl: { not: '' } },
-        },
-      }),
-      tx.newProduct.count({
-        where: {
-          organizationId: storeId,
-          productId,
-          OR: [{ until: null }, { until: { gt: now } }],
-        },
-      }),
-      tx.appPrice.count({
-        where: {
-          organizationId: storeId,
-          productId,
-          startsAt: { lte: now },
-          OR: [{ endsAt: null }, { endsAt: { gt: now } }],
-        },
-      }),
-    ]);
-    return m + n + a > 0;
   }
 
   /** Product cards as clients see them: name, picture, price now. */

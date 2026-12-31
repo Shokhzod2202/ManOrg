@@ -102,6 +102,7 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       scanAnywhere: false,
       joinRadiusM: JOIN_RADIUS_DEFAULT_M,
       transferDiscountBp: 0,
+      pickupEnabled: false,
       payLaterEnabled: false,
       payLaterMax: 30_000,
       payLaterDays: 1,
@@ -516,4 +517,35 @@ export async function pointsEarned(tx: Tx, purchaseId: string): Promise<number> 
     select: { amount: true },
   });
   return row?.amount ?? 0;
+}
+
+/** Products the client may add by tapping: the menu, new products and app-only sales. */
+export async function shownToClients(tx: Tx, storeId: string, productId: string) {
+  const now = new Date();
+  const [m, n, a] = await Promise.all([
+    tx.menuItem.count({
+      where: {
+        organizationId: storeId,
+        productId,
+        removedAt: null,
+        product: { imageUrl: { not: '' } },
+      },
+    }),
+    tx.newProduct.count({
+      where: {
+        organizationId: storeId,
+        productId,
+        OR: [{ until: null }, { until: { gt: now } }],
+      },
+    }),
+    tx.appPrice.count({
+      where: {
+        organizationId: storeId,
+        productId,
+        startsAt: { lte: now },
+        OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+      },
+    }),
+  ]);
+  return m + n + a > 0;
 }

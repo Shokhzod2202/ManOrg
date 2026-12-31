@@ -30,6 +30,11 @@ import {
   purchasesQuerySchema,
   reapproveSchema,
   type RefundDecisionInput,
+  type PickupAnswerInput,
+  pickupAnswerSchema,
+  type PickupListQuery,
+  pickupListSchema,
+  pickupSwitchSchema,
   refundDecisionSchema,
   type RefundRequestsQuery,
   refundRequestsQuerySchema,
@@ -50,6 +55,7 @@ import {
 } from './coupon-orders.schemas';
 import { CouponOrdersService } from './coupon-orders.service';
 import { ClientChatService } from './client-chat.service';
+import { PickupOrdersService } from './pickup-orders.service';
 import { type SettlePayLaterInput, settlePayLaterSchema } from './pay-later.schemas';
 import { PayLaterService } from './pay-later.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
@@ -65,6 +71,7 @@ export class CheckoutController {
   constructor(
     private readonly checkout: CheckoutService,
     private readonly chat: ClientChatService,
+    private readonly pickups: PickupOrdersService,
     private readonly unregistered: UnregisteredScansService,
     private readonly coupons: CouponOrdersService,
     private readonly payLater: PayLaterService,
@@ -344,6 +351,39 @@ export class CheckoutController {
     @Param('userId', uuid) userId: string,
   ) {
     return this.chat.storeRead(user, org, userId);
+  }
+
+  /** Roadmap "Pre-order and pickup": orders clients placed ahead. */
+  @Get('pickup-orders')
+  @RequireOrg('checkout.transfers.review')
+  pickupOrders(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(pickupListSchema) q: PickupListQuery,
+  ) {
+    return this.pickups.list(user, org, q);
+  }
+
+  @Put('pickup-orders/switch')
+  @RequireOrg('checkout.manage')
+  turnPickup(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(pickupSwitchSchema) body: { enabled: boolean },
+  ) {
+    return this.pickups.turn(user, org, body.enabled);
+  }
+
+  @Post('pickup-orders/:id/answer')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.review')
+  answerPickup(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(pickupAnswerSchema) body: PickupAnswerInput,
+  ) {
+    return this.pickups.answer(user, org, id, body);
   }
 
   /** Decided 2026-12-10 (owner): refunds clients asked for. */

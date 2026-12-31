@@ -67,6 +67,7 @@ export interface CouponOrder {
 export type Tab = 'today' | 'payments' | 'clients' | 'setup';
 export type Sub =
   | 'purchases'
+  | 'pickup'
   | 'coupons'
   | 'later'
   | 'sms'
@@ -97,6 +98,8 @@ export const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
   today: [],
   payments: [
     { id: 'purchases', label: mark('Purchases'), who: 'everyone' },
+    // Roadmap "Pre-order and pickup": staff see it once the store takes them.
+    { id: 'pickup', label: mark('Pickup'), who: 'everyone' },
     { id: 'coupons', label: mark('Coupons'), who: 'manager' },
     { id: 'later', label: mark('Pay later'), who: 'admin' },
     { id: 'sms', label: mark('Bank SMS'), who: 'admin' },
@@ -143,18 +146,28 @@ export function checkoutPlace(
 
 /** What the store turned on, from GET /checkout/summary: it decides which lists have a button. */
 export interface TurnedOn {
+  /** Orders for pickup are on. */
+  pickup?: boolean;
   payLater?: { on: boolean; owing: number; overdue: number };
 }
 
-/** Decided 2026-12-30: Pay later has its place once the store turned it on, or while someone owes. */
-export const shownSubs = <T extends { id: Sub }>(
+/**
+ * Staff see Pickup once the store takes orders for it; who runs the store always does. Pay later
+ * (decided 2026-12-30) has its place once it is on, or while someone owes. The open list always
+ * keeps its button.
+ */
+export function shownSubs<T extends { id: Sub }>(
   subs: T[],
   open: Sub | undefined,
   on: TurnedOn | null | undefined,
-): T[] =>
-  subs.filter(
-    (x) => x.id === open || x.id !== 'later' || !!on?.payLater?.on || !!on?.payLater?.owing,
-  );
+  runs: boolean,
+): T[] {
+  const has: Partial<Record<Sub, boolean>> = {
+    pickup: runs || !!on?.pickup,
+    later: !!on?.payLater?.on || !!on?.payLater?.owing,
+  };
+  return subs.filter((x) => x.id === open || (has[x.id] ?? true));
+}
 
 /** Decided 2026-12-24 (owner): Paid is green and Cancelled is grey, so they never look alike. */
 export const STATUS_PILL: Record<string, string> = {

@@ -128,7 +128,7 @@ export class CheckoutService {
   summary(user: AuthUser, org: OrgContext) {
     return this.run(user, org, async (tx) => {
       const id = org.organizationId;
-      const [p, c, np, nc, rr] = await Promise.all([
+      const [p, c, np, nc, rr, po] = await Promise.all([
         tx.clientPurchase.count({
           where: { organizationId: id, status: 'pending_payment', sentAt: { not: null } },
         }),
@@ -147,6 +147,7 @@ export class CheckoutService {
           where: { organizationId: id, autoApproved: true, transferCheckedAt: null },
         }),
         tx.refundRequest.count({ where: { organizationId: id, status: 'pending' } }),
+        tx.pickupOrder.count({ where: { organizationId: id, status: 'placed' } }),
       ]);
       const settings = await settingsFor(tx, id);
       const owing = await tx.clientPurchase.count({
@@ -167,6 +168,9 @@ export class CheckoutService {
         waiting: p + c,
         notChecked: np + nc,
         refundRequests: rr,
+        /** Orders for pickup nobody answered yet, and whether the store takes them. */
+        pickupOrders: po,
+        pickup: settings.pickupEnabled,
         unreadMessages: await storeUnreadMessages(tx, id),
         ready: hasBankAccount(settings),
       };

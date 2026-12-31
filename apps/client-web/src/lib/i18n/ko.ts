@@ -538,6 +538,26 @@ export const ko: Record<string, string> = {
   'Your password': '비밀번호',
   'Keep my account': '계정 유지',
   'Delete for good': '영구 삭제',
+  // Roadmap: pre-order and pickup
+  'This store does not take orders for pickup now.':
+    '지금은 이 매장에서 픽업 주문을 받지 않습니다.',
+  'Order for pickup': '픽업 주문',
+  'Pay at the store when you pick it up.': '매장에서 찾으실 때 결제하세요.',
+  'Pickup day': '픽업 날짜',
+  'Note to the store (optional)': '매장에 남길 메모 (선택)',
+  'Order for {amount}': '{amount} 주문하기',
+  'Choose products first': '먼저 상품을 고르세요',
+  'The store tells you when it is ready. You can cancel before you pick it up.':
+    '준비되면 매장에서 알려 드립니다. 픽업 전까지 취소할 수 있습니다.',
+  'Waiting for the store': '매장 확인 중',
+  'Ready to pick up': '픽업 준비 완료',
+  'Picked up': '픽업 완료',
+  Declined: '거절됨',
+  'Orders for pickup': '픽업 주문',
+  'Yes, cancel it': '네, 취소할게요',
+  'Keep it': '유지하기',
+  'I am at the store, pay': '매장 도착, 결제하기',
+  Time: '시간',
   // Decided 2026-12-30: Pay later.
   'You still have a purchase to pay here.': '아직 결제하지 않은 구매가 있어요.',
   'See it': '보기',

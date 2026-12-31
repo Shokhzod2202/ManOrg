@@ -2750,6 +2750,18 @@ html[data-typing] .order-pill {
 .discount-minus {
   color: var(--green);
 }
+
+/* Roadmap "Pre-order and pickup": the day and time side by side. */
+.pickup-when {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
+}
+.pickup-when select,
+.pickup-when input {
+  width: 100%;
+  min-width: 0;
+}
 /* Decided 2026-12-30: Pay later sits under Pay, quieter than it. */
 .pay-later {
   align-self: center;
