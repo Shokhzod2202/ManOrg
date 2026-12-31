@@ -47,6 +47,8 @@ import { PartnersController } from './partners.controller';
 import { PartnersService } from './partners.service';
 import { ShelvesController } from './shelves.controller';
 import { ShelvesService } from './shelves.service';
+import { DeliveryTrendsController } from './delivery-trends.controller';
+import { DeliveryTrendsService } from './delivery-trends.service';
 import { SalesController } from './sales.controller';
 import { StockStatusService } from './stock-status.service';
 import { SalesService } from './sales.service';
@@ -83,6 +85,7 @@ import { GeocodeService } from '../organizations/geocode';
     ProductOffersController,
     SalesController,
     ShelvesController,
+    DeliveryTrendsController,
   ],
   providers: [
     CatalogService,
@@ -111,6 +114,7 @@ import { GeocodeService } from '../organizations/geocode';
     SalesService,
     SlowSellersService,
     ShelvesService,
+    DeliveryTrendsService,
     StockStatusService,
   ],
   exports: [InventoryService, PromotionsService],
