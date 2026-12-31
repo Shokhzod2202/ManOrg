@@ -85,6 +85,8 @@ export const lineQuantitySchema = z.strictObject({ quantity: z.number().int().mi
 
 export const paySchema = z.strictObject({
   couponAmount: z.number().int().min(0).max(100_000_000).default(0),
+  /** Decided 2026-12-30: take the items now and send the transfer part by a date. */
+  payLater: z.boolean().default(false),
 });
 
 export const couponOrderSchema = z.strictObject({ offerId: z.uuid() });

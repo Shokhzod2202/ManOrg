@@ -3477,6 +3477,35 @@ export const ko: Record<string, string> = {
   'This is in stock now.': '지금 재고가 있습니다.',
   'Why not? The client sees this. (optional)': '이유를 적어 주세요. 고객에게 보입니다. (선택)',
   'We have it now': '지금 있습니다',
+  // Decided 2026-12-30: Pay later.
+  'Pay later': '나중에 결제',
+  'Nobody owes anything. Purchases clients take to pay later show here.':
+    '받을 돈이 없어요. 고객이 나중에 결제하기로 한 구매가 여기에 표시돼요.',
+  'Still owed': '받을 금액',
+  'Past their day': '기한 지남',
+  'Pay by {day}': '{day}까지 결제',
+  'They sent a transfer. Check it': '이체했다고 해요. 확인하기',
+  'Did you get {amount} from {name}?': '{name}님에게 {amount}을 받으셨나요?',
+  'Did all the items come back? {name} will owe nothing.':
+    '상품이 모두 돌아왔나요? {name}님은 낼 금액이 없게 돼요.',
+  'What happened': '무슨 일이었나요',
+  'For example: cash': '예: 현금',
+  'Yes, paid': '네, 받았어요',
+  'Yes, they came back': '네, 돌아왔어요',
+  'Paid another way': '다른 방법으로 결제됨',
+  'Items came back': '상품이 돌아옴',
+  'Pay later, past their day': '나중에 결제, 기한 지남',
+  'Let clients pay later': '고객이 나중에 결제할 수 있게 하기',
+  'A client who already paid for a purchase here can take items now and send the transfer by a date. One at a time. You see who owes in Payments → Pay later.':
+    '여기서 결제한 적이 있는 고객은 상품을 먼저 가져가고 정해진 날까지 이체할 수 있어요. 한 번에 한 건만 가능해요. 누가 내야 하는지는 결제 → 나중에 결제에서 볼 수 있어요.',
+  'Up to (won)': '최대 금액(원)',
+  'Days to pay': '결제 기한(일)',
+  'Pays later': '나중에 결제',
+  'They may leave with the items and send {amount} by {day}.':
+    '상품을 가지고 나가도 돼요. {day}까지 {amount}을 이체해요.',
+  'A client took {amount} of items to pay later.':
+    '고객이 {amount}어치 상품을 나중에 결제하기로 하고 가져갔어요.',
+  'A client took items to pay later': '고객이 나중에 결제하기로 하고 상품을 가져감',
   // Suggested credit limit (2026-12-31)
   'Suggested limit: {amount}': '추천 한도: {amount}',
   'Use this': '사용하기',

@@ -47,6 +47,7 @@ interface Summary {
   pickupOrders?: number;
   ask?: boolean;
   itemRequests?: number;
+  payLater?: { on: boolean; owing: number; overdue: number };
 }
 
 /**
@@ -79,6 +80,7 @@ function Lists({ path, bottom }: PageProps) {
   const unread = s?.unreadMessages ?? 0;
   const pickups = s?.pickupOrders ?? 0;
   const wanted = s?.itemRequests ?? 0;
+  const overdue = admin ? (s?.payLater?.overdue ?? 0) : 0;
   const refunds = admin ? (s?.refundRequests ?? 0) : 0;
   const readSummary = summary.reload;
   const readGlance = glance.reload;
@@ -89,8 +91,9 @@ function Lists({ path, bottom }: PageProps) {
   const badge = (id: Tab | Sub): number =>
     ({
       today: (s?.waiting ?? 0) + toGlance + pickups,
-      payments: toGlance + pickups,
+      payments: toGlance + pickups + overdue,
       pickup: pickups,
+      later: overdue,
       coupons: toGlance,
       clients: id === 'clients' ? unread + refunds + wanted : 0,
       wanted,
@@ -186,6 +189,7 @@ function Lists({ path, bottom }: PageProps) {
               runs={runs}
               needs={[
                 ['pickups', pickups, t('Orders for pickup'), () => show('payments', 'pickup')],
+                ['later', overdue, t('Pay later, past their day'), () => show('payments', 'later')],
                 ['glance', toGlance, t('Coupons to glance at'), () => show('payments', 'coupons')],
                 ['refunds', refunds, t('Refund requests'), () => show('clients', 'refunds')],
                 ['messages', unread, t('Unread messages'), () => show('clients', 'messages')],

@@ -8002,7 +8002,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay. Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE.
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay. Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE. Decided 2026-12-30: `payLater` is null while the store has Pay later off, else {max, payBy, blocked, owingId}: the limit in won, the last day to pay for a purchase made today, and why this client cannot use it now (`first`: no paid purchase here yet; `owing`: one is unpaid).
          */
         get: operations["getClientStore"];
         put?: never;
@@ -9587,6 +9587,46 @@ export interface paths {
         patch: operations["updateCouponGroup"];
         trace?: never;
     };
+    "/checkout/pay-later": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Purchases clients took to pay later, the earliest day first (2026-12-30)
+         * @description Store admins only (checkout.pay_later), because it is money owed. A transfer the client says is sent also waits in GET /checkout/transfers; `sentAt` shows that. Only this store's rows.
+         */
+        get: operations["listPayLater"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/pay-later/{id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a Pay later purchase paid another way, or returned (2026-12-30)
+         * @description paid: the money came another way, for example cash; the purchase is paid and stock and sales move as usual. returned: the items came back, so nothing is owed, a held coupon part comes back and a note is required. The client is told. 409 IN_TO_CHECK while a transfer the client sent waits for a decision, ALREADY_DECIDED when it is settled. Audited.
+         */
+        post: operations["settlePayLater"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/passes/check": {
         parameters: {
             query?: never;
@@ -9946,6 +9986,41 @@ export interface components {
             scaleLabel?: string | null;
             imageUrl?: string | null;
         };
+        PayLaterList: {
+            on: boolean;
+            /** @description The most one client may owe in won. */
+            max: number;
+            /** @description Days to pay. */
+            days: number;
+            /** @description Won still owed by everyone. */
+            owed: number;
+            /** @description How many are past their day. */
+            overdue: number;
+            items: {
+                /** Format: uuid */
+                id: string;
+                receiptNo: string;
+                client: {
+                    /** Format: uuid */
+                    userId: string;
+                    name: string;
+                };
+                /** @description Won to send by transfer. */
+                amount: number;
+                total: number;
+                /** Format: date-time */
+                takenAt: string;
+                /** Format: date */
+                payBy: string | null;
+                overdue: boolean;
+                /** Format: date-time */
+                sentAt: string | null;
+                lines: {
+                    name: string;
+                    quantity: number;
+                }[];
+            }[];
+        };
         ClientBasket: {
             /** Format: uuid */
             id?: string | null;
@@ -10023,6 +10098,16 @@ export interface components {
              * @description When the client asked the store to check the transfer by hand after the bank SMS did not confirm it (decided 2026-12-16). A waiting pass is available from then.
              */
             manualCheckAt?: string | null;
+            /**
+             * Format: date-time
+             * @description When the client took the items to pay later (2026-12-30).
+             */
+            payLaterAt?: string | null;
+            /**
+             * Format: date
+             * @description The last day to pay a Pay later purchase, in Seoul (2026-12-30).
+             */
+            payBy?: string | null;
             /** @description The transfer proof the client sent (decided 2026-12-10); a short-lived private link. */
             proof?: {
                 url?: string;
@@ -10107,6 +10192,11 @@ export interface components {
             usedAt?: string | null;
             /** @description Decided 2026-12-16 (owner): a valid waiting pass. The bank SMS did not confirm the transfer and the store checks it by hand later; the client may leave, and the purchase stays waiting for payment until the store decides. */
             waiting?: boolean;
+            /**
+             * Format: date
+             * @description Decided 2026-12-30: valid, the client took the items to pay later, by this day.
+             */
+            payBy?: string | null;
             /** @description Decided 2026-12-10: the person checking is the one who bought it (a warning; audited). */
             ownPass?: boolean;
             /** @description Includes `staff` (decided 2026-12-10): the buyer works at this store; and `transferAmount` and `senderName` (decided 2026-12-16) for a waiting pass. */
@@ -31800,6 +31890,11 @@ export interface operations {
             content: {
                 "application/json": {
                     couponAmount?: number;
+                    /**
+                     * @description Decided 2026-12-30: take the items now and send the transfer part by a date the store sets. Only when the store offers it, for a client with a paid purchase there and nothing unpaid, up to the store's limit. 409 PAY_LATER_OFF, PAY_LATER_FIRST, PAY_LATER_OWING or PAY_LATER_TOO_MUCH otherwise. The purchase gets `payBy` and a one-time pass, and the client cannot cancel it.
+                     * @default false
+                     */
+                    payLater?: boolean;
                 };
             };
         };
@@ -32690,6 +32785,12 @@ export interface operations {
                         itemRequests?: number;
                         /** @description Whether clients can ask what the store has (2026-12-30). */
                         ask?: boolean;
+                        /** @description Pay later (2026-12-30): whether it is on, how many still owe, and how many are past their day. */
+                        payLater?: {
+                            on: boolean;
+                            owing: number;
+                            overdue: number;
+                        };
                         ready: boolean;
                     };
                 };
@@ -32764,6 +32865,12 @@ export interface operations {
                     joinRadiusM?: number;
                     /** @description Percent off the part of each HayPay purchase a client pays by bank transfer (decided 2026-12-18, owner), 0 to 30 with up to 2 decimals; 0 = off (default). The coupon part is never discounted, since coupons already carry their own discount. The won taken off is rounded down and kept on each purchase, so a later change never alters earlier purchases. Left out keeps it. */
                     transferDiscount?: number;
+                    /** @description Decided 2026-12-30: known clients may take the items now and transfer by a date. Default off; left out keeps it. Turning it off keeps what is already owed. */
+                    payLater?: boolean;
+                    /** @description The most one client may owe, in won. Default 30000. Left out keeps it. */
+                    payLaterMax?: number;
+                    /** @description Days to pay; 1 is by the end of tomorrow. Default 1. Left out keeps it. */
+                    payLaterDays?: number;
                 };
             };
         };
@@ -34852,6 +34959,75 @@ export interface operations {
                         group: {
                             [key: string]: unknown;
                         };
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listPayLater: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayLaterList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    settlePayLater: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    result: "paid" | "returned";
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        status: "paid" | "cancelled";
                     };
                 };
             };
