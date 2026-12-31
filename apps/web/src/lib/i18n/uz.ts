@@ -288,6 +288,7 @@ export const uz: Record<string, string> = {
   'No settlement periods yet.': 'Hali hisob-kitob davri yoʻq.',
   'No shift planned today': 'Bugun smena rejalashtirilmagan',
   'No teams yet.': 'Hali jamoa yoʻq.',
+  'About {start}–{end}': 'Taxminan {start}–{end}',
   'No time set': 'Vaqt belgilanmagan',
   'No upcoming orders. Place one with New order.':
     'Kelgusi buyurtma yoʻq. “Yangi buyurtma” orqali bering.',
@@ -390,7 +391,7 @@ export const uz: Record<string, string> = {
   Remove: 'Olib tashlash',
   'Remove period': 'Davrni olib tashlash',
   Repeat: 'Takrorlash',
-  Repeating: 'Takrorlanadigan',
+  Repeating: 'Takroriy',
   Repeats: 'Takrorlanadi',
   Reports: 'Hisobotlar',
   'Request a change': 'Oʻzgartirish soʻrash',
@@ -949,11 +950,18 @@ export const uz: Record<string, string> = {
   'My hours': 'Mening ish soatlarim',
   'By day and month': 'Kun va oy boʻyicha',
   'This month': 'Bu oy',
+  '1 shift not ended yet: it counts once ended.':
+    '1 ta smena hali tugallanmagan: tugagach hisobga olinadi.',
   '{n} shifts not ended yet: they count once ended.':
     '{n} ta smena hali tugatilmagan: tugagach hisoblanadi.',
+  '1 day has output but no finished shift, so its labor is not counted. End that shift in Shifts.':
+    '1 kunda natija bor, lekin tugallangan smena yoʻq, shuning uchun ish haqi hisoblanmadi. Smenani Smenalar boʻlimida tugating.',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':
     '{n} kunda ishlab chiqarish bor, lekin tugagan smena yoʻq, shuning uchun ish haqi hisoblanmagan. Smenalarda ularni tugating.',
+  '1 product has no price and counts as ₩0.': '1 ta mahsulotda narx yoʻq, u ₩0 deb hisoblanadi.',
   '{n} products have no price and count as ₩0.': 'Narxsiz {n} ta mahsulot ₩0 deb hisoblanadi.',
+  '1 product has no ingredient cost yet (set it in Products).':
+    '1 ta mahsulotda masalliq narxi hali yoʻq (Mahsulotlarda kiriting).',
   '{n} products have no ingredient cost yet (set it in Products).':
     '{n} ta mahsulotning ingredient xarajati yoʻq (Mahsulotlarda kiriting).',
   'No output in the last 60 days:': 'Oxirgi 60 kunda ishlab chiqarish yoʻq:',
@@ -968,6 +976,8 @@ export const uz: Record<string, string> = {
   'No finished shift this day: hours count once the shift is ended.':
     'Bu kunda tugagan smena yoʻq: smena tugagach soatlar hisoblanadi.',
   'team {team}: {n} in all': '{team} jamoasi: jami {n}',
+  '1 day with output has no finished shift and is left out of pace.':
+    'Natija bor, lekin tugallangan smenasi yoʻq 1 kun surʼat hisobiga kirmadi.',
   '{n} days with output have no finished shift and are left out of pace.':
     'Ishlab chiqarish bor, lekin tugagan smenasi yoʻq {n} kun surʼatdan chiqarildi.',
   'Output history': 'Ishlab chiqarish tarixi',

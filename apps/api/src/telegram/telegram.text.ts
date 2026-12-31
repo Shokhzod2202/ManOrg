@@ -284,10 +284,15 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
     p.decision === 'approve'
       ? ['Your shift correction for <b>{date}</b> was approved.', { date: p.shiftDate }]
       : ['Your shift correction for <b>{date}</b> was not approved.', { date: p.shiftDate }],
-  'order.change_accepted': (p) => [
-    'Change accepted: <b>{product}</b> now {quantity}',
-    { product: p.product, quantity: p.quantity },
-  ],
+  'order.change_requested': () => ['A store asked to change an order.'],
+  // A whole order's change that was accepted at once names no single product.
+  'order.change_accepted': (p) =>
+    p.product
+      ? [
+          'Change accepted: <b>{product}</b> now {quantity}',
+          { product: p.product, quantity: p.quantity },
+        ]
+      : ['Your order change was accepted.'],
   'order.change_rejected': (p) => ['Change not accepted: <b>{product}</b>', { product: p.product }],
   'payment.requested': (p) => [
     '<b>{seller}</b> asks for payment: the delivery of {date} came to <b>{amount} won</b>. You owe <b>{due} won</b> in total.',

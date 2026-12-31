@@ -6,7 +6,7 @@ export const ru: Record<string, string> = {
   'A store placed an order.': 'Магазин сделал заказ.',
   'A delivery is waiting for your confirmation.': 'Доставка ждёт вашего подтверждения.',
   'A new task is made on each of these days, starting {date}. Finished tasks still need a camera photo.':
-    'В каждый из этих дней создаётся новая задача, начиная с {date}. Для завершения задачи по-прежнему нужно фото с камеры.',
+    'В каждый из этих дней, начиная с {date}, создаётся новая задача. Для завершения задачи по-прежнему нужно фото с камеры.',
   'A payment was reversed.': 'Платёж отменён.',
   'A settlement period was closed.': 'Расчётный период закрыт.',
   'A shift needs a look (red flag).': 'Смену нужно проверить (красный флаг).',
@@ -61,7 +61,7 @@ export const ru: Record<string, string> = {
   'Ask about your bakery or tell the bot what to change. For example:':
     'Спросите о своей пекарне или скажите боту, что изменить. Например:',
   'Ask for a correction': 'Запросить исправление',
-  'Ask to order': 'Попросить заказывать',
+  'Ask to order': 'Попросить заказать',
   'Asked by {name}': 'Запросил(а) {name}',
   'Assign a task; it is done when a photo is taken with the camera.':
     'Назначьте задачу; она выполнена, когда сделано фото камерой.',
@@ -285,6 +285,7 @@ export const ru: Record<string, string> = {
   'No settlement periods yet.': 'Расчётных периодов пока нет.',
   'No shift planned today': 'На сегодня смена не запланирована',
   'No teams yet.': 'Команд пока нет.',
+  'About {start}–{end}': 'Примерно {start}–{end}',
   'No time set': 'Время не задано',
   'No upcoming orders. Place one with New order.':
     'Предстоящих заказов нет. Оформите через «Новый заказ».',
@@ -603,6 +604,7 @@ export const ru: Record<string, string> = {
   '{n} h': '{n} ч',
   '{n} new notifications': 'Новых уведомлений: {n}',
   '{n} packs': '{n} упаковок',
+  'few: {n} packs': '{n} упаковки',
   '{orders} stores · {units} items · {done}/{total} made':
     'Магазинов: {orders} · штук: {units} · сделано {done}/{total}',
   '{orders} orders · {units} items': 'Заказов: {orders} · штук: {units}',
@@ -941,11 +943,18 @@ export const ru: Record<string, string> = {
   'My hours': 'Мои часы',
   'By day and month': 'По дням и месяцам',
   'This month': 'Этот месяц',
+  '1 shift not ended yet: it counts once ended.':
+    '1 смена ещё не закончена: учтётся после окончания.',
   '{n} shifts not ended yet: they count once ended.':
     'Не закончено смен: {n}; они учитываются после окончания.',
+  '1 day has output but no finished shift, so its labor is not counted. End that shift in Shifts.':
+    'За 1 день есть выработка, но нет законченной смены, поэтому труд не учтён. Завершите эту смену в разделе «Смены».',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':
     'В {n} дн. есть выработка, но нет завершённой смены, поэтому труд не учтён. Закончите эти смены в «Сменах».',
+  '1 product has no price and counts as ₩0.': 'У 1 товара нет цены, он считается как ₩0.',
   '{n} products have no price and count as ₩0.': 'У {n} товаров нет цены, они считаются как ₩0.',
+  '1 product has no ingredient cost yet (set it in Products).':
+    'У 1 товара ещё нет себестоимости ингредиентов (укажите в «Товарах»).',
   '{n} products have no ingredient cost yet (set it in Products).':
     'У {n} товаров ещё нет стоимости ингредиентов (задайте в «Товарах»).',
   'No output in the last 60 days:': 'Без выработки за последние 60 дней:',
@@ -960,6 +969,8 @@ export const ru: Record<string, string> = {
   'No finished shift this day: hours count once the shift is ended.':
     'В этот день нет завершённой смены: часы учитываются после окончания смены.',
   'team {team}: {n} in all': 'команда {team}: всего {n}',
+  '1 day with output has no finished shift and is left out of pace.':
+    '1 день с выработкой без законченной смены не учтён в темпе.',
   '{n} days with output have no finished shift and are left out of pace.':
     '{n} дн. с выработкой без завершённой смены не учитываются в темпе.',
   'Output history': 'История выработки',
@@ -971,7 +982,7 @@ export const ru: Record<string, string> = {
   'Open Shifts': 'Открыть Смены',
   'Close the list': 'Закрыть список',
   pack: 'упаковка',
-  'Ordered by: {names}': 'Заказали: {names}',
+  'Ordered by: {names}': 'Заказывает: {names}',
   'nobody yet': 'пока никто',
   'More for {name}': 'Ещё для {name}',
   packs: 'упаковки',
@@ -1487,13 +1498,13 @@ export const ru: Record<string, string> = {
   'The ingredients you asked for.': 'Запрошенные вами ингредиенты.',
   'Nothing to buy or check. New ingredient orders appear here.':
     'Нечего покупать или проверять. Новые заказы ингредиентов появятся здесь.',
-  'Change amount': 'Изменить сумму',
+  'Change amount': 'Изменить количество',
   'Remind again': 'Напомнить снова',
   'Remind again at {time}': 'Напомнить снова в {time}',
   'You can remind again at {time}': 'Напомнить снова можно в {time}',
   'Reminded {n}× · last {when}': 'Напоминаний: {n} · последнее {when}',
   'Bought.': 'Куплено.',
-  'Amount changed.': 'Сумма изменена.',
+  'Amount changed.': 'Количество изменено.',
   'The admins were reminded.': 'Администраторам напомнили.',
   'Marked as arrived.': 'Отмечено как пришедшее.',
   '{n} to buy': 'Купить: {n}',

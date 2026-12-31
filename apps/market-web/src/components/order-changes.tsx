@@ -2,11 +2,14 @@
 import { useState } from 'react';
 import { ErrorNote } from './ui';
 import { get, post } from '../lib/api';
-import { shortDate } from '../lib/format';
+import { count, shortDate } from '../lib/format';
 import { runsStore, useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 import { intl, t } from '../lib/i18n';
 import { localDate } from '../lib/dates';
+import { type Change, CHANGE_KIND, type ChangeItem, changeOutcome } from '../lib/delivery-rules';
+
+export type { Change };
 
 /**
  * Decided 2026-12-07 (owner): order changes, as in the Bakery app. The store asks for a change to
@@ -14,31 +17,6 @@ import { localDate } from '../lib/dates';
  * accepted by any of the seller's staff, lower quantities and removals by its admins only, and a
  * rejected change can still be accepted later until the delivery is recorded.
  */
-export interface Change {
-  id: string;
-  orderId: string;
-  contractor: { id: string; name: string };
-  deliveryDate: string;
-  note: string | null;
-  status: 'open' | 'closed';
-  requestedBy?: { id: string; name: string } | null;
-  items: {
-    id: string;
-    productId: string;
-    productName: string;
-    fromQuantity: number;
-    toQuantity: number;
-    kind: 'add' | 'increase' | 'decrease' | 'remove';
-    status: 'pending' | 'accepted' | 'rejected';
-    needsAdmin: boolean;
-    decidedAt: string | null;
-    decidedBy?: { id: string; name: string } | null;
-    autoAccepted?: boolean;
-  }[];
-  createdAt: string;
-}
-
-const KIND = { add: 'Add', increase: 'More', decrease: 'Less', remove: 'Remove' } as const;
 const when = (iso: string) =>
   localDate(new Date(iso), intl(), {
     day: 'numeric',
@@ -48,20 +26,13 @@ const when = (iso: string) =>
     timeZone: 'Asia/Seoul',
   });
 
-function ItemLine({ i }: { i: Change['items'][number] }) {
+function ItemLine({ i }: { i: ChangeItem }) {
   return (
     <span>
-      <span className={`pill ${i.needsAdmin ? 'warn' : ''}`}>{KIND[i.kind]}</span> {i.productName}:{' '}
-      {i.fromQuantity} → <b>{i.toQuantity}</b>
+      <span className={`pill ${i.needsAdmin ? 'warn' : ''}`}>{t(CHANGE_KIND[i.kind])}</span>{' '}
+      {i.productName}: {i.fromQuantity} → <b>{i.toQuantity}</b>
     </span>
   );
-}
-
-function outcome(i: Change['items'][number]): [string, string] {
-  if (i.autoAccepted) return [t('Accepted automatically'), 'ok'];
-  if (i.status === 'accepted') return ['Accepted', 'ok'];
-  if (i.status === 'rejected') return ['Rejected', 'bad'];
-  return ['Waiting', 'warn'];
 }
 
 /**
@@ -175,7 +146,7 @@ export function ChangeHistory({
     0,
   );
 
-  const acceptNow = async (c: Change, i: Change['items'][number]) => {
+  const acceptNow = async (c: Change, i: ChangeItem) => {
     if (
       !window.confirm(
         t('Accept {productName}: {fromQuantity} → {toQuantity} for {name} now?', {
@@ -199,7 +170,7 @@ export function ChangeHistory({
       <summary>
         <b>{t('Order change history')}</b>{' '}
         <span className="muted small">
-          {items.length} {items.length === 1 ? 'change' : 'changes'}
+          {count(items.length, 'change')}
           {rejected ? ' ' + t('· {rejected} rejected', { rejected }) : ''}
         </span>
       </summary>
@@ -221,12 +192,12 @@ export function ChangeHistory({
             </div>
             {c.note ? <span className="muted small">“{c.note}”</span> : null}
             {c.items.map((i) => {
-              const [label, tone] = outcome(i);
+              const [label, tone] = changeOutcome(i);
               return (
                 <div key={i.id} className="row between wrap" data-testid="change-item">
                   <ItemLine i={i} />
                   <span className="row wrap" style={{ gap: 6 }}>
-                    <span className={`pill ${tone}`}>{label}</span>
+                    <span className={`pill ${tone}`}>{t(label)}</span>
                     {i.decidedBy && i.decidedAt ? (
                       <span className="muted small">
                         {t('by {name}, {decidedAt}', {

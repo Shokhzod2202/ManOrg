@@ -2,85 +2,24 @@
 import { type ReactNode, useState } from 'react';
 import { StockLine, StockLineHead } from './stock-line';
 import { inStockLine, won } from '../lib/format';
-import { mark, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
+import {
+  COVERS,
+  STOCK_TILES,
+  tileCount,
+  type StatusItem,
+  type StockFilter,
+  type StockStatus,
+} from '../lib/stock-lists';
 
-export type StockState = 'out' | 'low' | 'ok' | 'not_selling' | 'not_stocked' | 'stopped';
-export type StockFilter =
-  'all' | 'to_order' | 'low' | 'out' | 'expiring' | 'not_selling' | 'needs_count' | 'stopped';
-export interface StatusItem {
-  productId: string;
-  name: string;
-  productCode: string | null;
-  onHand: number;
-  state: StockState;
-  soldLast: number;
-  perDay: number;
-  daysLeft: number | null;
-  suggest: number;
-  caseQuantity: number | null;
-  suggestBoxes: number | null;
-  expired: boolean;
-  expiringSoon: boolean;
-}
-export interface StockStatus {
-  cover: number;
-  lowDays: number;
-  salesDays: number;
-  money: boolean;
-  summary: {
-    products: number;
-    inStock: number;
-    units: number;
-    valueAtCost: number | null;
-    valueAtPrice: number | null;
-    uncostedUnits: number | null;
-    unpricedUnits: number | null;
-    out: number;
-    low: number;
-    notSelling: number;
-    toOrder: number;
-    expiring: number;
-    expired: number;
-    neverStocked: boolean;
-  };
-  items: StatusItem[];
-}
-
-/** Which rows a filter keeps. Needs count is on the stock row, not the pace status. */
-export function keeps(f: StockFilter, s: StatusItem | undefined): boolean {
-  if (f === 'all' || f === 'needs_count') return true;
-  if (!s) return false;
-  if (f === 'to_order') return s.suggest > 0;
-  if (f === 'expiring') return s.expiringSoon || s.expired;
-  return s.state === f;
-}
-
-/** A stock row under the current filter. Needs count ignores the pace tiles. */
-export function rowMatchesFilter(
-  filter: StockFilter,
-  needsCount: boolean,
-  status: StatusItem | undefined,
-): boolean {
-  if (filter === 'needs_count') return needsCount;
-  return keeps(filter, status);
-}
-
-/**
- * Decided 2026-12-29 (owner): what the store stopped selling is out of every list but its own. It
- * still shows when searched for, and as expiring while some is on the shelf. An item just stopped
- * or started (`justChanged`) stays where it was tapped, so a slip can be undone in place.
- */
-export function showsInList(
-  filter: StockFilter,
-  row: { stopped: boolean; needsCount: boolean; justChanged: boolean; searching: boolean },
-  status: StatusItem | undefined,
-): boolean {
-  if (row.justChanged) return true;
-  if (filter === 'stopped') return row.stopped;
-  if (row.stopped && filter === 'all') return row.searching;
-  if (row.stopped && filter !== 'expiring') return false;
-  return rowMatchesFilter(filter, row.needsCount, status);
-}
+export {
+  rowMatchesFilter,
+  showsInList,
+  type StatusItem,
+  type StockFilter,
+  type StockState,
+  type StockStatus,
+} from '../lib/stock-lists';
 
 /** One line under an item's name: how fast it goes and how long it lasts. */
 export function paceLine(s: StatusItem | undefined, salesDays: number): string | null {
@@ -93,13 +32,12 @@ export function paceLine(s: StatusItem | undefined, salesDays: number): string |
   return `${pace} · ${left === 1 ? t('about 1 day left') : t('about {n} days left', { n: left })}`;
 }
 
-const TILES: [StockFilter, string, string][] = [
-  ['to_order', mark('To order'), 'var(--green)'],
-  ['low', mark('Running out'), 'var(--warn-ink)'],
-  ['out', mark('Out of stock'), 'var(--red)'],
-  ['expiring', mark('Expiring'), 'var(--warn-ink)'],
-  ['not_selling', mark('Not selling'), 'var(--muted)'],
-];
+const TONES = {
+  ok: 'var(--green)',
+  warn: 'var(--warn-ink)',
+  bad: 'var(--red)',
+  grey: 'var(--muted)',
+} as const;
 
 /**
  * Decided 2026-12-10 (owner: "How can I know about status of my stock? How much worth products do
@@ -120,16 +58,6 @@ export function StockOverview({
   onStockIn: () => void;
 }) {
   const sum = s.summary;
-  const counts: Record<StockFilter, number> = {
-    all: sum.products,
-    to_order: sum.toOrder,
-    low: sum.low,
-    out: sum.out,
-    expiring: sum.expiring,
-    not_selling: sum.notSelling,
-    needs_count: 0,
-    stopped: 0,
-  };
   return (
     <section className="card stack stock-overview" data-testid="stock-overview">
       {sum.neverStocked ? (
@@ -179,7 +107,7 @@ export function StockOverview({
           like buttons (arrow, hint) and a tap shows those items. */}
       <div className="muted small">{t('Tap one to see those items')}</div>
       <div className="stock-tiles" role="group" aria-label={t('Show')}>
-        {TILES.map(([f, label, color]) => (
+        {STOCK_TILES.map(([f, label, tone]) => (
           <button
             key={f}
             type="button"
@@ -195,7 +123,9 @@ export function StockOverview({
             }}
             data-testid={`tile-${f}`}
           >
-            <b style={{ color: counts[f] ? color : 'var(--muted)' }}>{counts[f]}</b>
+            <b style={{ color: tileCount(f, sum) ? TONES[tone] : 'var(--muted)' }}>
+              {tileCount(f, sum)}
+            </b>
             <span>{t(label)}</span>
             <span className="stock-tile-go" aria-hidden="true">
               {filter === f ? '✕' : '›'}
@@ -206,12 +136,6 @@ export function StockOverview({
     </section>
   );
 }
-
-const COVERS: [number, string][] = [
-  [7, mark('1 week')],
-  [14, mark('2 weeks')],
-  [28, mark('4 weeks')],
-];
 
 /**
  * What to order: enough of each item that is out or running out to last the chosen time, from how

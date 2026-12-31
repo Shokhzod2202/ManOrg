@@ -1,5 +1,6 @@
 import { countKey, intl, t } from './i18n';
 import { localDate } from './dates';
+import { seoulDate } from './seoul-date';
 
 /** Whole won, the way people in Korea read prices. */
 export function won(n: number | null | undefined): string {
@@ -7,15 +8,7 @@ export function won(n: number | null | undefined): string {
   return `₩${n.toLocaleString('ko-KR')}`;
 }
 
-/** Today's date in Seoul (the default time zone), YYYY-MM-DD, moved by some days. */
-export function seoulDate(offsetDays = 0): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date(Date.now() + offsetDays * 86_400_000));
-}
+export { seoulDate };
 
 /**
  * A calendar date ("2026-12-26") as it is; a moment as its day in Seoul (issue 147: someone who
