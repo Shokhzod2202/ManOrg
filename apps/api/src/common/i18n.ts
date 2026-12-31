@@ -239,6 +239,13 @@ const KO: Record<string, string> = {
     '<b>{amount}원</b> 송금이 승인되었지만 입금자 {depositor} 이름이 {sender}와 다릅니다.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     '<b>{amount}원</b> 송금이 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}, 주문자 이름 {sender}).',
+  'A client cancelled an order for pickup.': '고객이 픽업 주문을 취소했습니다.',
+  'A client ordered for pickup. Open Handheld checkout.':
+    '고객이 픽업 주문을 했습니다. 휴대용 계산을 여세요.',
+  'Your order is ready to pick up.': '주문하신 상품이 준비되었습니다. 픽업하세요.',
+  'The store could not take your pickup order: {reason}':
+    '매장에서 픽업 주문을 받지 못했습니다: {reason}',
+  'The store could not take your pickup order.': '매장에서 픽업 주문을 받지 못했습니다.',
   'What you asked for is in the store now: {text}': '요청하신 상품이 매장에 들어왔습니다: {text}',
   'The store will not bring in {text}: {note}': '매장에서 {text} 상품을 들여오지 않습니다: {note}',
   'The store will not bring in {text}.': '매장에서 {text} 상품을 들여오지 않습니다.',
@@ -548,6 +555,13 @@ const UZ: Record<string, string> = {
     '<b>{amount} von</b> oʻtkazma tasdiqlandi, lekin yuboruvchi {depositor} {sender} dan farq qiladi.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     '<b>{amount} von</b> o‘tkazma tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}, buyurtma nomi {sender}).',
+  'A client cancelled an order for pickup.': 'Mijoz olib ketish buyurtmasini bekor qildi.',
+  'A client ordered for pickup. Open Handheld checkout.':
+    'Mijoz olib ketish uchun buyurtma berdi. Qo‘lda hisob-kitobni oching.',
+  'Your order is ready to pick up.': 'Buyurtmangiz tayyor, olib ketishingiz mumkin.',
+  'The store could not take your pickup order: {reason}':
+    'Doʻkon buyurtmangizni qabul qila olmadi: {reason}',
+  'The store could not take your pickup order.': 'Doʻkon buyurtmangizni qabul qila olmadi.',
   'What you asked for is in the store now: {text}': 'Siz soʻragan mahsulot doʻkonga keldi: {text}',
   'The store will not bring in {text}: {note}': 'Doʻkon {text} mahsulotini olib kelmaydi: {note}',
   'The store will not bring in {text}.': 'Doʻkon {text} mahsulotini olib kelmaydi.',
@@ -850,6 +864,13 @@ const RU: Record<string, string> = {
     'Перевод на <b>{amount} вон</b> одобрен, но отправитель {depositor} отличается от {sender}.',
   'A transfer of <b>{amount} won</b> was approved, but the deposit was <b>{paid} won</b> (depositor {depositor}, order name {sender}).':
     'Перевод на <b>{amount} вон</b> одобрен, но поступило <b>{paid} вон</b> (отправитель {depositor}, имя в заказе {sender}).',
+  'A client cancelled an order for pickup.': 'Клиент отменил заказ на самовывоз.',
+  'A client ordered for pickup. Open Handheld checkout.':
+    'Клиент сделал заказ на самовывоз. Откройте «Кассу на телефоне».',
+  'Your order is ready to pick up.': 'Ваш заказ готов, можно забирать.',
+  'The store could not take your pickup order: {reason}':
+    'Магазин не смог принять ваш заказ: {reason}',
+  'The store could not take your pickup order.': 'Магазин не смог принять ваш заказ.',
   'What you asked for is in the store now: {text}': 'То, что вы просили, уже в магазине: {text}',
   'The store will not bring in {text}: {note}': 'Магазин не будет привозить {text}: {note}',
   'The store will not bring in {text}.': 'Магазин не будет привозить {text}.',

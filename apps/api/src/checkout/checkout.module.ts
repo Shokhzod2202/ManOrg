@@ -14,6 +14,7 @@ import { CheckoutService } from './checkout.service';
 import { AskStoreService } from './ask-store.service';
 import { ClientChatService } from './client-chat.service';
 import { CouponOrdersService } from './coupon-orders.service';
+import { PickupOrdersService } from './pickup-orders.service';
 import { SpeakerController, SpeakerLinkController } from './speaker.controller';
 import { SpeakerService } from './speaker.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
@@ -37,6 +38,7 @@ import { UnregisteredScansService } from './unregistered-scans.service';
     AskStoreService,
     ClientChatService,
     CouponOrdersService,
+    PickupOrdersService,
     BankSmsService,
     UnregisteredScansService,
     SpeakerService,

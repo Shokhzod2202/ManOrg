@@ -24,6 +24,14 @@ describe('where a Handheld checkout address opens', () => {
   });
 });
 
+it('shows Pickup to staff only once the store takes orders for it', () => {
+  const ids = (on: boolean, runs: boolean) =>
+    shownSubs(SUBS.payments, 'purchases', { pickup: on }, runs).map((x) => x.id);
+  expect(ids(false, false)).not.toContain('pickup');
+  expect(ids(true, false)).toContain('pickup');
+  expect(ids(false, true)).toContain('pickup');
+});
+
 it('shows Wanted to staff only once the store turned it on', () => {
   const ids = (on: boolean, runs: boolean) =>
     shownSubs(SUBS.clients, 'messages', { ask: on }, runs).map((x) => x.id);

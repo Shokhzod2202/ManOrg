@@ -3445,6 +3445,23 @@ export const ko: Record<string, string> = {
   'last on {date}': '마지막 {date}',
   'before: {amount}': '이전: {amount}',
   'Show all {n}': '{n}개 모두 보기',
+  // Roadmap: pre-order and pickup
+  'Take orders for pickup': '픽업 주문 받기',
+  'On: clients order what is on your Menu, in New products and in App prices, and pay when they pick it up.':
+    '켜짐: 고객이 메뉴, 신상품, 앱 가격에 있는 상품을 주문하고 찾을 때 결제합니다.',
+  'Off: clients cannot order ahead.': '꺼짐: 고객이 미리 주문할 수 없습니다.',
+  'An admin turns this on or off.': '관리자가 켜거나 끕니다.',
+  'To prepare': '준비할 주문',
+  'No orders for pickup now.': '지금은 픽업 주문이 없습니다.',
+  'To pay at pickup': '픽업 시 결제 금액',
+  'Handed over': '전달 완료',
+  'Cancelled by the client': '고객이 취소함',
+  Pickup: '픽업',
+  'Orders for pickup': '픽업 주문',
+  'A client ordered for pickup, or cancelled it': '고객이 픽업 주문을 하거나 취소함',
+  'A client ordered for pickup.': '고객이 픽업 주문을 했습니다.',
+  'A client cancelled an order for pickup.': '고객이 픽업 주문을 취소했습니다.',
+  Ready: '준비 완료',
   // Roadmap: ask the store
   Wanted: '요청 상품',
   'Items clients asked for': '고객이 요청한 상품',
@@ -3453,7 +3470,6 @@ export const ko: Record<string, string> = {
   'On: in HayPay your clients write what they look for and see your products, their prices and whether they are in stock, never how many.':
     '켜짐: 고객이 HayPay에서 찾는 상품을 적으면 내 상품, 가격, 재고 여부가 보입니다. 수량은 보이지 않습니다.',
   'Off: clients cannot look up products by name.': '꺼짐: 고객이 이름으로 상품을 찾을 수 없습니다.',
-  'An admin turns this on or off.': '관리자가 켜거나 끕니다.',
   'Asked for': '요청됨',
   Answered: '답변함',
   'Clients have not asked for anything new.': '고객의 새 요청이 없습니다.',

@@ -53,6 +53,17 @@ export default function Store() {
               ) : null}
             </Link>
           </div>
+          {p.pickup && p.menu.length + p.newProducts.length + p.appSales.length > 0 ? (
+            <Link
+              href={`/app/stores/${storeId}/pickup`}
+              className={`btn ghost${guest ? ' locked' : ''}`}
+              aria-haspopup={guest ? 'dialog' : undefined}
+              onClick={guest ? (e) => (e.preventDefault(), askToSignIn()) : undefined}
+              data-testid="order-pickup"
+            >
+              {t('Order for pickup')}
+            </Link>
+          ) : null}
           {p.ask ? (
             <Link
               href={`/app/stores/${storeId}/ask`}

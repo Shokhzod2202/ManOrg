@@ -30,6 +30,11 @@ import {
   purchasesQuerySchema,
   reapproveSchema,
   type RefundDecisionInput,
+  type PickupAnswerInput,
+  pickupAnswerSchema,
+  type PickupListQuery,
+  pickupListSchema,
+  pickupSwitchSchema,
   askSwitchSchema,
   type ItemRequestAnswerInput,
   itemRequestAnswerSchema,
@@ -56,6 +61,7 @@ import {
 import { CouponOrdersService } from './coupon-orders.service';
 import { AskStoreService } from './ask-store.service';
 import { ClientChatService } from './client-chat.service';
+import { PickupOrdersService } from './pickup-orders.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
 
 const uuid = new ParseUUIDPipe();
@@ -69,6 +75,7 @@ export class CheckoutController {
   constructor(
     private readonly checkout: CheckoutService,
     private readonly chat: ClientChatService,
+    private readonly pickups: PickupOrdersService,
     private readonly ask: AskStoreService,
     private readonly unregistered: UnregisteredScansService,
     private readonly coupons: CouponOrdersService,
@@ -329,6 +336,39 @@ export class CheckoutController {
     @Param('userId', uuid) userId: string,
   ) {
     return this.chat.storeRead(user, org, userId);
+  }
+
+  /** Roadmap "Pre-order and pickup": orders clients placed ahead. */
+  @Get('pickup-orders')
+  @RequireOrg('checkout.transfers.review')
+  pickupOrders(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(pickupListSchema) q: PickupListQuery,
+  ) {
+    return this.pickups.list(user, org, q);
+  }
+
+  @Put('pickup-orders/switch')
+  @RequireOrg('checkout.manage')
+  turnPickup(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodBody(pickupSwitchSchema) body: { enabled: boolean },
+  ) {
+    return this.pickups.turn(user, org, body.enabled);
+  }
+
+  @Post('pickup-orders/:id/answer')
+  @HttpCode(200)
+  @RequireOrg('checkout.transfers.review')
+  answerPickup(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(pickupAnswerSchema) body: PickupAnswerInput,
+  ) {
+    return this.pickups.answer(user, org, id, body);
   }
 
   /** Roadmap "Store AI for shoppers": what clients asked the store to bring in. */

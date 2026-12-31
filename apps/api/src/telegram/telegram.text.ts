@@ -73,6 +73,11 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
           'A transfer of <b>{amount} won</b> was approved, but the depositor {depositor} differs from {sender}.',
           { amount: won(p.amount), depositor: p.depositor, sender: p.sender },
         ],
+  'checkout.pickup_order': (p) => [
+    p.cancelled
+      ? 'A client cancelled an order for pickup.'
+      : 'A client ordered for pickup. Open Handheld checkout.',
+  ],
   'checkout.refund_request': () => ['A client asked for a refund.'],
   // Decided 2026-12-24 (owner): a coupon confirmed by a bank SMS without a clean match.
   'checkout.coupon_glance': (p) =>
@@ -123,6 +128,12 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
           { amount: won(p.amount), reason: p.reason },
         ]
       : ['Your coupon payment of <b>{amount} won</b> was not approved.', { amount: won(p.amount) }],
+  'client.pickup_order': (p) =>
+    p.status === 'ready'
+      ? ['Your order is ready to pick up.']
+      : p.reason
+        ? ['The store could not take your pickup order: {reason}', { reason: p.reason }]
+        : ['The store could not take your pickup order.'],
   'client.item_request': (p) =>
     p.status === 'arrived'
       ? ['What you asked for is in the store now: {text}', { text: p.text }]

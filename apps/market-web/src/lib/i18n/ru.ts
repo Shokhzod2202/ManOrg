@@ -3495,6 +3495,23 @@ export const ru: Record<string, string> = {
   'last on {date}': 'последняя {date}',
   'before: {amount}': 'раньше: {amount}',
   'Show all {n}': 'Показать все ({n})',
+  // Roadmap: pre-order and pickup
+  'Take orders for pickup': 'Принимать заказы на самовывоз',
+  'On: clients order what is on your Menu, in New products and in App prices, and pay when they pick it up.':
+    'Включено: клиенты заказывают товары из меню, новинок и цен приложения и платят, когда забирают.',
+  'Off: clients cannot order ahead.': 'Выключено: клиенты не могут заказать заранее.',
+  'An admin turns this on or off.': 'Включает и выключает администратор.',
+  'To prepare': 'Подготовить',
+  'No orders for pickup now.': 'Сейчас нет заказов на самовывоз.',
+  'To pay at pickup': 'К оплате при получении',
+  'Handed over': 'Выдан',
+  'Cancelled by the client': 'Отменён клиентом',
+  Pickup: 'Самовывоз',
+  'Orders for pickup': 'Заказы на самовывоз',
+  'A client ordered for pickup, or cancelled it': 'Клиент сделал или отменил заказ на самовывоз',
+  'A client ordered for pickup.': 'Клиент сделал заказ на самовывоз.',
+  'A client cancelled an order for pickup.': 'Клиент отменил заказ на самовывоз.',
+  Ready: 'Готов',
   // Roadmap: ask the store
   Wanted: 'Запросы',
   'Items clients asked for': 'Товары, которые просят клиенты',
@@ -3504,7 +3521,6 @@ export const ru: Record<string, string> = {
     'Включено: в HayPay клиенты пишут, что ищут, и видят ваши товары, цены и есть ли они в наличии, но не количество.',
   'Off: clients cannot look up products by name.':
     'Выключено: клиенты не могут искать товары по названию.',
-  'An admin turns this on or off.': 'Включает и выключает администратор.',
   'Asked for': 'Просят',
   Answered: 'Отвечено',
   'Clients have not asked for anything new.': 'Новых запросов от клиентов нет.',

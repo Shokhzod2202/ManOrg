@@ -67,6 +67,7 @@ export interface CouponOrder {
 export type Tab = 'today' | 'payments' | 'clients' | 'setup';
 export type Sub =
   | 'purchases'
+  | 'pickup'
   | 'coupons'
   | 'sms'
   | 'clients'
@@ -97,6 +98,8 @@ export const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
   today: [],
   payments: [
     { id: 'purchases', label: mark('Purchases'), who: 'everyone' },
+    // Roadmap "Pre-order and pickup": staff see it once the store takes them.
+    { id: 'pickup', label: mark('Pickup'), who: 'everyone' },
     { id: 'coupons', label: mark('Coupons'), who: 'manager' },
     { id: 'sms', label: mark('Bank SMS'), who: 'admin' },
   ],
@@ -144,17 +147,28 @@ export function checkoutPlace(
 
 /** What the store turned on, from GET /checkout/summary: it decides which lists have a button. */
 export interface TurnedOn {
+  /** Orders for pickup are on. */
+  pickup?: boolean;
   /** Ask the store is on. */
   ask?: boolean;
 }
 
-/** Staff see what clients ask for once the store turned it on; who runs the store always does. */
-export const shownSubs = <T extends { id: Sub }>(
+/**
+ * Staff see Pickup and Wanted once the store turned them on; who runs the store always does. The
+ * open list always keeps its button.
+ */
+export function shownSubs<T extends { id: Sub }>(
   subs: T[],
   open: Sub | undefined,
   on: TurnedOn | null | undefined,
   runs: boolean,
-): T[] => subs.filter((x) => x.id === open || x.id !== 'wanted' || runs || !!on?.ask);
+): T[] {
+  const has: Partial<Record<Sub, boolean>> = {
+    pickup: runs || !!on?.pickup,
+    wanted: runs || !!on?.ask,
+  };
+  return subs.filter((x) => x.id === open || (has[x.id] ?? true));
+}
 
 /** Decided 2026-12-24 (owner): Paid is green and Cancelled is grey, so they never look alike. */
 export const STATUS_PILL: Record<string, string> = {

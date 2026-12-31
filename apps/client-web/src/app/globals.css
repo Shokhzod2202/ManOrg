@@ -2751,6 +2751,18 @@ html[data-typing] .order-pill {
   color: var(--green);
 }
 
+/* Roadmap "Pre-order and pickup": the day and time side by side. */
+.pickup-when {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
+}
+.pickup-when select,
+.pickup-when input {
+  width: 100%;
+  min-width: 0;
+}
+
 /* Roadmap "Store AI for shoppers": the question box and its answers. */
 .ask-form {
   display: flex;
