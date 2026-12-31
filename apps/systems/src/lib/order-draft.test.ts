@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@manorg/app-native', () => ({}));
 vi.mock('./truck', () => ({}));
 
-import { linesOf, openingDay } from './order-draft';
+import { draftKey, linesOf, openingDay } from './order-draft';
 import type { Supplier } from './suppliers';
 
 const day = (date: string, open: boolean) => ({ date, open, orderBy: { date, time: '20:00' } });
@@ -35,4 +35,11 @@ describe('the day an order opens on', () => {
 
 it('counts only lines with a quantity', () => {
   expect(linesOf({ a: 2, b: 0 })).toEqual([['a', 2]]);
+});
+
+it('sees a change of the quantity and of what it counts, not of an empty line', () => {
+  const saved = draftKey({ a: 2, b: 1 }, { a: 'box' });
+  expect(draftKey({ b: 1, a: 2, c: 0 }, { a: 'box', c: 'piece' })).toBe(saved);
+  expect(draftKey({ a: 2, b: 1 }, { a: 'piece' })).not.toBe(saved);
+  expect(draftKey({ a: 3, b: 1 }, { a: 'box' })).not.toBe(saved);
 });
