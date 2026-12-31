@@ -98,6 +98,17 @@ describe('the API client', () => {
     expect(longest - REFRESH_TIMEOUT_MS).toBeLessThan(10_000);
   });
 
+  it('hands back a file as its bytes, and still says a refusal', async () => {
+    const s = setup((url) =>
+      url.endsWith('/bill.pdf')
+        ? new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 })
+        : json(403, { error: { code: 'FORBIDDEN', message: 'Not allowed.' } }),
+    );
+    const file = await s.client.get<Uint8Array>('/bill.pdf', { bytes: true });
+    expect([...file]).toEqual([37, 80, 68, 70]);
+    await expect(s.client.get('/other.pdf', { bytes: true })).rejects.toThrow('Not allowed.');
+  });
+
   it('gives the server’s error with its fields, and signs out even without a connection', async () => {
     const s = setup((url) => {
       if (url.endsWith('/auth/logout')) throw new TypeError('network');
@@ -205,6 +216,22 @@ describe('work that waits for a signal', () => {
     expect(answers).toEqual(['rice done', 'oil done']);
     expect(disk).toEqual([]);
     expect(o.list('s')).toEqual([]);
+  });
+
+  it('keeps new work at once while the ones before it are being tried', async () => {
+    let answer: () => void = () => undefined;
+    let slow = false;
+    const { o } = box((j) => (slow ? new Promise((r) => (answer = () => r(j.body))) : gone()));
+    await o.add('s', 'rice');
+    slow = true;
+    const flushed = o.flush('s', () => undefined);
+    await new Promise((r) => setTimeout(r, 0));
+    // The first is still on its way; the second does not wait for it.
+    expect(await o.add('s', 'oil')).toEqual({ kind: 'waiting' });
+    expect(o.list('s').map((j) => j.body)).toEqual(['rice', 'oil']);
+    answer();
+    await flushed;
+    expect(o.list('s').map((j) => j.body)).toEqual(['oil']);
   });
 
   it('continues after the app was closed, and drops what is too old', async () => {

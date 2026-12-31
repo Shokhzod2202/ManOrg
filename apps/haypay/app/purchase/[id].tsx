@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import {
+  addProof,
   api,
   Btn,
   C,
@@ -20,6 +21,8 @@ import {
   Page,
   pct,
   Pill,
+  type Proof,
+  ProofPicker,
   Row,
   t,
   Txt,
@@ -35,7 +38,7 @@ import { rememberStore } from '../../src/lib/store-choice';
 import { AppBar } from '../../src/parts/app-bar';
 import { GuestLocked } from '../../src/parts/guest';
 import { PassScreen } from '../../src/parts/pass';
-import { addProof, type Proof, ProofPicker, SenderName } from '../../src/parts/proof';
+import { SenderName } from '../../src/parts/sender-name';
 import { PushOffer } from '../../src/parts/push-card';
 import { SeeProof, SmsCheck } from '../../src/parts/sms-check';
 

@@ -5,56 +5,11 @@ import { Icon } from './icons';
 import { post } from '../lib/api';
 import { shortDate, won } from '../lib/format';
 import { useAction } from '../lib/use-load';
-import { mark, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
+import { type Balance, type Payment, payStatus, toConfirm } from '../lib/finance-rules';
+import type { Party } from '../lib/invoice-rules';
 
-export interface Party {
-  id: string;
-  name: string;
-}
-export interface Payment {
-  id: string;
-  provider: Party | null;
-  contractor: Party | null;
-  submittedAmount: number;
-  note: string | null;
-  proofUrl: string | null;
-  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'reversed';
-  approvedAmount: number | null;
-  paymentDate: string | null;
-  rejectionReason: string | null;
-  /** contractor: the store sent it (with proof). provider: the supplier logged it; the store confirms it. */
-  origin?: 'contractor' | 'provider';
-  reversedReason?: string | null;
-  allocations?: { deliveryId: string; deliveryDate: string | null; amount: number }[];
-  createdAt: string;
-}
-export interface Balance {
-  id: string;
-  name: string;
-  outstanding: number;
-  pendingPayments: number;
-}
-
-const STATUS: Record<Payment['status'], [string, string]> = {
-  pending: [mark('Waiting for supplier'), 'warn'],
-  approved: [mark('Confirmed'), 'ok'],
-  rejected: [mark('Rejected'), 'bad'],
-  cancelled: [mark('Withdrawn'), 'grey'],
-  reversed: [mark('Reversed'), 'grey'],
-};
-
-/** The status as this side sees it; a payment the supplier logged is the store's to confirm (PAY-11). */
-function statusOf(p: Payment, seller: boolean): [string, string] {
-  const logged = p.origin === 'provider';
-  if (p.status === 'pending') {
-    if (logged)
-      return seller ? [mark('Waiting for the store'), 'warn'] : [mark('Please confirm'), 'warn'];
-    return seller ? [mark('To check'), 'warn'] : STATUS.pending;
-  }
-  if (p.status === 'rejected' && logged)
-    return seller ? [mark('Store said not right'), 'bad'] : [mark('You said not right'), 'bad'];
-  return STATUS[p.status];
-}
+export { type Balance, type Party, type Payment, toConfirm };
 
 export function PaymentRow({
   p,
@@ -65,7 +20,7 @@ export function PaymentRow({
   seller: boolean;
   children?: ReactNode;
 }) {
-  const [label, tone] = statusOf(p, seller);
+  const [label, tone] = payStatus(p, seller);
   const who = seller ? p.contractor?.name : p.provider?.name;
   return (
     <div className="list-row" data-testid="payment" style={{ flexWrap: 'wrap' }}>
@@ -287,6 +242,3 @@ export function Withdraw({ p, onDone }: { p: Payment; onDone: () => void }) {
     </div>
   );
 }
-
-/** True for a payment the supplier logged that this store still has to confirm. */
-export const toConfirm = (p: Payment) => p.origin === 'provider' && p.status === 'pending';

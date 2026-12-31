@@ -5,72 +5,27 @@ import { Icon } from './icons';
 import { ErrorNote, FieldError, Loaded } from './ui';
 import { get, post } from '../lib/api';
 import { seoulDate, shortDate } from '../lib/format';
-import { mark, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
+import {
+  type BusinessDetails,
+  contactOf,
+  DETAIL_FIELDS,
+  type DetailChange,
+  detailsToEdit,
+  detailsToSend,
+  DOC_KINDS,
+  type PartnerDoc,
+  type SharedWithPartner,
+} from '../lib/partner-docs';
 import { useSession } from '../lib/session';
 import { useAction, useLoad } from '../lib/use-load';
 
-export interface BusinessDetails {
-  businessName: string;
-  businessNumber: string | null;
-  representative: string | null;
-  address: string | null;
-  phone: string | null;
-  invoiceEmail: string | null;
-}
-export interface Doc {
-  id: string;
-  kind: 'business_registration' | 'halal_certificate' | 'other';
-  title: string;
-  validUntil: string | null;
-  fileUrl: string;
-  fileType: 'pdf' | 'image';
-}
-interface Change {
-  id: string;
-  details: BusinessDetails;
-  status: 'pending' | 'accepted' | 'rejected';
-  note: string | null;
-  createdAt: string;
-  decidedAt: string | null;
-}
-interface Shared {
-  role: 'seller' | 'buyer';
-  partner: {
-    id: string;
-    name: string;
-    typeLabel: string;
-    address: string | null;
-    phone: string | null;
-    contactEmail: string | null;
-    invoiceEmail: string | null;
-    businessNumber: string | null;
-    representative: string | null;
-  };
-  documents: Doc[];
-  buyerDetails: BusinessDetails;
-  buyerDetailsAccepted: boolean;
-  changes: Change[];
-}
-
-export const DOC_KINDS: [Doc['kind'], string][] = [
-  ['business_registration', mark('Business registration')],
-  ['halal_certificate', mark('Halal certificate')],
-  ['other', mark('Other document')],
-];
-export const docKindLabel = (k: Doc['kind']) => t(DOC_KINDS.find(([v]) => v === k)?.[1] ?? k);
-
-const FIELDS: [keyof BusinessDetails, string][] = [
-  ['businessName', mark('Business name')],
-  ['businessNumber', mark('Business registration number')],
-  ['representative', mark('Representative')],
-  ['address', mark('Address')],
-  ['phone', mark('Phone')],
-  ['invoiceEmail', mark('Email for tax invoices')],
-];
+export const docKindLabel = (k: PartnerDoc['kind']) =>
+  t(DOC_KINDS.find(([v]) => v === k)?.[1] ?? k);
 
 /** One line per detail that is filled in; empty ones are left out. */
 export function DetailLines({ d }: { d: Partial<BusinessDetails> }) {
-  const rows = FIELDS.filter(([k]) => d[k]);
+  const rows = DETAIL_FIELDS.filter(([k]) => d[k]);
   if (!rows.length) return <span className="muted small">{t('Nothing filled in yet.')}</span>;
   return (
     <dl className="detail-lines">
@@ -96,8 +51,8 @@ export function DocRows({
   docs,
   children,
 }: {
-  docs: Doc[];
-  children?: (d: Doc) => React.ReactNode;
+  docs: PartnerDoc[];
+  children?: (d: PartnerDoc) => React.ReactNode;
 }) {
   const today = seoulDate();
   return (
@@ -128,10 +83,10 @@ export function DocRows({
 
 /** This organization's own documents, which every trading partner sees. */
 export function MyDocuments() {
-  const state = useLoad(() => get<{ items: Doc[] }>('/market/documents'));
+  const state = useLoad(() => get<{ items: PartnerDoc[] }>('/market/documents'));
   const [adding, setAdding] = useState(false);
   const [f, setF] = useState({
-    kind: 'business_registration' as Doc['kind'],
+    kind: 'business_registration' as PartnerDoc['kind'],
     title: '',
     validUntil: '',
   });
@@ -166,7 +121,7 @@ export function MyDocuments() {
     setF({ kind: 'business_registration', title: '', validUntil: '' });
     void state.reload();
   }
-  async function remove(d: Doc) {
+  async function remove(d: PartnerDoc) {
     if (
       !window.confirm(
         t('Stop sharing {title}? Your partners will no longer see it.', { title: d.title }),
@@ -193,7 +148,7 @@ export function MyDocuments() {
             {t('Type')}
             <select
               value={f.kind}
-              onChange={(e) => setF({ ...f, kind: e.target.value as Doc['kind'] })}
+              onChange={(e) => setF({ ...f, kind: e.target.value as PartnerDoc['kind'] })}
             >
               {DOC_KINDS.map(([v, label]) => (
                 <option key={v} value={v}>
@@ -262,26 +217,17 @@ function ChangeForm({
   current: BusinessDetails;
   onDone: () => void;
 }) {
-  const [f, setF] = useState<Record<keyof BusinessDetails, string>>({
-    businessName: current.businessName,
-    businessNumber: current.businessNumber ?? '',
-    representative: current.representative ?? '',
-    address: current.address ?? '',
-    phone: current.phone ?? '',
-    invoiceEmail: current.invoiceEmail ?? '',
-  });
+  const [f, setF] = useState(() => detailsToEdit(current));
   const act = useAction();
   async function send(e: FormEvent) {
     e.preventDefault();
-    const details = Object.fromEntries(
-      FIELDS.map(([k]) => [k, k === 'businessName' ? f[k] : f[k].trim() || null]),
-    );
+    const details = detailsToSend(f);
     if (await act.run(() => post(`/market/partners/${partnerId}/detail-changes`, { details })))
       onDone();
   }
   return (
     <form className="form" onSubmit={send} data-testid="change-form">
-      {FIELDS.map(([k, label]) => (
+      {DETAIL_FIELDS.map(([k, label]) => (
         <label key={k}>
           {t(label)}
           <input
@@ -299,7 +245,7 @@ function ChangeForm({
   );
 }
 
-function Decide({ change, onDone }: { change: Change; onDone: () => void }) {
+function Decide({ change, onDone }: { change: DetailChange; onDone: () => void }) {
   const [note, setNote] = useState('');
   const act = useAction();
   const go = async (accept: boolean) => {
@@ -331,7 +277,7 @@ function Decide({ change, onDone }: { change: Change; onDone: () => void }) {
   );
 }
 
-function StatusLine({ c }: { c: Change }) {
+function StatusLine({ c }: { c: DetailChange }) {
   const label =
     c.status === 'pending'
       ? t('Waiting since {date}', { date: shortDate(c.createdAt) })
@@ -352,7 +298,10 @@ function StatusLine({ c }: { c: Change }) {
  * accepts a request; and this organization's own documents.
  */
 export function SharedDocs({ partnerId }: { partnerId: string }) {
-  const state = useLoad(() => get<Shared>(`/market/partners/${partnerId}/shared`), [partnerId]);
+  const state = useLoad(
+    () => get<SharedWithPartner>(`/market/partners/${partnerId}/shared`),
+    [partnerId],
+  );
   const [changing, setChanging] = useState(false);
   // Decided 2026-12-26 (owner): a store's Manager reads these; the organization's own details and
   // documents are changed by its admins.
@@ -374,17 +323,7 @@ export function SharedDocs({ partnerId }: { partnerId: string }) {
               <section className="card stack">
                 <h2 style={{ margin: 0 }}>{buyer ? p.name : t('Their documents')}</h2>
                 {/* The seller sees the store's details in the card below. */}
-                {buyer ? (
-                  <DetailLines
-                    d={{
-                      businessNumber: p.businessNumber,
-                      representative: p.representative,
-                      address: p.address,
-                      phone: p.phone,
-                      invoiceEmail: p.invoiceEmail ?? p.contactEmail,
-                    }}
-                  />
-                ) : null}
+                {buyer ? <DetailLines d={contactOf(p)} /> : null}
                 {d.documents.length ? (
                   <DocRows docs={d.documents} />
                 ) : (

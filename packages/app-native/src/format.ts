@@ -3,7 +3,8 @@ import { intl } from './i18n';
 
 /** Whole won, the way people in Korea read prices. Grouped here, the same on every phone. */
 export function won(n: number | null | undefined): string {
-  return n === null || n === undefined ? '—' : `₩${grouped(n)}`;
+  if (n === null || n === undefined) return '—';
+  return `${n < 0 ? '−' : ''}₩${grouped(Math.abs(n))}`;
 }
 
 /** 12500 → "12,500". */

@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "HAYDAR SYSTEMS",
+    "NSCameraUsageDescription": "HAYDAR SYSTEMS mahsulot shtrix-kodini oʻqiydi va vazifani tugatadigan rasmni oladi.",
+    "NSLocationWhenInUseUsageDescription": "Smenani boshlaganda ish joyida ekaningiz tekshiriladi, xaritada esa yaqin joylar koʻrsatiladi. Joylashuv saqlanmaydi.",
+    "NSFaceIDUsageDescription": "Pulni tasdiqlashdan oldin va qulf yoqilganda ilovani ochish uchun yuzingiz soʻraladi."
+  },
+  "android": {
+    "app_name": "HAYDAR SYSTEMS"
+  }
+}

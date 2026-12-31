@@ -283,6 +283,7 @@ export const ko: Record<string, string> = {
   'No settlement periods yet.': '정산 기간이 아직 없습니다.',
   'No shift planned today': '오늘 계획된 근무 없음',
   'No teams yet.': '팀이 아직 없습니다.',
+  'About {start}–{end}': '{start}–{end}경',
   'No time set': '시간 미정',
   'No upcoming orders. Place one with New order.':
     '예정된 주문이 없습니다. 새 주문에서 주문하세요.',
@@ -936,11 +937,17 @@ export const ko: Record<string, string> = {
   'My hours': '내 근무 시간',
   'By day and month': '일별·월별 보기',
   'This month': '이번 달',
+  '1 shift not ended yet: it counts once ended.': '아직 끝나지 않은 근무 1건: 끝나면 합산됩니다.',
   '{n} shifts not ended yet: they count once ended.':
     '아직 끝나지 않은 근무 {n}건: 끝나면 포함됩니다.',
+  '1 day has output but no finished shift, so its labor is not counted. End that shift in Shifts.':
+    '생산 기록은 있지만 끝난 근무가 없는 날이 1일 있어 인건비가 계산되지 않았습니다. 근무 화면에서 그 근무를 종료하세요.',
   '{n} days have output but no finished shift, so their labor is not counted. End those shifts in Shifts.':
     '생산 기록은 있지만 끝난 근무가 없는 날이 {n}일 있어 그날 인건비가 빠졌습니다. 근무에서 해당 근무를 끝내세요.',
+  '1 product has no price and counts as ₩0.': '가격이 없는 제품이 1개 있어 ₩0으로 계산됩니다.',
   '{n} products have no price and count as ₩0.': '가격 없는 제품 {n}개는 ₩0으로 계산됩니다.',
+  '1 product has no ingredient cost yet (set it in Products).':
+    '재료비가 없는 제품이 1개 있습니다(제품에서 설정하세요).',
   '{n} products have no ingredient cost yet (set it in Products).':
     '재료비가 없는 제품 {n}개 (제품에서 설정).',
   'No output in the last 60 days:': '최근 60일간 생산 기록 없음:',
@@ -955,6 +962,8 @@ export const ko: Record<string, string> = {
   'No finished shift this day: hours count once the shift is ended.':
     '이날 끝난 근무가 없습니다. 근무가 끝나면 시간이 포함됩니다.',
   'team {team}: {n} in all': '{team} 팀: 전체 {n}개',
+  '1 day with output has no finished shift and is left out of pace.':
+    '생산 기록은 있지만 끝난 근무가 없는 날이 1일 있어 속도 계산에서 빠졌습니다.',
   '{n} days with output have no finished shift and are left out of pace.':
     '생산 기록은 있지만 끝난 근무가 없는 {n}일은 속도 계산에서 빠졌습니다.',
   'Output history': '생산 기록',
