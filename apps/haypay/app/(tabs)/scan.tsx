@@ -30,9 +30,12 @@ import {
 import {
   type Basket,
   type Card as Product,
+  hasPlus,
   knownCode,
   type Line as BasketLine,
   matchCode,
+  MOST_OF_ONE,
+  oneMore,
   type StorePage,
   type StoreRow,
 } from '../../src/shared';
@@ -182,11 +185,12 @@ function InStore({ storeId, where }: { storeId: string; where: React.ReactNode }
       .finally(() => setBusy((n) => n - 1));
   };
   /** One basket change at a time, in line with the scans. */
-  const change = (job: () => Promise<{ basket: Basket }>, done: string) => {
+  const change = (job: () => Promise<{ basket: Basket } | null>, done: string) => {
     setBusy((n) => n + 1);
     void scans
       .inOrder(storeId, job)
       .then((r) => {
+        if (!r) return;
         show(r.basket);
         say('ok', done);
       })
@@ -203,6 +207,17 @@ function InStore({ storeId, where }: { storeId: string; where: React.ReactNode }
           ? api.del(`${base}/basket/lines/${l.id}`)
           : api.patch(`${base}/basket/lines/${l.id}`, { quantity: l.quantity - 1 }),
       t('Removed {name}', { name: l.name }),
+    );
+  /** One more without scanning; quick taps each ask for one more than the newest basket holds. */
+  const addOne = (l: BasketLine) =>
+    change(
+      async () => {
+        const quantity = oneMore(latest.current?.basket.lines ?? [], l.id);
+        return quantity === null
+          ? null
+          : api.patch<{ basket: Basket }>(`${base}/basket/lines/${l.id}`, { quantity });
+      },
+      t('Added {name}', { name: l.name }),
     );
   const cancelAll = () => {
     void scans.drop(storeId);
@@ -250,6 +265,7 @@ function InStore({ storeId, where }: { storeId: string; where: React.ReactNode }
             waiting={waiting}
             busy={busy > 0}
             onRemoveOne={removeOne}
+            onAddOne={addOne}
             onDrop={(j) => void scans.drop(storeId, j.id)}
             onCancelAll={cancelAll}
           />
@@ -344,12 +360,13 @@ function PayBar({
   );
 }
 
-/** What was scanned, newest first; − takes one out, and waiting ones are on top. */
+/** What was scanned, newest first; − and + change the amount, and waiting ones are on top. */
 function Scanned({
   basket,
   waiting,
   busy,
   onRemoveOne,
+  onAddOne,
   onDrop,
   onCancelAll,
 }: {
@@ -357,6 +374,7 @@ function Scanned({
   waiting: ScanJob[];
   busy: boolean;
   onRemoveOne: (l: BasketLine) => void;
+  onAddOne: (l: BasketLine) => void;
   onDrop: (j: ScanJob) => void;
   onCancelAll: () => void;
 }) {
@@ -415,7 +433,6 @@ function Scanned({
           <Txt style={{ flex: 1 }} w={600} numberOfLines={2}>
             {l.name}
           </Txt>
-          <Muted>{l.scaleLabel ? t('weighed') : `× ${l.quantity}`}</Muted>
           <Txt w={800}>{won(l.lineTotal)}</Txt>
           <IconBtn
             name="minus"
@@ -430,6 +447,21 @@ function Scanned({
             }
             onPress={() => onRemoveOne(l)}
           />
+          {/* A weighed pack is never multiplied: the next one is scanned. */}
+          <Txt w={700} center style={{ minWidth: hasPlus(l) ? 24 : 68 }} testID="scanned-qty">
+            {hasPlus(l) ? l.quantity : t('weighed')}
+          </Txt>
+          {hasPlus(l) ? (
+            <IconBtn
+              name="plus"
+              size={36}
+              back={C.greySoft}
+              disabled={l.quantity >= MOST_OF_ONE}
+              testID="scanned-add"
+              label={t('One more {name}', { name: l.name })}
+              onPress={() => onAddOne(l)}
+            />
+          ) : null}
         </View>
       ))}
       {lines.length > 5 ? (

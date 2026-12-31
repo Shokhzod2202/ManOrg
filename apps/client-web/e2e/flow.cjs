@@ -142,6 +142,22 @@ async function setUpStore() {
   await c.waitForSelector('[data-testid=store-logo]');
   if ((await c.locator('[data-testid=scanned-row]').count()) !== 3)
     throw new Error('the scanned window should list 3 lines');
+  // Decided 2026-12-31 (owner): + adds one more without scanning again, and two quick taps add
+  // two; a weighed pack has only −.
+  const cola = c.locator('[data-testid=scanned-row]:has-text("Cola 500 ml")');
+  const colaIs = (n) =>
+    cola.locator(`[data-testid=scanned-qty]:text-is("${n}")`).waitFor({ timeout: 10_000 });
+  await cola.locator('[data-testid=scanned-add]').click();
+  await cola.locator('[data-testid=scanned-add]').click();
+  await colaIs(3);
+  await c.waitForSelector('[data-testid=basket-total]:has-text("₩20,900")');
+  const beef = c.locator('[data-testid=scanned-row]:has-text("Beef leg")');
+  if (await beef.locator('[data-testid=scanned-add]').count())
+    throw new Error('a weighed pack must not have a +');
+  await cola.locator('[data-testid=scanned-remove]').click();
+  await colaIs(2);
+  await cola.locator('[data-testid=scanned-remove]').click();
+  await colaIs(1);
   await shot(c, '03-scan');
 
   await c.click('[data-testid=go-pay]');

@@ -445,6 +445,7 @@ export const ko: Record<string, string> = {
   'Removed {name}': '{name} 뺐습니다',
   'Remove {name}': '{name} 빼기',
   'One less {name}': '{name} 하나 빼기',
+  'One more {name}': '{name} 하나 더',
   'Your basket is empty. Scan an item to start again.':
     '장바구니가 비었습니다. 상품을 스캔해 다시 시작하세요.',
   'Cancel all': '전체 취소',

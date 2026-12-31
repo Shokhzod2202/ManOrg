@@ -17,12 +17,14 @@ import {
   inBasketQueue,
   type PendingScan,
   useWaitingScans,
+  withRetries,
 } from '../../../lib/basket-sync';
 import { count, won } from '../../../lib/format';
 import { askToSignIn, storePath } from '../../../lib/guest';
 import { t } from '../../../lib/i18n';
 import { useSession } from '../../../lib/session';
 import { type HereState, useHere } from '../../../lib/here';
+import { hasPlus, MOST_OF_ONE, oneMore } from '../../../lib/one-more';
 import { lastStore, refreshBar, rememberStore, STORE_EVENT } from '../../../lib/store-choice';
 import { catalogOpen, knownCode, matchCode, useScanCatalog } from '../../../lib/scan-catalog';
 import { scanProblem } from '../../../lib/scan-result';
@@ -226,6 +228,32 @@ function InStore({ storeId, inside }: { storeId: string; inside: boolean }) {
     [queued, storeId, show, say, basket],
   );
 
+  /**
+   * Decided 2026-12-31 (owner): one more of a line without scanning it again. Taps queue up, and
+   * each asks for one more than the newest basket holds, so sending it again never adds twice.
+   */
+  const addOne = useCallback(
+    (l: Line) =>
+      void queued(async () => {
+        const quantity = oneMore(latest.current?.basket.lines ?? [], l.id);
+        if (quantity === null) return;
+        try {
+          show(
+            await withRetries(() =>
+              patch<{ basket: Basket }>(`/client/stores/${storeId}/basket/lines/${l.id}`, {
+                quantity,
+              }),
+            ),
+          );
+          say('ok', t('Added {name}', { name: l.name }));
+        } catch (e) {
+          say('error', scanProblem(e));
+          basket.reload();
+        }
+      }),
+    [queued, storeId, show, say, basket],
+  );
+
   const cancelAll = useCallback(
     () =>
       void queued(async () => {
@@ -282,6 +310,7 @@ function InStore({ storeId, inside }: { storeId: string; inside: boolean }) {
           storeId={storeId}
           busy={busy > 0}
           onRemoveOne={removeOne}
+          onAddOne={addOne}
           onDropWaiting={(s) => dropWaiting(storeId, s.key)}
           onCancelAll={cancelAll}
         />
@@ -343,6 +372,7 @@ function InStore({ storeId, inside }: { storeId: string; inside: boolean }) {
  * Decided 2026-12-12 (owner): − on each line takes one item out (a weighed pack goes whole), and
  * Cancel all empties the basket after a second tap. A scan waiting for the connection shows on
  * top as Checking, with its price when the phone knows it, and is not in the total yet.
+ * Decided 2026-12-31 (owner): + next to − adds one more without scanning; not on a weighed pack.
  */
 function ScannedList({
   basket: b,
@@ -350,6 +380,7 @@ function ScannedList({
   storeId,
   busy,
   onRemoveOne,
+  onAddOne,
   onDropWaiting,
   onCancelAll,
 }: {
@@ -358,6 +389,7 @@ function ScannedList({
   storeId: string;
   busy: boolean;
   onRemoveOne: (l: Line) => void;
+  onAddOne: (l: Line) => void;
   onDropWaiting: (s: PendingScan) => void;
   onCancelAll: () => void;
 }) {
@@ -379,39 +411,57 @@ function ScannedList({
           return (
             <div key={s.key} className="scanned-row waiting" data-testid="scanned-waiting">
               <span className="scanned-name">{name}</span>
-              <span className="scanned-qty">{t('Checking…')}</span>
               <b>{s.price !== null ? won(s.price) : ''}</b>
-              <button
-                type="button"
-                className="ghost scanned-minus"
-                aria-label={t('Remove {name}', { name })}
-                onClick={() => onDropWaiting(s)}
-                data-testid="scanned-remove-waiting"
-              >
-                −
-              </button>
+              <span className="scanned-step">
+                <button
+                  type="button"
+                  className="ghost scanned-btn"
+                  aria-label={t('Remove {name}', { name })}
+                  onClick={() => onDropWaiting(s)}
+                  data-testid="scanned-remove-waiting"
+                >
+                  −
+                </button>
+                <span className="scanned-qty">{t('Checking…')}</span>
+              </span>
             </div>
           );
         })}
         {lines.map((l) => (
           <div key={l.id} className="scanned-row" data-testid="scanned-row">
             <span className="scanned-name">{l.name}</span>
-            <span className="scanned-qty">{l.scaleLabel ? t('weighed') : `× ${l.quantity}`}</span>
             <b>{won(l.lineTotal)}</b>
-            <button
-              type="button"
-              className="ghost scanned-minus"
-              aria-label={
-                l.scaleLabel || l.quantity <= 1
-                  ? t('Remove {name}', { name: l.name })
-                  : t('One less {name}', { name: l.name })
-              }
-              onClick={() => onRemoveOne(l)}
-              disabled={busy}
-              data-testid="scanned-remove"
-            >
-              −
-            </button>
+            <span className="scanned-step">
+              <button
+                type="button"
+                className="ghost scanned-btn"
+                aria-label={
+                  l.scaleLabel || l.quantity <= 1
+                    ? t('Remove {name}', { name: l.name })
+                    : t('One less {name}', { name: l.name })
+                }
+                onClick={() => onRemoveOne(l)}
+                disabled={busy}
+                data-testid="scanned-remove"
+              >
+                −
+              </button>
+              <span className="scanned-qty" data-testid="scanned-qty">
+                {l.scaleLabel ? t('weighed') : l.quantity}
+              </span>
+              {hasPlus(l) ? (
+                <button
+                  type="button"
+                  className="ghost scanned-btn"
+                  aria-label={t('One more {name}', { name: l.name })}
+                  onClick={() => onAddOne(l)}
+                  disabled={l.quantity >= MOST_OF_ONE}
+                  data-testid="scanned-add"
+                >
+                  +
+                </button>
+              ) : null}
+            </span>
           </div>
         ))}
       </div>
