@@ -8,13 +8,17 @@ import { useSession } from '../lib/session';
 import {
   addDays,
   dayLabel,
+  flagsShown,
   flagText,
+  hasShift,
   hm,
   hoursText,
   monthLabel,
   moveBy,
+  PERSON_COLORS,
   type PunchEvent,
   rangeOf,
+  type ShiftBoard,
   type ShiftDay,
   type Span,
   SPANS,
@@ -26,29 +30,10 @@ import { Loaded } from './ui';
  * Decided 2026-12-26 (owner): stores see shifts as the Bakery app does (SHF-2, SHF-6 to SHF-8): a
  * calendar by day, week or month, one colour per person, red where punches differ from the plan.
  */
-interface Dashboard {
-  employees: {
-    employee: { id: string; name: string };
-    removedOn: string | null;
-    color: number;
-    days: ShiftDay[];
-  }[];
-}
 
-/** People's colours; never red, which is kept for differences. */
-const COLORS = [
-  '#e3ecfb',
-  '#e5f4ea',
-  '#fdf0d9',
-  '#efe6fa',
-  '#dff3f5',
-  '#fbe7f0',
-  '#eceff3',
-  '#f3f0dc',
-];
 /** Pale on light looks, a dark tint at night (--person-tint). */
 const tint = (i: number) =>
-  `color-mix(in srgb, ${COLORS[i % COLORS.length]} var(--person-tint), var(--card))`;
+  `color-mix(in srgb, ${PERSON_COLORS[i % PERSON_COLORS.length]} var(--person-tint), var(--card))`;
 const SPAN_LABEL = { day: mark('Day'), week: mark('Week'), month: mark('Month') } as const;
 
 /** Each pause and return of one shift, in order; the start and end are in the time range. */
@@ -86,10 +71,9 @@ function DayCell({
   showPlan: boolean;
   onPick?: () => void;
 }) {
-  // Marks compare with the plan, so hiding the plan hides them, except "away from the workplace".
-  const flags = (day?.flags ?? []).filter((f) => showPlan || f.code === 'OUTSIDE_BAKERY');
+  const flags = flagsShown(day, showPlan);
   const label = t('{name}, {date}', { name, date: dayLabel(date) });
-  if (!day || ((!showPlan || !day.planned) && !day.sessions.length))
+  if (!hasShift(day, showPlan))
     return (
       <div>
         {onPick ? (
@@ -186,7 +170,7 @@ export function ShiftCalendar({
   const { from, to } = rangeOf(span, anchor);
   const state = useLoad(
     () =>
-      get<Dashboard>(
+      get<ShiftBoard>(
         `${everyone ? '/dashboard/shifts' : '/dashboard/me'}?from=${from}&to=${to}${everyone ? '' : '&all=true'}`,
       ),
     [everyone, from, to, version],
@@ -290,7 +274,7 @@ export function ShiftCalendar({
                 minWidth: width ? `calc(var(--cal-name) + ${days.length * width}px)` : undefined,
               }}
             >
-              <div className="cal-head cal-name">{t('Name')}</div>
+              <div className="cal-head cal-name">{t('Person')}</div>
               {days.map((x) => (
                 <div
                   key={x}

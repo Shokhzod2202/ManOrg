@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking } from 'react-native';
 import {
+  addProof,
   api,
   Btn,
   C,
@@ -9,13 +10,15 @@ import {
   LinkBtn,
   Muted,
   Notice,
+  type Proof,
+  ProofPicker,
   Row,
   t,
   Txt,
   useAction,
 } from '@manorg/app-native';
 import type { Purchase } from '../shared';
-import { addProof, type Proof, ProofPicker, SenderName } from './proof';
+import { SenderName } from './sender-name';
 
 /** How long to wait for the bank's message before asking the client. */
 const WAIT_MS = 60_000;

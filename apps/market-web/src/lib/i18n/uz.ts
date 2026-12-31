@@ -3176,6 +3176,7 @@ export const uz: Record<string, string> = {
   'Start shift works within {m} m of your workplace.':
     'Smenani ish joyingizdan {m} m ichida boshlash mumkin.',
   'Checking where you are…': 'Joylashuvingiz tekshirilmoqda…',
+  '{h} h {m}': '{h} soat {m}',
   '{h} h {m} min': '{h} soat {m} daqiqa',
   'about 1 day left': 'taxminan 1 kunga yetadi',
   'Add {name} to truck': 'Yuk mashinasiga qo‘shish: {name}',
@@ -3423,6 +3424,12 @@ export const uz: Record<string, string> = {
   'Let your AI assistant record the shelves': 'Javonlarni AI yordamchingiz yozsin',
   'Copy this prompt, then give your assistant a list or photos of your shelves.':
     'Shu matnni nusxalang va yordamchingizga javonlar ro‘yxati yoki suratlarini bering.',
+  Accepted: 'Qabul qilindi',
+  Unpaid: 'To‘lanmagan',
+  Increase: 'Ko‘paytirish',
+  Decrease: 'Kamaytirish',
+  '{n} change': '{n} ta o‘zgarish',
+  '{n} changes': '{n} ta o‘zgarish',
   // What a distributor delivered (2026-12-30)
   'Dates of what you delivered': 'Yetkazganlaringiz sanalari',
   'Order of stores and products in what you delivered':
