@@ -10,7 +10,18 @@ import { useSession } from '../../../lib/session';
 import { useApi } from '../../../lib/use-api';
 import { t } from '../../../lib/i18n';
 import { Flash } from '../../../components/toaster';
-import { missingFields } from '../../../lib/ingredient-form';
+import {
+  ingredientChanges,
+  ingredientForm,
+  missingFields,
+  PACK_UNITS,
+} from '../../../lib/ingredient-form';
+import {
+  filterChoices,
+  filterIngredients,
+  type IngredientSort,
+  sortIngredients,
+} from '../../../lib/ingredient-list';
 import { toast } from '../../../lib/toast';
 import { Select } from '../../../components/select';
 
@@ -26,23 +37,6 @@ interface Price {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const won = (n: number) => `₩${n.toLocaleString('en-US')}`;
 
-type Sort = 'due' | 'name' | 'day' | 'place' | 'price';
-/** Decided 2026-11-29: the list's sort orders; "To order first" is the old default. */
-function sortIngredients(list: Ingredient[], sort: Sort, today: number): Ingredient[] {
-  const byName = (a: Ingredient, b: Ingredient) => a.name.localeCompare(b.name);
-  // Days from today, so the next order day comes first; no fixed day last.
-  const daysAway = (i: Ingredient) =>
-    i.orderSchedule ? (i.orderSchedule.weekday - today + 7) % 7 : 8;
-  const place = (i: Ingredient) => i.sources[0]?.name ?? '\uffff';
-  return [...list].sort((a, b) => {
-    if (sort === 'name') return byName(a, b);
-    if (sort === 'day') return daysAway(a) - daysAway(b) || byName(a, b);
-    if (sort === 'place') return place(a).localeCompare(place(b)) || byName(a, b);
-    if (sort === 'price') return (b.packPrice ?? -1) - (a.packPrice ?? -1) || byName(a, b);
-    return Number(b.dueToday) - Number(a.dueToday) || byName(a, b);
-  });
-}
-
 /** ING-1 to ING-6. A new price applies from now on; past costs keep their price (decision 2026-11-12). */
 export default function IngredientsPage() {
   const { admin, me } = useSession();
@@ -52,34 +46,20 @@ export default function IngredientsPage() {
   const openOrder = new Map((asked.data?.items ?? []).map((o) => [o.ingredient.id, o]));
   // Decided 2026-11-29: search, filter by place, who orders it and order day, and sort.
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState<Sort>('due');
+  const [sort, setSort] = useState<IngredientSort>('due');
   const [showFilters, setShowFilters] = useState(false);
   const [places, setPlaces] = useState<Set<string>>(new Set());
   const [who, setWho] = useState('');
   const [day, setDay] = useState('');
   const all = data?.items ?? [];
   const query = q.trim().toLowerCase();
-  const people = new Map(all.flatMap((i) => i.responsibleEmployees.map((p) => [p.id, p.name])));
-  const placeList = new Map(all.flatMap((i) => i.sources.map((s) => [s.id, s])));
+  const choices = filterChoices(all);
   const today = new Date().getDay();
-  const filtered = all.filter(
-    (i) =>
-      (!query ||
-        i.name.toLowerCase().includes(query) ||
-        i.sources.some((s) => s.name.toLowerCase().includes(query))) &&
-      (!places.size || i.sources.some((s) => places.has(s.id))) &&
-      (!who ||
-        (who === 'none'
-          ? !i.responsibleEmployees.length
-          : i.responsibleEmployees.some((p) => p.id === (who === 'me' ? me?.id : who)))) &&
-      (!day ||
-        (day === 'none'
-          ? !i.orderSchedule
-          : day === 'today'
-            ? i.dueToday
-            : i.orderSchedule?.weekday === Number(day))),
+  const items = sortIngredients(
+    filterIngredients(all, { q, places: [...places], who, day }, me?.id),
+    sort,
+    today,
   );
-  const items = sortIngredients(filtered, sort, today);
   const active = places.size + (who ? 1 : 0) + (day ? 1 : 0);
 
   return (
@@ -103,7 +83,7 @@ export default function IngredientsPage() {
               style={{ width: 'auto', flex: '1 1 auto' }}
               aria-label={t('Sort')}
               value={sort}
-              onChange={(e) => setSort(e.target.value as Sort)}
+              onChange={(e) => setSort(e.target.value as IngredientSort)}
             >
               <option value="due">{t('To order first')}</option>
               <option value="name">{t('A to Z')}</option>
@@ -123,24 +103,22 @@ export default function IngredientsPage() {
           {showFilters ? (
             <div className="card stack" style={{ gap: 10 }} data-testid="ingredient-filters">
               <div className="row wrap" style={{ gap: 6 }}>
-                {[...placeList.values()]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      aria-pressed={places.has(s.id)}
-                      className={places.has(s.id) ? 'src-filter on' : 'src-filter'}
-                      onClick={() => {
-                        const next = new Set(places);
-                        if (next.has(s.id)) next.delete(s.id);
-                        else next.add(s.id);
-                        setPlaces(next);
-                      }}
-                    >
-                      <SourceChip s={s} />
-                    </button>
-                  ))}
+                {choices.places.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={places.has(s.id)}
+                    className={places.has(s.id) ? 'src-filter on' : 'src-filter'}
+                    onClick={() => {
+                      const next = new Set(places);
+                      if (next.has(s.id)) next.delete(s.id);
+                      else next.add(s.id);
+                      setPlaces(next);
+                    }}
+                  >
+                    <SourceChip s={s} />
+                  </button>
+                ))}
               </div>
               <div className="row wrap" style={{ gap: 8 }}>
                 <Select
@@ -154,13 +132,11 @@ export default function IngredientsPage() {
                   <option value="">{t('Anyone orders it')}</option>
                   <option value="me">{t('I order it')}</option>
                   <option value="none">{t('Nobody orders it yet')}</option>
-                  {[...people.entries()]
-                    .sort((a, b) => a[1].localeCompare(b[1]))
-                    .map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
+                  {choices.people.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
                 </Select>
                 <Select
                   className="input"
@@ -238,16 +214,7 @@ function IngredientCard({
   onChange: () => void;
 }) {
   const [mode, setMode] = useState<'none' | 'order' | 'edit' | 'history'>('none');
-  const blank = () => ({
-    name: ing.name,
-    sourceIds: ing.sources.map((s) => s.id),
-    packQuantity: ing.packQuantity,
-    packUnit: ing.packUnit as string,
-    weekday: ing.orderSchedule ? String(ing.orderSchedule.weekday) : '',
-    time: ing.orderSchedule?.time ?? '18:00',
-    price: ing.packPrice != null ? String(ing.packPrice) : '',
-    waste: ing.wasteQuantity ? String(ing.wasteQuantity) : '',
-  });
+  const blank = () => ingredientForm(ing);
   const [f, setF] = useState(blank);
   const [packs, setPacks] = useState(1);
   const [note, setNote] = useState('');
@@ -291,43 +258,17 @@ function IngredientCard({
 
   /** Saves only what changed: the details, the price (from now on) and who orders it. */
   async function saveAll() {
-    const schedule = f.weekday === '' ? null : { weekday: Number(f.weekday), time: f.time };
-    const wasteValue = f.waste.trim() === '' ? 0 : Number(f.waste);
-    const was = ing.orderSchedule ?? null;
-    const detailsChanged =
-      f.name.trim() !== ing.name ||
-      f.sourceIds.join() !== ing.sources.map((s) => s.id).join() ||
-      f.packQuantity !== ing.packQuantity ||
-      f.packUnit !== ing.packUnit ||
-      wasteValue !== ing.wasteQuantity ||
-      JSON.stringify(schedule) !==
-        JSON.stringify(was ? { weekday: was.weekday, time: was.time } : null);
-    const newPrice = f.price.trim() === '' ? null : Math.max(0, Math.round(Number(f.price)));
-    const priceChanged = newPrice !== null && newPrice !== ing.packPrice;
-    const before = initialPeople();
-    const peopleChanged = before.size !== people.size || [...people].some((id) => !before.has(id));
+    const next = ingredientChanges(ing, f, [...people]);
     await run(
       async () => {
-        if (detailsChanged) {
-          await patch(
-            `/ingredients/${ing.id}`,
-            {
-              name: f.name.trim(),
-              sourceIds: f.sourceIds,
-              packQuantity: f.packQuantity,
-              packUnit: f.packUnit,
-              wasteQuantity: wasteValue,
-              orderSchedule: schedule,
-            },
-            { ifMatch: ing.version },
-          );
-        }
-        if (priceChanged) await put(`/ingredients/${ing.id}/price`, { packPrice: newPrice });
-        if (peopleChanged) {
-          await put(`/ingredients/${ing.id}/responsible`, { employeeIds: [...people] });
-        }
+        if (next.details)
+          await patch(`/ingredients/${ing.id}`, next.details, { ifMatch: ing.version });
+        if (next.price !== null)
+          await put(`/ingredients/${ing.id}/price`, { packPrice: next.price });
+        if (next.people)
+          await put(`/ingredients/${ing.id}/responsible`, { employeeIds: next.people });
       },
-      priceChanged ? 'Saved. The new price applies from now on.' : 'Saved.',
+      next.price !== null ? 'Saved. The new price applies from now on.' : 'Saved.',
     );
   }
 
@@ -498,7 +439,7 @@ function IngredientCard({
                   aria-label={t('Unit')}
                   style={{ width: 'auto' }}
                 >
-                  {['g', 'kg', 'pc', 'L', 'mL'].map((u) => (
+                  {PACK_UNITS.map((u) => (
                     <option key={u}>{u}</option>
                   ))}
                 </Select>
@@ -724,7 +665,7 @@ function NewIngredient({ onCreated }: { onCreated: () => void }) {
         <label className="field">
           {t('Unit')}
           <Select value={f.packUnit} onChange={(e) => setF({ ...f, packUnit: e.target.value })}>
-            {['g', 'kg', 'pc', 'L', 'mL'].map((u) => (
+            {PACK_UNITS.map((u) => (
               <option key={u}>{u}</option>
             ))}
           </Select>

@@ -21,6 +21,16 @@ import { t } from '../../../lib/i18n';
 import { toast } from '../../../lib/toast';
 import { Select } from '../../../components/select';
 import { TaskFeedback } from '../../../components/tasks/task-feedback';
+import {
+  repeatText,
+  ruleEnded,
+  taskDraft,
+  type TaskDraft,
+  taskReady,
+  taskRequest,
+  WEEKDAYS,
+  withRepeat,
+} from '../../../lib/task-rules';
 
 type Task = Schemas['Task'];
 type Member = Schemas['Member'];
@@ -32,18 +42,6 @@ type TaskPage = {
   prevDate?: string | null;
   nextDate?: string | null;
 };
-
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-/** "Every Mon, Wed" and the like. */
-function repeatText(r: Pick<Rule, 'frequency' | 'weekdays' | 'dayOfMonth'>): string {
-  if (r.frequency === 'daily') return t('Every day');
-  if (r.frequency === 'weekly')
-    return t('Every {days}', { days: r.weekdays.map((d) => t(WEEKDAYS[d]!)).join(', ') });
-  return r.dayOfMonth === 31
-    ? t('Every month on the last day')
-    : t('Every month on day {day}', { day: r.dayOfMonth ?? 1 });
-}
 
 export default function TasksPage() {
   // Decided 2026-11-29: admins of any organization, contractors too.
@@ -209,7 +207,7 @@ function RepeatingTasks() {
         </Empty>
       ) : null}
       {data?.items.map((r) => {
-        const ended = r.endDate !== null && r.endDate < today();
+        const ended = ruleEnded(r, today());
         return (
           <section key={r.id} className="card">
             <div className="row between wrap">
@@ -219,7 +217,7 @@ function RepeatingTasks() {
               </span>
             </div>
             <span className="muted small">
-              {repeatText(r)} ·{' '}
+              {repeatText(r, t)} ·{' '}
               {r.forAll
                 ? t('for everyone')
                 : t('for {name}', {
@@ -743,9 +741,6 @@ function WhoPicker({
   );
 }
 
-const whoBody = (forAll: boolean, chosen: string[]) =>
-  forAll ? { forAll: true } : { assigneeIds: chosen };
-
 /**
  * New task (or repeating task), or editing an open one. Decided 2026-11-30: a repeating task is
  * edited here too (name, details, who, how often, from when); tasks it already made stay as they
@@ -764,65 +759,22 @@ function TaskForm({
 }) {
   const editing = Boolean(task ?? rule);
   const [open, setOpen] = useState(editing);
-  const [title, setTitle] = useState(task?.title ?? rule?.title ?? '');
-  const [description, setDescription] = useState(task?.description ?? rule?.description ?? '');
-  const [forAll, setForAll] = useState(task?.forAll ?? rule?.forAll ?? false);
-  const [chosen, setChosen] = useState<string[]>(
-    (task?.assignees ?? rule?.assignees ?? []).map((p) => p.id),
-  );
-  const [dueDate, setDueDate] = useState(task?.dueDate ?? rule?.startDate ?? today());
-  const [repeat, setRepeat] = useState<'none' | Rule['frequency']>(rule?.frequency ?? 'none');
-  const [weekdays, setWeekdays] = useState<number[]>(rule?.weekdays ?? []);
+  const from = { task, rule };
+  const [d, setD] = useState(() => taskDraft(today(), from));
   const [err, setErr] = useState<ApiError | null>(null);
+  const { repeat, weekdays, day: dueDate } = d;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setErr(null);
-    const common = {
-      title: title.trim(),
-      ...whoBody(forAll, chosen),
-      ...(description.trim() ? { description: description.trim() } : {}),
-    };
+    const { path, body, ifMatch } = taskRequest(d, from);
     try {
-      if (task) {
-        await patch(
-          `/tasks/${task.id}`,
-          { ...common, description: description.trim() || null, dueDate },
-          { ifMatch: task.version },
-        );
-        toast.ok(t('Task saved'), title.trim());
-      } else if (rule) {
-        await patch(
-          `/recurring-tasks/${rule.id}`,
-          {
-            ...common,
-            description: description.trim() || null,
-            frequency: repeat === 'none' ? rule.frequency : repeat,
-            startDate: dueDate,
-            ...(repeat === 'weekly' ? { weekdays } : {}),
-            ...(repeat === 'monthly' ? { dayOfMonth: Number(dueDate.slice(8, 10)) } : {}),
-          },
-          { ifMatch: rule.version },
-        );
-        toast.ok(t('Repeating task saved'), title.trim());
-      } else if (repeat === 'none') {
-        await post('/tasks', { ...common, dueDate });
-        toast.ok(t('Task created'), title.trim());
-      } else {
-        await post('/recurring-tasks', {
-          ...common,
-          frequency: repeat,
-          startDate: dueDate,
-          ...(repeat === 'weekly' ? { weekdays } : {}),
-          ...(repeat === 'monthly' ? { dayOfMonth: Number(dueDate.slice(8, 10)) } : {}),
-        });
-      }
-      setRepeat('none');
-      setWeekdays([]);
-      setTitle('');
-      setDescription('');
-      setForAll(false);
-      setChosen([]);
+      if (editing) await patch(path, body, { ifMatch });
+      else await post(path, body);
+      if (task) toast.ok(t('Task saved'), d.title.trim());
+      else if (rule) toast.ok(t('Repeating task saved'), d.title.trim());
+      else if (repeat === 'none') toast.ok(t('Task created'), d.title.trim());
+      setD(taskDraft(today()));
       setOpen(false);
       onDone();
     } catch (e2) {
@@ -842,23 +794,25 @@ function TaskForm({
       <ErrorBox error={err} />
       <label className="field">
         {t('Title')}
-        <input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input
+          required
+          maxLength={200}
+          value={d.title}
+          onChange={(e) => setD({ ...d, title: e.target.value })}
+        />
       </label>
       <label className="field">
         {t('Details')}
         <textarea
           maxLength={2000}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          value={d.details}
+          onChange={(e) => setD({ ...d, details: e.target.value })}
         />
       </label>
       <WhoPicker
-        forAll={forAll}
-        chosen={chosen}
-        onChange={(all, ids) => {
-          setForAll(all);
-          setChosen(ids);
-        }}
+        forAll={d.forAll}
+        chosen={d.chosen}
+        onChange={(forAll, chosen) => setD({ ...d, forAll, chosen })}
       />
       <div className="grid2">
         <label className="field">
@@ -868,7 +822,7 @@ function TaskForm({
             required
             min={editing ? undefined : today()}
             value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={(e) => setD({ ...d, day: e.target.value })}
           />
         </label>
       </div>
@@ -877,12 +831,7 @@ function TaskForm({
           {t('Repeat')}
           <Select
             value={repeat}
-            onChange={(e) => {
-              const v = e.target.value as typeof repeat;
-              setRepeat(v);
-              if (v === 'weekly' && !weekdays.length)
-                setWeekdays([new Date(`${dueDate}T00:00:00Z`).getUTCDay()]);
-            }}
+            onChange={(e) => setD(withRepeat(d, e.target.value as TaskDraft['repeat']))}
           >
             {rule ? null : <option value="none">{t('Does not repeat')}</option>}
             <option value="daily">{t('Every day')}</option>
@@ -901,9 +850,12 @@ function TaskForm({
                 type="checkbox"
                 checked={weekdays.includes(i)}
                 onChange={(e) =>
-                  setWeekdays(
-                    e.target.checked ? [...weekdays, i].sort() : weekdays.filter((d) => d !== i),
-                  )
+                  setD({
+                    ...d,
+                    weekdays: e.target.checked
+                      ? [...weekdays, i].sort()
+                      : weekdays.filter((w) => w !== i),
+                  })
                 }
               />
               {t(name)}
@@ -920,10 +872,7 @@ function TaskForm({
         </span>
       ) : null}
       <div className="row">
-        <button
-          className="btn"
-          disabled={(repeat === 'weekly' && !weekdays.length) || (!forAll && !chosen.length)}
-        >
+        <button className="btn" disabled={!taskReady(d)}>
           {editing ? t('Save') : repeat === 'none' ? t('Create task') : t('Start repeating task')}
         </button>
         <button

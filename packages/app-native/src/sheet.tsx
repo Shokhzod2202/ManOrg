@@ -9,11 +9,14 @@ export function Sheet({
   open,
   onClose,
   children,
+  foot,
   testID,
 }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
+  /** Stays in view under the scrolling part, e.g. the total and its button. */
+  foot?: ReactNode;
   testID?: string;
 }) {
   const inset = useSafeAreaInsets();
@@ -54,10 +57,28 @@ export function Sheet({
           />
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 18 + inset.bottom }}
+            contentContainerStyle={{
+              padding: 18,
+              gap: 12,
+              paddingBottom: 18 + (foot ? 0 : inset.bottom),
+            }}
           >
             {children}
           </ScrollView>
+          {foot ? (
+            <View
+              style={{
+                padding: 14,
+                paddingHorizontal: 18,
+                gap: 10,
+                paddingBottom: 14 + inset.bottom,
+                borderTopWidth: 1,
+                borderTopColor: C.line,
+              }}
+            >
+              {foot}
+            </View>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>

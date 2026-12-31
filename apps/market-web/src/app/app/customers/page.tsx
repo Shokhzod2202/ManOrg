@@ -4,12 +4,21 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../../components/icons';
 import { SharedLists } from '../../../components/shared-lists';
 import type { Order } from '../../../components/order-process';
-import { type Terms, TermsForm, termsText, type TierOption } from '../../../components/terms';
+import { TermsForm, termsText } from '../../../components/terms';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { get, post, put } from '../../../lib/api';
 import { seoulDate, won } from '../../../lib/format';
 import { matchesSearch } from '../../../lib/search';
-import { type Customer, openByStore, type StoreFilter, storeMatches } from '../../../lib/stores';
+import type { Terms, TierOption } from '../../../lib/store-terms';
+import {
+  byDue,
+  type Customer,
+  inStoreSet,
+  openByStore,
+  type StoreFilter,
+  type StoreGroup,
+  storeMatches,
+} from '../../../lib/stores';
 import { dayLabel } from '../../../lib/suppliers';
 import { useSession } from '../../../lib/session';
 import { useAction, useLoad } from '../../../lib/use-load';
@@ -112,7 +121,7 @@ export default function Customers() {
                     tiers={tier.items}
                     tierId={null}
                     terms={x.terms}
-                    submitLabel="Accept"
+                    submitLabel={t('Accept')}
                     busy={act.busy}
                     onSubmit={(v) => void accept(x, v)}
                   />
@@ -148,13 +157,6 @@ export default function Customers() {
   );
 }
 
-interface StoreGroup {
-  id: string;
-  name: string;
-  archived: boolean;
-  storeIds: string[];
-}
-
 /**
  * The approved stores: one swipeable filter row and one row per store, each opening its page.
  * Order status (all, due, none) and one price tier or store group combine; All clears both.
@@ -184,19 +186,10 @@ function StoreList({
   set: string;
   setSet: (v: string) => void;
 }) {
-  const inSet = (x: Customer, key: string) => {
-    if (!key) return true;
-    const [kind, id] = key.split(':');
-    if (kind === 'tier') return x.tier?.id === id;
-    return groups.find((g) => g.id === id)?.storeIds.includes(x.organization.id) ?? false;
-  };
+  const inSet = (x: Customer, key: string) => inStoreSet(x, key, groups);
   const found = stores
     .filter((x) => matchesSearch(q, [x.organization.name, x.tier?.name]))
-    .sort((a, b) => {
-      const da = due.get(a.organization.id)?.due.deliveryDate ?? '9999';
-      const db = due.get(b.organization.id)?.due.deliveryDate ?? '9999';
-      return da.localeCompare(db) || a.organization.name.localeCompare(b.organization.name);
-    });
+    .sort(byDue(due));
   const status = (f: StoreFilter) => (x: Customer) => storeMatches(f, due.has(x.organization.id));
   // Each chip counts what it would show with the other filter kept.
   const nStatus = (f: StoreFilter) => found.filter((x) => inSet(x, set) && status(f)(x)).length;
