@@ -1385,6 +1385,10 @@ button.notice-row:hover {
   display: grid;
   gap: 14px;
 }
+/* A date field or a long table must not push the card past a small phone's edge. */
+.invoice > * {
+  min-width: 0;
+}
 .inv-head {
   display: flex;
   justify-content: space-between;
@@ -3203,6 +3207,20 @@ html[data-typing] .order-pill {
   gap: 4px;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+/* Decided 2026-12-30 (owner, issue 209): an ordered or delivered item the POS has not got. */
+.pos-badge {
+  display: block;
+  width: fit-content;
+  margin-top: 3px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 8px;
+  background: var(--saffron-soft);
+  color: var(--warn-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 /* Decided 2026-12-09 (docs/client/MANUAL.md, PASS-4): the full-screen pass check answer. */

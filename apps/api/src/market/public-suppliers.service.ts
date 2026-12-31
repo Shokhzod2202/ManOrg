@@ -8,7 +8,8 @@ import { switchOrganization } from '../database/prisma-client';
 import { newKey, parseKey } from '../storage/storage-keys';
 import { StorageService } from '../storage/storage.service';
 import { copyCategories } from './custom-supplier-categories.service';
-import { barcodeForms } from './gtin';
+import { allCodes, itemName, ON_LIST } from './custom-suppliers.service';
+import { productIndex, soleMatch } from './item-link';
 
 /** At most this many items are copied in one go, so one request stays short. */
 const MAX_ITEMS = 300;
@@ -39,9 +40,9 @@ export const byReach = (
  * - The owner switches a Manual supplier to public (PATCH, `public: true`). It can be found by its
  *   name from any store; its name, logo, phone, note, item count and the owner store's name show.
  * - Adding makes the finder's own copy: a Manual supplier with the same name, logo, phone and note, and
- *   its items. Each item becomes one of the finder's own items: one they already have with the
- *   same barcode, else a new item with the name, barcodes, box size and picture. How it is ordered
- *   (box of N or piece) comes along; prices do not (each store gets its own price).
+ *   its items with their names, barcodes, codes, box sizes and pictures. An item is linked to the
+ *   finder's own product with the same barcode, if it has one; it never makes a product (owner,
+ *   2026-12-30, issue 209). Prices do not come along (each store gets its own price).
  * - The copy is the finder's alone: later changes on either side do not reach the other.
  * - Reverses the 2026-12-13 rule "a Manual supplier never shows in search", for public ones only.
  */
@@ -82,7 +83,7 @@ export class PublicSuppliersService {
       for (const r of rows) {
         await switchOrganization(tx, r.organizationId);
         const itemCount = await tx.customSupplierItem.count({
-          where: { supplierId: r.id, archivedAt: null, product: { deletedAt: null } },
+          where: { supplierId: r.id, ...ON_LIST },
         });
         // The store that shares it buys from it too.
         listed.push({ ...r, itemCount, storeCount: r.addedCount + 1 });
@@ -117,7 +118,7 @@ export class PublicSuppliersService {
 
   /** Makes this store's own copy of a public Manual supplier, with its items. Audited. */
   async add(user: AuthUser, org: OrgContext, id: string) {
-    const pictures: { productId: string; key: string }[] = [];
+    const pictures: { itemId: string; key: string }[] = [];
     const result = await this.db.run(dbContext(user, org), async (tx) => {
       const storeId = org.organizationId;
       const source = await tx.customSupplier.findFirst({
@@ -164,7 +165,7 @@ export class PublicSuppliersService {
       let theirs;
       try {
         theirs = await tx.customSupplierItem.findMany({
-          where: { supplierId: id, archivedAt: null, product: { deletedAt: null } },
+          where: { supplierId: id, ...ON_LIST },
           orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
           take: MAX_ITEMS,
           select: {
@@ -174,14 +175,12 @@ export class PublicSuppliersService {
             unitsPerBox: true,
             alsoByPiece: true,
             imageKey: true,
+            barcodes: true,
+            productCode: true,
             product: {
               select: {
                 name: true,
                 imageUrl: true,
-                caseQuantity: true,
-                packQuantity: true,
-                packUnit: true,
-                halalStatus: true,
                 barcodes: {
                   select: { barcode: true, unitsPerScan: true },
                   orderBy: { createdAt: 'asc' },
@@ -194,14 +193,7 @@ export class PublicSuppliersService {
         await switchOrganization(tx, storeId);
       }
 
-      // The finder's own items, by every form of their barcodes.
-      const mine = await tx.productBarcode.findMany({
-        where: { organizationId: storeId, product: { deletedAt: null } },
-        select: { barcode: true, productId: true },
-      });
-      const byCode = new Map<string, string>();
-      for (const b of mine)
-        for (const f of barcodeForms(b.barcode)) if (!byCode.has(f)) byCode.set(f, b.productId);
+      const index = await productIndex(tx, storeId);
 
       const created = await tx.customSupplier.create({
         data: {
@@ -225,67 +217,33 @@ export class PublicSuppliersService {
           .sort((a, b) => a.sortOrder - b.sortOrder)
           .map((c) => c.name),
       );
-      let newProducts = 0;
+      // Decided 2026-12-30 (owner, issue 209): the items come whole and never make a product. One is
+      // linked when exactly one product of this store has its barcode; the first item gets it.
       const used = new Set<string>();
       for (const [i, item] of theirs.entries()) {
-        const p = item.product;
-        let productId = p.barcodes
-          .flatMap((b) => barcodeForms(b.barcode))
-          .map((f) => byCode.get(f))
-          .find((v): v is string => !!v);
-        if (!productId) {
-          const product = await tx.product.create({
-            data: {
-              organizationId: storeId,
-              name: p.name,
-              caseQuantity: p.caseQuantity,
-              packQuantity: p.packQuantity,
-              packUnit: p.packUnit,
-              halalStatus: p.halalStatus,
-            },
-            select: { id: true },
-          });
-          productId = product.id;
-          const picture = item.imageKey || p.imageUrl;
-          if (picture) pictures.push({ productId: product.id, key: picture });
-          const codes = p.barcodes.filter((b) => !byCode.has(b.barcode));
-          if (codes.length)
-            await tx.productBarcode.createMany({
-              data: codes.map((b) => ({
-                organizationId: storeId,
-                productId: product.id,
-                barcode: b.barcode,
-                unitsPerScan: b.unitsPerScan,
-              })),
-            });
-          for (const b of codes)
-            for (const f of barcodeForms(b.barcode)) if (!byCode.has(f)) byCode.set(f, product.id);
-          await this.audit.record(tx, {
-            organizationId: storeId,
-            actor: actorFor(user),
-            action: 'product.create',
-            entity: 'product',
-            entityId: product.id,
-            after: { name: p.name, from: 'public_supplier', barcodes: codes.map((b) => b.barcode) },
-          });
-          newProducts += 1;
-        }
-        // One line per item of the finder's.
-        if (used.has(productId)) continue;
-        used.add(productId);
-        await tx.customSupplierItem.create({
+        const codes = allCodes(item);
+        const match = soleMatch(index, codes);
+        const productId = match && !used.has(match) ? match : null;
+        if (productId) used.add(productId);
+        const row = await tx.customSupplierItem.create({
           data: {
             organizationId: storeId,
             supplierId: created.id,
             productId,
-            supplierName: item.supplierName,
+            // Linked: the finder's own name shows until it wants the supplier's (issue 164).
+            supplierName: item.supplierName ?? (productId ? null : itemName(item)),
+            barcodes: codes.map((c) => ({ ...c })),
+            productCode: item.productCode,
             categoryId: categoryIds.get(item.category?.name ?? '') ?? null,
             unit: item.unit,
             unitsPerBox: item.unit === 'piece' ? 1 : item.unitsPerBox,
             alsoByPiece: item.alsoByPiece,
             sortOrder: i,
           },
+          select: { id: true },
         });
+        const picture = item.imageKey || item.product?.imageUrl;
+        if (picture && !productId) pictures.push({ itemId: row.id, key: picture });
       }
       await this.audit.record(tx, {
         organizationId: storeId,
@@ -293,9 +251,16 @@ export class PublicSuppliersService {
         action: 'custom_supplier.add_public',
         entity: 'custom_supplier',
         entityId: created.id,
-        after: { name: created.name, copiedFromId: id, items: used.size, newProducts },
+        after: { name: created.name, copiedFromId: id, items: theirs.length, linked: used.size },
       });
-      return { customSupplierId: created.id, name: created.name, items: used.size, newProducts };
+      return {
+        customSupplierId: created.id,
+        name: created.name,
+        items: theirs.length,
+        linked: used.size,
+        // Always 0 since 2026-12-30 (issue 209); older apps read it.
+        newProducts: 0,
+      };
     });
     // Pictures are copied after the copy is saved, so slow storage never holds the transaction.
     // A picture that cannot be copied is left out; the item can get one later.
@@ -303,9 +268,9 @@ export class PublicSuppliersService {
       const key = await this.copyPicture(pic.key, org.organizationId);
       if (!key) continue;
       await this.db.run(dbContext(user, org), (tx) =>
-        tx.product.updateMany({
-          where: { id: pic.productId, organizationId: org.organizationId, imageUrl: '' },
-          data: { imageUrl: key },
+        tx.customSupplierItem.updateMany({
+          where: { id: pic.itemId, organizationId: org.organizationId, imageKey: null },
+          data: { imageKey: key },
         }),
       );
     }

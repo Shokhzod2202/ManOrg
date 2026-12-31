@@ -61,7 +61,8 @@ page is a record, not a plan of work.
 - **Loss prevention.** Problem: theft in staffed and unmanned stores. Idea: camera checks and
   unmanned-store security: free Frigate object detection, quiet alerts to the admin, matching
   visits with POS sales and the POS screen, and a store speaker that confirms bank transfers out
-  loud. Status: **decided** (direction, for the owner's own unmanned store first), not started;
+  loud. Status: **partly built** (the evening review list and quiet notes,
+  [decision](decisions/2026-12-31-store-guard-base.md); nothing is installed in a store yet);
   step-by-step plan and open questions in
   [`unmanned-store-security-plan.md`](unmanned-store-security-plan.md).
 - **Coupons and loyalty.** Status: **partly built** (client coupons and points in HayPay).
@@ -111,7 +112,9 @@ page is a record, not a plan of work.
 - **Membership with perks** (free delivery, member prices). Shoppers are the hardest to charge, so
   the client app earns through payments and membership. Status: **idea**.
 - **Halal shops map with deeper statistics behind a paywall.** Status: **partly built** (HayPay
-  Stores map, #91); statistics are an idea.
+  Stores map, #91; area statistics at `/v2/stats/` in the halal-shops-map repository, free for now).
+  A real paywall needs the statistics served by HayPay to people who paid, because that site and its
+  files are public: **open question** for the owner.
 - **Pay later.** Problem: a customer in a hurry takes something without paying (common in an
   unmanned store) and has no easy way to settle it. Idea: a Pay later button so they can pay or
   message the store from outside, for example from the car. Status: **base version built**, off

@@ -100,7 +100,7 @@ for (const [theme, width, height] of [
     await expect(cards(page)).toHaveCount(40, { timeout: 2000 });
     await page.screenshot({ path: join(DIR, `order-${theme}-${width}.png`) });
     // An item far down the list is found by name, ordered, and stays when the search is cleared.
-    const search = page.getByLabel('Search your items by name or barcode');
+    const search = page.getByLabel('Search this list by name or barcode');
     await search.fill('Montella 370');
     await expect(cards(page)).toHaveCount(1);
     await page.getByRole('button', { name: 'More Montella 370' }).click();

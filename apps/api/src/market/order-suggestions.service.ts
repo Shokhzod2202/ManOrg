@@ -287,6 +287,8 @@ export class OrderSuggestionsService {
       },
     });
     for (const r of rows) {
+      // Only items linked to a product of the store: the query asked for these products.
+      if (!r.productId || !r.product) continue;
       const unit = r.unit as CustomUnit;
       const mine = lines.filter((l) => l.itemId === r.id);
       const open = mine.filter(

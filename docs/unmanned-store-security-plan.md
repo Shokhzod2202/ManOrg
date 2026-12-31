@@ -13,6 +13,10 @@ A second, shopper-facing track makes the monitoring visible in a friendly way: w
 transfer is confirmed, the store speaker thanks the shopper out loud (see
 [Shopper track](#shopper-track-transfer-confirmed-out-loud-and-visible-monitoring)).
 
+**Built so far (2026-12-31):** a base version of phases 1 and 2 in
+[`tools/store-guard/`](../tools/store-guard/README.md), tested only with pretend events
+([decision](decisions/2026-12-31-store-guard-base.md)). Phase 0 is setting up the real cameras.
+
 **For agents**
 
 - This page is a plan. Build a phase only when the owner asks for it, and record each choice you

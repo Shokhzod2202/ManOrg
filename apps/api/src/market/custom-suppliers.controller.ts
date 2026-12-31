@@ -30,6 +30,8 @@ import {
   createCustomCategorySchema,
   type CreateCustomSupplierInput,
   createCustomSupplierSchema,
+  type ImportCustomItemsInput,
+  importCustomItemsSchema,
   type MergeCustomSupplierInput,
   mergeCustomSupplierSchema,
   type MoveCustomItemsInput,
@@ -176,6 +178,19 @@ export class CustomSuppliersController {
     @ZodBody(addCustomItemSchema) body: AddCustomItemInput,
   ) {
     return this.suppliers.addItem(user, org, id, body);
+  }
+
+  /** Decided 2026-12-30 (owner, issue 209): a supplier's price list; it never makes a product. */
+  @Post(':id/items/import')
+  @HttpCode(200)
+  @RequireOrg('market.customSuppliers.manage')
+  importItems(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('id', uuid) id: string,
+    @ZodBody(importCustomItemsSchema) body: ImportCustomItemsInput,
+  ) {
+    return this.suppliers.importItems(user, org, id, body);
   }
 
   /** Decided 2026-12-29 (owner, issue 167): what the store usually orders here (a guess). */
