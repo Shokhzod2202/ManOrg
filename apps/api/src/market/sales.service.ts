@@ -69,7 +69,7 @@ export function monthRange(from: string, to: string): string[] {
 const MAX_DAYS = { hour: 366, day: 366, product: 366, month: 1830 } as const;
 
 /** Moves made by the store app for a client purchase keep the server's time; they are not moved. */
-const FIXED_REFS = new Set(['client_purchase', 'client_purchase_refund']);
+export const FIXED_REFS = new Set(['client_purchase', 'client_purchase_refund']);
 
 export interface SoldRow {
   movementId: string;
