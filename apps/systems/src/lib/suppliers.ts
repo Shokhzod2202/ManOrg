@@ -8,7 +8,7 @@ export interface DeliveryDay {
 /** A supplier this store buys from, or has asked to (GET /market/suppliers). */
 export interface Supplier {
   linkId: string;
-  status: 'pending' | 'approved';
+  status: 'pending' | 'approved' | 'disconnected';
   organization: {
     id: string;
     name: string;
@@ -23,6 +23,22 @@ export interface Supplier {
   nextDeliveryDays: DeliveryDay[];
   autoStockIn?: boolean;
 }
+
+/** A supplier the store disconnected (GET /market/suppliers/disconnected). */
+export interface PastSupplier {
+  linkId: string;
+  organization: Supplier['organization'];
+  disconnectedAt: string;
+}
+/** It opens for its old invoices and money: no terms, no price level, nothing to order. */
+export const pastAsSupplier = (p: PastSupplier): Supplier => ({
+  linkId: p.linkId,
+  status: 'disconnected',
+  organization: p.organization,
+  tier: null,
+  terms: { minOrderValue: null },
+  nextDeliveryDays: [],
+});
 
 /** "Wed, 9 Dec" */
 export const dayLabel = (day: string): string =>

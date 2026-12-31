@@ -1,9 +1,12 @@
 import { type ReactElement, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import {
+  api,
   Badge,
+  Btn,
   C,
   Card,
+  ErrorNote,
   H2,
   Icon,
   type IconName,
@@ -12,22 +15,30 @@ import {
   ListRow,
   Loaded,
   Muted,
+  Notice,
   Page,
   pct,
+  Pill,
   Row,
   t,
   tabLabel,
   Txt,
+  useAction,
   useLoad,
 } from '@manorg/app-native';
 import { useOpen } from '../lib/open';
 import { useOrg, useSession } from '../lib/session';
-import { nextCutoff, type Supplier } from '../lib/suppliers';
+import { recentDay } from '../lib/days';
+import { runsIt } from '../lib/menu';
+import { nextCutoff, pastAsSupplier, type PastSupplier, type Supplier } from '../lib/suppliers';
 import { AiPrompt } from '../parts/ai-prompt';
 import { OrderCatalog } from '../parts/order/catalog';
 import { SupplierLogo } from '../parts/supplier-logo';
 import { mark, ORDER_PROMPT, sortSuppliers } from '../shared';
 import { SupplierMoney } from '../parts/money/supplier-money';
+import { PartnerChat } from '../parts/partner/chat';
+import { SharedDocs } from '../parts/partner/docs';
+import { LeaveSupplier } from '../parts/partner/leave';
 import { OrdersAndInvoices } from './invoices';
 import type { PageProps } from './props';
 
@@ -51,18 +62,27 @@ export function SupplierPage({ path, bottom }: PageProps) {
       ? 'invoices'
       : asked === 'finance' || asked === 'money'
         ? 'finance'
-        : 'catalog',
+        : asked === 'chat' || asked === 'documents'
+          ? asked
+          : 'catalog',
   );
   const list = useLoad<{ items: Supplier[] }>('/market/suppliers');
   const chats = useLoad<{ items: { partnerId: string; unread: number }[] }>('/market/chats');
   const unread = chats.data?.items.find((c) => c.partnerId === id)?.unread ?? 0;
   const s = list.data?.items.find((x) => x.organization.id === id && x.status === 'approved');
+  const runs = runsIt(org);
+  // A disconnected supplier opens for its old records.
+  const past = useLoad<{ items: PastSupplier[] }>(
+    list.data && !s && runs ? '/market/suppliers/disconnected' : null,
+  );
   // Money with a supplier is for admins, not for a store's Manager.
   const tabs = TABS.filter(([k]) => k !== 'finance' || org.role === 'admin');
+  const old = past.data?.items.find((p) => p.organization.id === id);
+  if (list.data && !s && old) return <PastSupplierPage p={old} bottom={bottom} />;
   if (!s)
     return (
       <Page bottom={bottom}>
-        <Loaded state={list}>
+        <Loaded<unknown> state={list.data && runs ? past : list}>
           {() => (
             <Card>
               <Txt>{t('This supplier is not in your list, or has not approved you yet.')}</Txt>
@@ -75,45 +95,7 @@ export function SupplierPage({ path, bottom }: PageProps) {
   const head = (
     <>
       <SupplierHead s={s} />
-      <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="tablist">
-        {tabs.map(([k, label, icon]) => {
-          const on = k === tab;
-          return (
-            <Pressable
-              key={k}
-              testID={`tab-${k}`}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                if (k === 'catalog' || k === 'invoices' || k === 'finance') setTab(k);
-                else go(`/app/distributors/${id}?tab=${k}`);
-              }}
-              style={{
-                flex: 1,
-                minHeight: 52,
-                borderRadius: 14,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: on ? C.mainSoft : 'transparent',
-              }}
-            >
-              <View style={{ paddingHorizontal: 12 }}>
-                <Icon name={icon} size={20} color={on ? C.main : C.muted} />
-                {k === 'chat' && unread ? <Badge n={unread} /> : null}
-              </View>
-              <Txt
-                size={11}
-                w={on ? 700 : 600}
-                color={on ? C.main : C.muted}
-                numberOfLines={1}
-                maxFontSizeMultiplier={1.1}
-              >
-                {tabLabel(label)}
-              </Txt>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Tabs tabs={tabs} tab={tab} unread={tab === 'chat' ? 0 : unread} onTab={setTab} />
     </>
   );
   if (tab === 'invoices')
@@ -130,7 +112,120 @@ export function SupplierPage({ path, bottom }: PageProps) {
         <SupplierMoney s={s} />
       </Page>
     );
+  if (tab === 'documents')
+    return (
+      <Page bottom={bottom} testID="supplier-documents">
+        {head}
+        <SharedDocs partnerId={id} />
+        {runs ? <LeaveSupplier s={s} /> : null}
+      </Page>
+    );
+  if (tab === 'chat')
+    return (
+      <PartnerChat
+        partnerId={id}
+        name={s.organization.name}
+        head={<View style={{ paddingHorizontal: 14, paddingTop: 12, gap: 8 }}>{head}</View>}
+        onRead={() => void chats.reload()}
+      />
+    );
   return <OrderCatalog supplier={s} bottom={bottom} head={head} />;
+}
+
+function Tabs({
+  tabs,
+  tab,
+  unread,
+  onTab,
+}: {
+  tabs: typeof TABS;
+  tab: Tab;
+  unread: number;
+  onTab: (t: Tab) => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="tablist">
+      {tabs.map(([k, label, icon]) => {
+        const on = k === tab;
+        return (
+          <Pressable
+            key={k}
+            testID={`tab-${k}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onTab(k)}
+            style={{
+              flex: 1,
+              minHeight: 52,
+              borderRadius: 14,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: on ? C.mainSoft : 'transparent',
+            }}
+          >
+            <View style={{ paddingHorizontal: 12 }}>
+              <Icon name={icon} size={20} color={on ? C.main : C.muted} />
+              {k === 'chat' && unread ? <Badge n={unread} /> : null}
+            </View>
+            <Txt
+              size={11}
+              w={on ? 700 : 600}
+              color={on ? C.main : C.muted}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.1}
+            >
+              {tabLabel(label)}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A disconnected supplier: its old invoices and money only, and a way to connect again. */
+function PastSupplierPage({ p, bottom }: { p: PastSupplier; bottom: number }) {
+  const admin = useOrg().role === 'admin';
+  const [tab, setTab] = useState<Tab>('invoices');
+  const [asked, setAsked] = useState(false);
+  const act = useAction();
+  const s = pastAsSupplier(p);
+  return (
+    <Page bottom={bottom} testID="past-supplier">
+      <SupplierHead s={s} />
+      <Notice testID="supplier-disconnected">
+        <Txt>
+          {t('Disconnected on {date}. Old invoices and payments only.', {
+            date: recentDay(p.disconnectedAt),
+          })}
+        </Txt>
+        {asked ? (
+          <Pill label={t('Waiting for approval')} />
+        ) : (
+          <Btn
+            kind="ghost"
+            label={t('Connect again')}
+            busy={act.busy}
+            onPress={() =>
+              void act.run(async () => {
+                await api.post(`/organizations/${p.organization.id}/applications`);
+                setAsked(true);
+              })
+            }
+            testID="connect-again"
+          />
+        )}
+        <ErrorNote error={act.error} />
+      </Notice>
+      <Tabs
+        tabs={TABS.filter(([k]) => k === 'invoices' || (k === 'finance' && admin))}
+        tab={tab}
+        unread={0}
+        onTab={setTab}
+      />
+      {tab === 'finance' ? <SupplierMoney s={s} /> : <OrdersAndInvoices suppliers={[s]} />}
+    </Page>
+  );
 }
 
 function SupplierHead({ s, children }: { s: Supplier; children?: ReactElement | null }) {

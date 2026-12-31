@@ -157,7 +157,8 @@ export function ChatThread({
       style={{ flex: 1, backgroundColor: C.paper }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      {head}
+      {/* With the keyboard up, the room is for the messages. */}
+      {up ? null : head}
       <FlatList
         testID="chat"
         style={{ flex: 1 }}
