@@ -4939,6 +4939,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/barcodes/{code}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order a scanned item the store has no product for, from its Manual suppliers
+         * @description Decided 2026-12-30 (owner, issue 209). The store's active Manual suppliers with an item that carries this barcode (any written form) and has no product in the store. Read only; ordering makes no product. 404 when there is none. A barcode of one of the store's products is ordered with GET /market/products/{id}/offers. Needs orders.place.
+         */
+        get: operations["listBarcodeOffers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/products/{id}/tier-prices": {
         parameters: {
             query?: never;
@@ -6611,7 +6631,7 @@ export interface paths {
         put?: never;
         /**
          * Add your own copy of a public Manual supplier (store admins)
-         * @description Decided 2026-12-22 (owner). Makes this store's own Manual supplier with the same name, phone and note, and its items: each becomes one of this store's own items (one it already has with the same barcode, else a new item with the name, barcodes, box size and a copy of the picture). How each is ordered (box of N or piece) comes along; prices do not. The copy is this store's alone: later changes on either side do not reach the other. 409 ALREADY_ADDED or NAME_TAKEN; 404 when it is not public (any more). At most 300 items. Audited (`custom_supplier.add_public`, `product.create`).
+         * @description Decided 2026-12-22 (owner). Makes this store's own Manual supplier with the same name, phone and note, and its items with their names, barcodes, codes, box sizes, categories and a copy of the pictures. How each is ordered (box of N or piece) comes along; prices do not. Decided 2026-12-30 (owner, issue 209): it never makes a product; an item is linked when exactly one of this store's products has its barcode. The copy is this store's alone: later changes on either side do not reach the other. 409 ALREADY_ADDED or NAME_TAKEN; 404 when it is not public (any more). At most 300 items. Audited (`custom_supplier.add_public`).
          */
         post: operations["addPublicSupplier"];
         delete?: never;
@@ -6690,10 +6710,30 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Put one of the store's own items on a private supplier's list (store admins)
-         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item. New orders, their link and Telegram posts carry it, so the supplier knows the item; the store's product keeps its name. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Decided 2026-12-29 (owner, issue 166): categoryId is a working category of this supplier, or null for Other; another supplier's category is a 404.
+         * Put an item on a private supplier's list (store admins)
+         * @description Decided 2026-12-13 (owner). The store finds its item (by barcode or name) and may add its own photo, uploaded first with POST /market/product-images. unit is box when left out; unitsPerBox is then the item's case quantity unless given, and always 1 by the piece. price is optional. An item is listed once per supplier (409 ITEM_LISTED). Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item. New orders, their link and Telegram posts carry it, so the supplier knows the item; the store's product keeps its name. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Decided 2026-12-29 (owner, issue 166): categoryId is a working category of this supplier, or null for Other; another supplier's category is a 404. Decided 2026-12-30 (owner, issue 209): an item stands on its own. Without productId it needs a supplierName, and it never makes a product: it is linked to the store's product when exactly one has its barcode (any written form, 8 characters or more), else productId stays null. It is linked later by itself when the store gets a product with that barcode. Linking never changes the product.
          */
         post: operations["addCustomSupplierItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/custom-suppliers/{id}/items/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a private supplier's price list on its list, many items at once (store admins)
+         * @description Decided 2026-12-30 (owner, issue 209). A row is an item on the list when it has the same barcode, else the same productCode, else the same name; the fields the row has are then changed and the rest stays. Other rows are added. Sending the same rows again changes nothing, so a retry needs no key. It never makes a product and never changes one: an item is linked when exactly one product has its barcode. category is one of the supplier's own by name, made when it is not there yet. Two rows for one item are refused (400) and nothing is saved. Audited per item.
+         */
+        post: operations["importCustomSupplierItems"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6715,7 +6755,7 @@ export interface paths {
         head?: never;
         /**
          * Change an item on a private supplier's list, or take it off (store admins)
-         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item; null goes back to the store's product name. Orders already placed keep theirs. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Changing unit from box to piece without a price takes piecePrice as the price. Decided 2026-12-29 (owner, issue 166): categoryId is a working category of this supplier, or null for Other; another supplier's category is a 404.
+         * @description Decided 2026-12-13 (owner). archived true takes the item off the list; nothing is deleted. Audited. Decided 2026-12-29 (owner, issue 164): supplierName is the supplier's own name for the item; null goes back to the store's product name. Orders already placed keep theirs. Decided 2026-12-29 (owner, issue 163): price is for one unit (a box or a piece). An item sold by the box may also carry piecePrice (null divides the box price) and alsoByPiece, which lets it be ordered by the piece too; both are refused (400) for an item sold by the piece. Changing unit from box to piece without a price takes piecePrice as the price. Decided 2026-12-29 (owner, issue 166): categoryId is a working category of this supplier, or null for Other; another supplier's category is a 404. Decided 2026-12-30 (owner, issue 209): productId links the item to one of the store's products, or (null) takes the link off; the item then keeps the name, barcodes, code and picture it showed. An item without a product always has a supplierName (400).
          */
         patch: operations["updateCustomSupplierItem"];
         trace?: never;
@@ -7265,6 +7305,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/stock/pos-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * The POS sync says which of the store's products the POS has (store admins)
+         * @description Decided 2026-12-30 (owner, issue 209). Each entry names a product by productId or barcode (any written form). They count as registered from then on; sending them again changes nothing. What is not one of the store's products comes back in unknown; nothing is made for it. 422 NO_POS until the store has a posName (updateStockSettings). Audited.
+         */
+        put: operations["reportPosProducts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/market/stock/unregistered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What suppliers send that is not registered in the store's POS
+         * @description Decided 2026-12-30 (owner, issue 209): "This product isn't registered in the POS (UP Solution)". Products on orders to Manual suppliers, and on orders and deliveries of connected suppliers, for the last days and everything to come, newest first. With a POS: those the POS has not got, by the sync's report (reportPosProducts); until its first report, a product counts when it has a price or stock that did not come from a Manual supplier's order. Without a POS: those that are not among the store's products. An entry goes once it is registered and synced. Stores only.
+         */
+        get: operations["listUnregisteredProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock/settings": {
         parameters: {
             query?: never;
@@ -7276,7 +7356,7 @@ export interface paths {
         get: operations["getStockSettings"];
         /**
          * Set expiry alert days, the near-expiry window and automatic stock-in (M3)
-         * @description Send at least one field. Decided 2026-12-15: nearExpiryDays is how many days ahead the Near expiry list and the daily count use; null stores the default of 7. Admins only; audited as stock.settings. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction. Lots stop at 0 when some was already sold (decided 2026-12-15); the movement still records the full difference and short_quantity is what was not on the shelf, so the delivery's net still matches. A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn).
+         * @description Send at least one field. Decided 2026-12-15: nearExpiryDays is how many days ahead the Near expiry list and the daily count use; null stores the default of 7. Admins only; audited as stock.settings. Decided 2026-12-11 (owner): with autoReceiveDeliveries on, a delivery this store accepts (or that its seller needs no acceptance for) goes into stock at the items with the same barcodes, or the items matched last time, at the delivered quantities. If any line has no match nothing is taken in and the store's admins are told to choose (stock.receive_needed). Off by default: the store opts in. Admins only; audited. Shown to people as Auto Stock In. Decided 2026-12-12 (owner): with it on, an approved correction of a delivery already in stock (taken in by the switch or by hand, before or after it was turned on) moves the stock by the difference per item: more is received at the delivery's price, less is taken out as a correction. Lots stop at 0 when some was already sold (decided 2026-12-15); the movement still records the full difference and short_quantity is what was not on the shelf, so the delivery's net still matches. A corrected line without a match is left to the admins (stock.receive_needed with correction true). Decided 2026-12-13 (owner, #53): this is the switch for all suppliers; a delivery also goes in by itself when its own supplier's switch is on (setSupplierAutoStockIn). Decided 2026-12-30 (owner, issue 209): posName is the POS the store's products come from, such as UP Solution; null is none. With one, a delivery makes no new products and what the POS does not have is flagged (listUnregisteredProducts).
          */
         put: operations["updateStockSettings"];
         post?: never;
@@ -9969,12 +10049,29 @@ export interface components {
             taxInvoice: components["schemas"]["SupplierMonthlyReminder"];
             usualWeekday: number | null;
         };
+        /** @description Decided 2026-12-30 (issue 209). The supplier's own barcodes for an item; any code goes, short ones too, but those under 8 characters never link it to a product by themselves. */
+        SupplierItemBarcodes: {
+            barcode: string;
+            /** @default 1 */
+            unitsPerScan: number;
+        }[];
+        /** @description Decided 2026-12-30 (owner, issue 209). The POS the store's products come from, such as UP Solution; null when it has none. */
+        PosName: string | null;
+        /**
+         * @description Decided 2026-12-30 (owner, issue 209). not_in_pos: the store has a POS and this is not registered in it. not_in_products: the store has no POS and this is not one of its products.
+         * @enum {string}
+         */
+        StockStatus: "registered" | "not_in_pos" | "not_in_products";
         CustomSupplierItem: {
             /** Format: uuid */
             id: string;
-            /** Format: uuid */
-            productId: string;
-            /** @description The store's own product name. */
+            /**
+             * Format: uuid
+             * @description Decided 2026-12-30 (issue 209). The store's own product; null when it has none for this item, which is ordered all the same.
+             */
+            productId: string | null;
+            stockStatus?: components["schemas"]["StockStatus"];
+            /** @description The store's own product name, or the supplier's when there is no product. */
             name: string;
             /** @description The supplier's own name for it, used on orders; null uses name. */
             supplierName: string | null;
@@ -10014,6 +10111,7 @@ export interface components {
             version: number;
         };
         CustomSupplierDetail: components["schemas"]["CustomSupplier"] & {
+            posName: components["schemas"]["PosName"];
             /** @description Decided 2026-12-29 (issue 166). The supplier's working categories, in their order. */
             categories: components["schemas"]["CustomSupplierCategory"][];
             items: components["schemas"]["CustomSupplierItem"][];
@@ -10203,11 +10301,15 @@ export interface components {
             id: string;
             /** Format: uuid */
             itemId: string;
-            /** Format: uuid */
-            productId: string;
+            /**
+             * Format: uuid
+             * @description The product it goes into stock as. Null (decided 2026-12-30, issue 209): the store has none for this item, so receiving the order counts it as owed and puts nothing in stock.
+             */
+            productId: string | null;
+            stockStatus: components["schemas"]["StockStatus"];
             /** @description The name on the order when it was placed: the supplier's own (issue 164), or the store's product name. */
             name: string;
-            /** @description The store's product name now. */
+            /** @description The store's product name now, or the item's own without a product. */
             productName: string;
             barcode: string | null;
             imageUrl: string | null;
@@ -10275,6 +10377,7 @@ export interface components {
             }[];
         };
         CustomSupplierOrderDetail: components["schemas"]["CustomSupplierOrder"] & {
+            posName: components["schemas"]["PosName"];
             supplierPhone: string | null;
             store: {
                 name: string;
@@ -23397,6 +23500,38 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listBarcodeOffers: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The supplier's own name for it. */
+                        name: string;
+                        manual: components["schemas"]["ManualProductOffer"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getMarketTierPrices: {
         parameters: {
             query?: never;
@@ -27202,7 +27337,12 @@ export interface operations {
                         customSupplierId: string;
                         name: string;
                         items: number;
-                        /** @description New items made in this store. */
+                        /** @description Items linked to a product of this store. */
+                        linked: number;
+                        /**
+                         * @deprecated
+                         * @description Always 0 since 2026-12-30 (issue 209).
+                         */
                         newProducts: number;
                     };
                 };
@@ -27348,8 +27488,10 @@ export interface operations {
             content: {
                 "application/json": {
                     /** Format: uuid */
-                    productId: string;
+                    productId?: string;
                     supplierName?: string | null;
+                    barcodes?: components["schemas"]["SupplierItemBarcodes"];
+                    productCode?: string | null;
                     /** Format: uuid */
                     categoryId?: string | null;
                     /** @enum {string} */
@@ -27379,6 +27521,70 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    importCustomSupplierItems: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    items: {
+                        name: string;
+                        barcodes?: components["schemas"]["SupplierItemBarcodes"];
+                        productCode?: string | null;
+                        category?: string;
+                        /** @enum {string} */
+                        unit?: "box" | "piece";
+                        unitsPerBox?: number;
+                        price?: number | null;
+                        piecePrice?: number | null;
+                        alsoByPiece?: boolean;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        added: number;
+                        updated: number;
+                        unchanged: number;
+                        /** @description Rows whose item has a product of the store. */
+                        linked: number;
+                        items: {
+                            /** @description Its place in the request, from 0. */
+                            row: number;
+                            /** Format: uuid */
+                            itemId: string;
+                            name: string;
+                            /** Format: uuid */
+                            productId: string | null;
+                            /** @enum {string} */
+                            result: "added" | "updated" | "unchanged";
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     updateCustomSupplierItem: {
         parameters: {
             query?: never;
@@ -27397,6 +27603,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** Format: uuid */
+                    productId?: string | null;
+                    barcodes?: components["schemas"]["SupplierItemBarcodes"];
+                    productCode?: string | null;
                     supplierName?: string | null;
                     /** Format: uuid */
                     categoryId?: string | null;
@@ -28402,8 +28612,10 @@ export interface operations {
                             /** @description Auto Stock In moved this delivery's stock to an approved correction. */
                             corrected: boolean;
                         };
-                        /** @description This person may add new items. */
+                        /** @description This person may add new items. Never when the store's products come from a POS (decided 2026-12-30, owner, issue 209). */
                         canCreate: boolean;
+                        /** @description The store's POS. */
+                        posName: string | null;
                         /** @description Decided 2026-12-10 (owner): set once this store asked for a correction of a delivery it has in stock, whatever the supplier decides. suggested is what was taken in beyond the corrected quantities after an approved correction, else all of it. */
                         takeOut?: null | {
                             /** @enum {string} */
@@ -28430,6 +28642,7 @@ export interface operations {
                                 /** @enum {string} */
                                 by: "barcode" | "remembered";
                             } | null;
+                            stockStatus: components["schemas"]["StockStatus"];
                         }[];
                     };
                 };
@@ -29097,6 +29310,104 @@ export interface operations {
             409: components["responses"]["Conflict"];
         };
     };
+    reportPosProducts: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    products: {
+                        /** Format: uuid */
+                        productId?: string;
+                        barcode?: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Reported for the first time. */
+                        registered: number;
+                        already: number;
+                        /** @description The product ids and barcodes that are not the store's products. */
+                        unknown: string[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationFailed"];
+        };
+    };
+    listUnregisteredProducts: {
+        parameters: {
+            query?: {
+                /** @description How many days back to look. */
+                days?: number;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        posName: components["schemas"]["PosName"];
+                        days: number;
+                        items: {
+                            name: string;
+                            barcode: string | null;
+                            status: components["schemas"]["StockStatus"];
+                            /** @description Newest first. */
+                            seen: {
+                                /** @enum {string} */
+                                kind: "manual_order" | "order" | "delivery";
+                                /** Format: uuid */
+                                id: string;
+                                /** @description Orders to a Manual supplier are numbered. */
+                                number: number | null;
+                                supplier: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                };
+                                /** Format: date */
+                                date: string;
+                            }[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getStockSettings: {
         parameters: {
             query?: never;
@@ -29116,6 +29427,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        posName: components["schemas"]["PosName"];
                         expiryAlertDays: number[];
                         /** @description Decided 2026-12-15: days ahead the Near expiry list and the daily count use. Null means 7. Lots already expired stay on the list. */
                         nearExpiryDays: number | null;
@@ -29143,6 +29455,7 @@ export interface operations {
             content: {
                 "application/json": {
                     expiryAlertDays?: number[];
+                    posName?: string | null;
                     /** @description Days ahead for Near expiry. Null uses 7. Decided 2026-12-15. */
                     nearExpiryDays?: number | null;
                     /** @description Auto Stock In for all suppliers (decided 2026-12-13, owner, */
@@ -29158,6 +29471,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        posName: components["schemas"]["PosName"];
                         expiryAlertDays: number[];
                         /** @description Decided 2026-12-15: days ahead the Near expiry list and the daily count use. Null means 7. Lots already expired stay on the list. */
                         nearExpiryDays: number | null;

@@ -69,20 +69,75 @@ export const moveCustomItemsSchema = z.strictObject({
   itemIds: z.array(z.uuid()).min(1).max(1000),
 });
 
-export const addCustomItemSchema = z.strictObject({
-  productId: z.uuid(),
-  supplierName: supplierName.optional(),
-  categoryId: categoryId.optional(),
-  unit: unit.default('box'),
-  unitsPerBox: unitsPerBox.optional(),
-  price: price.optional(),
-  piecePrice: pieces.piecePrice.optional(),
-  alsoByPiece: pieces.alsoByPiece.optional(),
-  imageKey: imageKey.optional(),
+/**
+ * Decided 2026-12-30 (owner, issue 209): an item stands on its own, with the supplier's barcodes and
+ * product code. Any code goes, short ones too; only real barcodes link it to a product by itself.
+ */
+const itemBarcodes = z
+  .array(
+    z.strictObject({
+      barcode: z
+        .string()
+        .trim()
+        .regex(/^[0-9A-Za-z\-.]{1,64}$/, 'Use letters and digits, at most 64.'),
+      unitsPerScan: z.number().int().min(1).max(10_000).default(1),
+    }),
+  )
+  .max(10)
+  .refine((v) => new Set(v.map((b) => b.barcode)).size === v.length, 'List each barcode once.');
+const itemCode = z.string().trim().min(1).max(64).nullable();
+
+/** With productId: one of the store's products. Without: the supplier's own item, by its name. */
+export const addCustomItemSchema = z
+  .strictObject({
+    productId: z.uuid().optional(),
+    barcodes: itemBarcodes.optional(),
+    productCode: itemCode.optional(),
+    supplierName: supplierName.optional(),
+    categoryId: categoryId.optional(),
+    unit: unit.default('box'),
+    unitsPerBox: unitsPerBox.optional(),
+    price: price.optional(),
+    piecePrice: pieces.piecePrice.optional(),
+    alsoByPiece: pieces.alsoByPiece.optional(),
+    imageKey: imageKey.optional(),
+  })
+  .refine((v) => !!v.productId || !!v.supplierName, {
+    message: 'Give the item a name, or choose one of your products.',
+    path: ['supplierName'],
+  });
+
+/**
+ * A supplier's price list, many at once. A row is matched to an item on the list by barcode, else
+ * by the supplier's product code, else by its name: a match is updated, anything else is added.
+ * Sending the same list again changes nothing. It never makes a product.
+ */
+export const importCustomItemsSchema = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        name: supplierName.unwrap(),
+        barcodes: itemBarcodes.optional(),
+        productCode: itemCode.optional(),
+        /** One of the supplier's own categories by name; made when it is not there yet. */
+        category: categoryName.optional(),
+        unit: unit.optional(),
+        unitsPerBox: unitsPerBox.optional(),
+        price: price.optional(),
+        piecePrice: pieces.piecePrice.optional(),
+        alsoByPiece: pieces.alsoByPiece.optional(),
+      }),
+    )
+    .min(1)
+    .max(200),
 });
 
 export const updateCustomItemSchema = z
   .strictObject({
+    /** Links it to a product of the store, or (null) takes the link off; the item stays whole. */
+    productId: z.uuid().nullable(),
+    barcodes: itemBarcodes,
+    productCode: itemCode,
     supplierName,
     categoryId,
     unit,
@@ -102,4 +157,5 @@ export type CreateCustomCategoryInput = z.infer<typeof createCustomCategorySchem
 export type UpdateCustomCategoryInput = z.infer<typeof updateCustomCategorySchema>;
 export type MoveCustomItemsInput = z.infer<typeof moveCustomItemsSchema>;
 export type AddCustomItemInput = z.infer<typeof addCustomItemSchema>;
+export type ImportCustomItemsInput = z.infer<typeof importCustomItemsSchema>;
 export type UpdateCustomItemInput = z.infer<typeof updateCustomItemSchema>;
