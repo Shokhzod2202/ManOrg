@@ -209,6 +209,14 @@ describe('a store’s membership', () => {
     await cl().delete(`/client/stores/${storeId}/basket/lines/${line.id}`).expect(200);
   });
 
+  it('answers "what do you have" with the member price too', async () => {
+    await adm().put('/checkout/item-requests/switch').send({ enabled: true }).expect(200);
+    const ask = async (s: Session) =>
+      (await cl(s).get(`/client/stores/${storeId}/ask?q=cola`).expect(200)).body.items[0] as object;
+    expect(await ask(client2)).toMatchObject({ price: 2000, was: null });
+    expect(await ask(client)).toMatchObject({ price: 1800, was: 2000 });
+  });
+
   it('never adds offers up: the lowest price wins', async () => {
     const add = (price: number) =>
       adm().post('/checkout/app-prices').send({ productId: cola, price }).expect(201);

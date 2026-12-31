@@ -563,6 +563,33 @@ export const uz: Record<string, string> = {
   'Keep it': 'Qoldirish',
   'I am at the store, pay': 'Doʻkondaman, toʻlash',
   Time: 'Vaqt',
+  // Roadmap: ask the store
+  'In stock': 'Bor',
+  'Sold out': 'Tugagan',
+  'Ask the staff': 'Xodimdan soʻrang',
+  Waiting: 'Kutilmoqda',
+  'In the store now': 'Hozir doʻkonda',
+  'Not coming': 'Kelmaydi',
+  'Price at the counter': 'Narxi doʻkonda',
+  'Ask the store': 'Doʻkondan soʻrash',
+  'Write what you are looking for, in your language.':
+    'Nima qidirayotganingizni oʻz tilingizda yozing.',
+  'What are you looking for?': 'Nima qidiryapsiz?',
+  'Do you have rice?': 'Guruch bormi?',
+  Ask: 'Soʻrash',
+  'The store does not list “{text}”.': 'Doʻkon roʻyxatida “{text}” yoʻq.',
+  'Nothing has exactly that name. These are the closest:': 'Aynan shunday nom yoʻq. Eng yaqinlari:',
+  '{n} more fit. Add a word to narrow it down.':
+    'Yana {n} ta mos keladi. Aniqlashtirish uchun soʻz qoʻshing.',
+  'In stock instead': 'Oʻrniga hozir bor',
+  'Often bought with it': 'Koʻpincha birga olinadi',
+  'Tell me when it is back': 'Kelganda xabar bering',
+  'Ask the store to bring it in': 'Doʻkondan olib kelishni soʻrash',
+  'Message the store': 'Doʻkonga yozish',
+  'What you asked for': 'Siz soʻraganlar',
+  'Answers come from the store’s own list. Stock can change while you are on your way.':
+    'Javoblar doʻkonning oʻz roʻyxatidan. Yoʻlda boʻlganingizda qoldiq oʻzgarishi mumkin.',
+  'Ask what the store has': 'Doʻkonda nima borligini soʻrash',
   // Membership
   Membership: 'Aʼzolik',
   'Until {date}': '{date}gacha',

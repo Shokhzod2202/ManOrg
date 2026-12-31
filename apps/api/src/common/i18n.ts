@@ -253,6 +253,9 @@ const KO: Record<string, string> = {
   'The store could not take your pickup order: {reason}':
     '매장에서 픽업 주문을 받지 못했습니다: {reason}',
   'The store could not take your pickup order.': '매장에서 픽업 주문을 받지 못했습니다.',
+  'What you asked for is in the store now: {text}': '요청하신 상품이 매장에 들어왔습니다: {text}',
+  'The store will not bring in {text}: {note}': '매장에서 {text} 상품을 들여오지 않습니다: {note}',
+  'The store will not bring in {text}.': '매장에서 {text} 상품을 들여오지 않습니다.',
   'A client asked for a refund.': '고객이 환불을 요청했습니다.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     '<b>{amount}원</b> 쿠폰이 은행 문자로 승인되었지만 입금은 <b>{paid}원</b>이었습니다 (입금자 {depositor}). 입금 → 쿠폰에서 확인하세요.',
@@ -573,6 +576,9 @@ const UZ: Record<string, string> = {
   'The store could not take your pickup order: {reason}':
     'Doʻkon buyurtmangizni qabul qila olmadi: {reason}',
   'The store could not take your pickup order.': 'Doʻkon buyurtmangizni qabul qila olmadi.',
+  'What you asked for is in the store now: {text}': 'Siz soʻragan mahsulot doʻkonga keldi: {text}',
+  'The store will not bring in {text}: {note}': 'Doʻkon {text} mahsulotini olib kelmaydi: {note}',
+  'The store will not bring in {text}.': 'Doʻkon {text} mahsulotini olib kelmaydi.',
   'A client asked for a refund.': 'Mijoz pulni qaytarishni soʻradi.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     '<b>{amount} von</b> kupon bank SMS orqali tasdiqlandi, lekin tushum <b>{paid} von</b> edi (yuboruvchi {depositor}). Toʻlovlar → Kuponlar boʻlimida koʻrib chiqing.',
@@ -886,6 +892,9 @@ const RU: Record<string, string> = {
   'The store could not take your pickup order: {reason}':
     'Магазин не смог принять ваш заказ: {reason}',
   'The store could not take your pickup order.': 'Магазин не смог принять ваш заказ.',
+  'What you asked for is in the store now: {text}': 'То, что вы просили, уже в магазине: {text}',
+  'The store will not bring in {text}: {note}': 'Магазин не будет привозить {text}: {note}',
+  'The store will not bring in {text}.': 'Магазин не будет привозить {text}.',
   'A client asked for a refund.': 'Клиент попросил возврат.',
   'A coupon of <b>{amount} won</b> was approved by a bank SMS, but the deposit was <b>{paid} won</b> (depositor {depositor}). Glance at it in Payments → Coupons.':
     'Купон на <b>{amount} вон</b> одобрен по банковскому SMS, но поступило <b>{paid} вон</b> (отправитель {depositor}). Проверьте в разделе Платежи → Купоны.',

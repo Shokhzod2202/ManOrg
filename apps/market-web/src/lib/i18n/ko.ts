@@ -3462,6 +3462,21 @@ export const ko: Record<string, string> = {
   'A client ordered for pickup.': '고객이 픽업 주문을 했습니다.',
   'A client cancelled an order for pickup.': '고객이 픽업 주문을 취소했습니다.',
   Ready: '준비 완료',
+  // Roadmap: ask the store
+  Wanted: '요청 상품',
+  'Items clients asked for': '고객이 요청한 상품',
+  Arrived: '입고됨',
+  'Clients can ask what you have': '고객이 상품을 물어볼 수 있음',
+  'On: in HayPay your clients write what they look for and see your products, their prices and whether they are in stock, never how many.':
+    '켜짐: 고객이 HayPay에서 찾는 상품을 적으면 내 상품, 가격, 재고 여부가 보입니다. 수량은 보이지 않습니다.',
+  'Off: clients cannot look up products by name.': '꺼짐: 고객이 이름으로 상품을 찾을 수 없습니다.',
+  'Asked for': '요청됨',
+  Answered: '답변함',
+  'Clients have not asked for anything new.': '고객의 새 요청이 없습니다.',
+  'Asked since {date}': '{date}부터 요청',
+  'This is in stock now.': '지금 재고가 있습니다.',
+  'Why not? The client sees this. (optional)': '이유를 적어 주세요. 고객에게 보입니다. (선택)',
+  'We have it now': '지금 있습니다',
   // Membership
   Membership: '멤버십',
   'Until {date}': '{date}까지',

@@ -7,6 +7,7 @@ import { ClientMembershipCard } from '../../../components/membership';
 import { CallClient, ClientPhonesProvider } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
 import { DepositDayView } from '../../../components/deposit-day';
+import { ItemRequests } from '../../../components/item-requests';
 import { JoinPoster } from '../../../components/join-poster';
 import { PickupOrders } from '../../../components/pickup-orders';
 import { SpeakerSetup } from '../../../components/speaker-setup';
@@ -91,6 +92,8 @@ function Checkout() {
         unreadMessages?: number;
         pickupOrders?: number;
         pickup?: boolean;
+        itemRequests?: number;
+        ask?: boolean;
       }>('/checkout/summary'),
     [tab, sub],
   );
@@ -112,7 +115,11 @@ function Checkout() {
     if (!s) return 0;
     if (id === 'today') return s.waiting + toGlance + (s.pickupOrders ?? 0);
     if (id === 'pickup') return s.pickupOrders ?? 0;
-    if (id === 'clients') return (s.unreadMessages ?? 0) + (admin ? (s.refundRequests ?? 0) : 0);
+    if (id === 'clients')
+      return (
+        (s.unreadMessages ?? 0) + (s.itemRequests ?? 0) + (admin ? (s.refundRequests ?? 0) : 0)
+      );
+    if (id === 'wanted') return s.itemRequests ?? 0;
     if (id === 'messages') return s.unreadMessages ?? 0;
     if (id === 'refunds') return s.refundRequests ?? 0;
     if (id === 'coupons') return toGlance;
@@ -168,7 +175,10 @@ function Checkout() {
                 data-testid={`co-sub-${x.id}`}
               >
                 {t(x.label)}
-                {badge(x.id) ? <span className="badge-count">{badge(x.id)}</span> : null}
+                {/* The Clients tab's own number is the whole tab's, already on the tab. */}
+                {x.id !== 'clients' && badge(x.id) ? (
+                  <span className="badge-count">{badge(x.id)}</span>
+                ) : null}
               </button>
             ))}
           </div>
@@ -182,6 +192,7 @@ function Checkout() {
             refunds={admin ? (s?.refundRequests ?? 0) : 0}
             unread={s?.unreadMessages ?? 0}
             pickups={s?.pickupOrders ?? 0}
+            wanted={s?.itemRequests ?? 0}
             go={go}
             onChange={reload}
           />
@@ -194,6 +205,9 @@ function Checkout() {
         {tab === 'payments' && sub === 'sms' ? <DepositDayView /> : null}
         {tab === 'clients' && sub === 'clients' ? <Clients admin={admin} /> : null}
         {tab === 'clients' && sub === 'messages' ? <Messages onRead={reload} /> : null}
+        {tab === 'clients' && sub === 'wanted' ? (
+          <ItemRequests admin={admin} onChange={reload} />
+        ) : null}
         {tab === 'clients' && sub === 'refunds' ? <RefundRequests onChange={reload} /> : null}
         {tab === 'setup' && sub === 'account' ? (
           <>
@@ -222,6 +236,7 @@ function TodayTab({
   refunds,
   unread,
   pickups,
+  wanted,
   go,
   onChange,
 }: {
@@ -233,6 +248,7 @@ function TodayTab({
   refunds: number;
   unread: number;
   pickups: number;
+  wanted: number;
   go: (tab: Tab, sub?: Sub) => void;
   onChange: () => void;
 }) {
@@ -294,6 +310,12 @@ function TodayTab({
       n: unread,
       label: t('Unread messages'),
       to: () => go('clients', 'messages'),
+    },
+    {
+      key: 'wanted',
+      n: wanted,
+      label: t('Items clients asked for'),
+      to: () => go('clients', 'wanted'),
     },
   ].filter((x) => x.n > 0);
   return (
