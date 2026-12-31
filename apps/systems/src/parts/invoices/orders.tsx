@@ -214,7 +214,7 @@ function RequestChange({
   );
 }
 
-const ItemLine = ({ i }: { i: ChangeItem }) => (
+export const ItemLine = ({ i }: { i: ChangeItem }) => (
   <Row wrap gap={6} style={{ flexShrink: 1 }}>
     <Pill kind={i.needsAdmin ? 'warn' : 'grey'} label={t(CHANGE_KIND[i.kind])} />
     <Txt size={14}>

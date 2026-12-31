@@ -22,6 +22,9 @@ import { useOrg, useSession } from '../lib/session';
 import { Inbox } from '../parts/inbox';
 import { PunchCard } from '../parts/punch-card';
 import { PushOffer } from '../parts/push-offer';
+import { SellerOrders } from '../parts/selling/orders';
+import { ChangesToDecide } from '../parts/selling/changes';
+import { CorrectionsWaiting } from '../parts/invoices/corrections';
 import type { PageProps } from './props';
 
 /** What waits for an answer first, then the person's own shift and tasks. */
@@ -48,9 +51,23 @@ export function Today({ bottom }: PageProps) {
         <Inbox />
         {worksShifts(org) ? <PunchCard /> : null}
         <PushOffer />
+        {org.organization.type === 'distributor' && org.role === 'admin' ? <SellerWork /> : null}
         <MyTasks everyone={runsIt(org)} />
       </View>
     </Page>
+  );
+}
+
+/** A distributor's Today: what stores asked, then the orders. */
+function SellerWork() {
+  const [version, setVersion] = useState(0);
+  const changed = () => setVersion((n) => n + 1);
+  return (
+    <>
+      <CorrectionsWaiting onChanged={changed} />
+      <ChangesToDecide onChanged={changed} />
+      <SellerOrders key={version} onToday />
+    </>
   );
 }
 

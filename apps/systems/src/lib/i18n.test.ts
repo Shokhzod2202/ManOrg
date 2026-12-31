@@ -9,7 +9,7 @@ import { OWN_TEXTS } from './own-texts';
 const STRING = String.raw`(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')`;
 
 /** Every text the app shows, read from the source. */
-function sourceKeys(): string[] {
+function sourceKeys(l?: 'ru'): string[] {
   const keys = new Set<string>();
   const unq = (m: RegExpMatchArray) => (m[1] ?? m[2] ?? '').replace(/\\(['"])/g, '$1');
   const walk = (dir: string) => {
@@ -24,6 +24,8 @@ function sourceKeys(): string[] {
         for (const m of src.matchAll(new RegExp(String.raw`\bcount\([^,]+,\s*` + STRING, 'g'))) {
           keys.add(`{n} ${unq(m)}`);
           keys.add(`{n} ${unq(m)}s`);
+          // Russian has a form of its own for 2 to 4.
+          if (l === 'ru') keys.add(`few: {n} ${unq(m)}s`);
         }
       }
     }
@@ -42,7 +44,7 @@ describe('languages', () => {
     expect(keys.length).toBeGreaterThan(150);
     for (const l of ['ko', 'uz', 'ru'] as const)
       expect(
-        keys.filter((k) => !(k in DICTS[l])),
+        (l === 'ru' ? sourceKeys(l) : keys).filter((k) => !(k in DICTS[l])),
         l,
       ).toEqual([]);
   });

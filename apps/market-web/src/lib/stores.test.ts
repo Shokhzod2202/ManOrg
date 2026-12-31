@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Order } from '../components/order-process';
+import { forJob, historyByStore, nextStep } from './seller-rules';
 import { isOpen, openByStore, storeMatches } from './stores';
 
 const order = (id: string, store: string, date: string, extra: Partial<Order> = {}): Order => ({
@@ -45,5 +46,41 @@ describe('openByStore (decided 2026-12-14)', () => {
     expect(storeMatches('due', true)).toBe(true);
     expect(storeMatches('due', false)).toBe(false);
     expect(storeMatches('none', false)).toBe(true);
+  });
+});
+
+describe('a distributor’s orders', () => {
+  const at = (o: Partial<Order>) => order('x', 'a', '2026-12-18', o);
+
+  it('names one next step at a time, and none when it is over', () => {
+    expect(nextStep(at({}))).toBe('process');
+    expect(nextStep(at({ processingAt: 'x' }))).toBe('confirm');
+    expect(nextStep(at({ processingAt: 'x', confirmedAt: 'x' }))).toBe('complete');
+    expect(nextStep(at({ delivery: { id: 'd', status: 'completed' } }))).toBeNull();
+    expect(nextStep(at({ status: 'cancelled' }))).toBeNull();
+  });
+
+  it('keeps delivered and cancelled orders by store for the week’s history', () => {
+    const done = { delivery: { id: 'd', status: 'confirmed' } };
+    const list = [
+      order('1', 'b', '2026-12-18', done),
+      order('2', 'a', '2026-12-18', { status: 'cancelled' }),
+      order('3', 'b', '2026-12-19', done),
+      order('4', 'a', '2026-12-19'),
+    ];
+    expect(historyByStore(list).map(([s, o]) => [s, o.map((x) => x.id)])).toEqual([
+      ['a', ['2']],
+      ['b', ['1', '3']],
+    ]);
+  });
+
+  it('puts people marked for a job first, then by name', () => {
+    const who = (name: string, ...workRoles: string[]) => ({
+      displayName: null,
+      workRoles,
+      user: { id: name, name },
+    });
+    const all = [who('Zafar', 'driver'), who('Aziz'), who('Mina', 'driver')];
+    expect(forJob(all, 'driver').map((m) => m.user.name)).toEqual(['Mina', 'Zafar', 'Aziz']);
   });
 });

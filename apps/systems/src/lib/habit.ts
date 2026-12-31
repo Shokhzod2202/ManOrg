@@ -8,7 +8,7 @@ import { useSession } from './session';
  * Settings → Smart defaults on the website lists it, turns it off and clears it.
  */
 export function useHabit<T extends string>(
-  key: 'stock.cover' | 'shifts.span',
+  key: 'stock.cover' | 'shifts.span' | 'pick.copy',
   fallback: T,
   allowed: readonly T[],
 ): [value: T, pick: (v: T) => void, learned: boolean] {

@@ -15,6 +15,9 @@ const PAGES = {
     `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money|chat|documents))?$`,
   ),
   order: new RegExp(`^/app/order(\\?supplier=${ID}(&review=1)?)?$`),
+  sellerOrders: /^\/app\/orders$/,
+  // Order automation has its own page on the website.
+  sellerOrder: new RegExp(`^/app/orders/(?!automation$)${ID}$`),
   invoices: /^\/app\/invoices$/,
   payments: /^\/app\/payments$/,
   // "Forgot to end shift?" opens it with the day and the start.
