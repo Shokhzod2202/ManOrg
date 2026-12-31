@@ -104,6 +104,9 @@ export async function settingsFor(tx: Tx, organizationId: string) {
       transferDiscountBp: 0,
       pickupEnabled: false,
       askEnabled: false,
+      payLaterEnabled: false,
+      payLaterMax: 30_000,
+      payLaterDays: 1,
       version: 0,
     }
   );
