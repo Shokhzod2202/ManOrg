@@ -72,6 +72,7 @@ export type Sub =
   | 'sms'
   | 'clients'
   | 'messages'
+  | 'wanted'
   | 'refunds'
   | 'account'
   | 'offers'
@@ -105,6 +106,8 @@ export const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
   clients: [
     { id: 'clients', label: mark('Clients'), who: 'manager' },
     { id: 'messages', label: mark('Messages'), who: 'everyone' },
+    // Roadmap "Store AI for shoppers": what clients asked the store to bring in.
+    { id: 'wanted', label: mark('Wanted'), who: 'everyone' },
     { id: 'refunds', label: mark('Refunds'), who: 'admin' },
   ],
   setup: [
@@ -146,15 +149,26 @@ export function checkoutPlace(
 export interface TurnedOn {
   /** Orders for pickup are on. */
   pickup?: boolean;
+  /** Ask the store is on. */
+  ask?: boolean;
 }
 
-/** Staff see Pickup once the store takes orders for it; who runs the store always does. */
-export const shownSubs = <T extends { id: Sub }>(
+/**
+ * Staff see Pickup and Wanted once the store turned them on; who runs the store always does. The
+ * open list always keeps its button.
+ */
+export function shownSubs<T extends { id: Sub }>(
   subs: T[],
   open: Sub | undefined,
   on: TurnedOn | null | undefined,
   runs: boolean,
-): T[] => subs.filter((x) => x.id === open || x.id !== 'pickup' || runs || !!on?.pickup);
+): T[] {
+  const has: Partial<Record<Sub, boolean>> = {
+    pickup: runs || !!on?.pickup,
+    wanted: runs || !!on?.ask,
+  };
+  return subs.filter((x) => x.id === open || (has[x.id] ?? true));
+}
 
 /** Decided 2026-12-24 (owner): Paid is green and Cancelled is grey, so they never look alike. */
 export const STATUS_PILL: Record<string, string> = {
