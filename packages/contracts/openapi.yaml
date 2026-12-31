@@ -532,7 +532,7 @@ paths:
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -13749,6 +13749,79 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/delivery-trends:
+    get:
+      operationId: deliveryTrends
+      summary: What a seller delivered, by store and product, against the days before (2026-12-30)
+      description: >-
+        For a distributor's or producer's admins. The last `days` days against the same number of
+        days before them. Money is the delivered quantity at the price of the delivery (F-001),
+        never the ordered one. A store that bought before and not now stays in the list with 0.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: days
+          in: query
+          description: Default 30.
+          schema: { type: integer, minimum: 7, maximum: 180 }
+        - name: storeId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: productId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  [
+                    days,
+                    from,
+                    to,
+                    previous,
+                    total,
+                    units,
+                    previousTotal,
+                    previousUnits,
+                    change,
+                    byDate,
+                    stores,
+                    products,
+                  ]
+                properties:
+                  days: { type: integer }
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  previous:
+                    type: object
+                    required: [from, to]
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                  total: { type: integer }
+                  units: { type: integer }
+                  previousTotal: { type: integer }
+                  previousUnits: { type: integer }
+                  change: { type: integer, nullable: true, description: In percent. }
+                  byDate:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, total]
+                      properties:
+                        date: { type: string, format: date }
+                        total: { type: integer }
+                  stores: { type: array, items: { $ref: '#/components/schemas/DeliveryTrend' } }
+                  products: { type: array, items: { $ref: '#/components/schemas/DeliveryTrend' } }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/shelves:
     get:
       operationId: listShelves
@@ -26715,6 +26788,18 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OrderValue'
             - type: 'null'
+    DeliveryTrend:
+      type: object
+      required: [id, name, total, units, previousTotal, previousUnits, change, lastOn]
+      properties:
+        id: { type: string, format: uuid, description: The store or the product. }
+        name: { type: string }
+        total: { type: integer }
+        units: { type: integer }
+        previousTotal: { type: integer }
+        previousUnits: { type: integer }
+        change: { type: integer, nullable: true, description: In percent. }
+        lastOn: { type: string, format: date, nullable: true, description: The newest delivery. }
     Shelves:
       type: object
       required: [on, shelves, items]
