@@ -3477,6 +3477,24 @@ export const ru: Record<string, string> = {
   '{supplier} · delivery {date}': '{supplier} · доставка {date}',
   '{supplier} · order #{n} · {date}': '{supplier} · заказ #{n} · {date}',
   '{supplier} · order for {date}': '{supplier} · заказ на {date}',
+  // What a distributor delivered (2026-12-30)
+  'Dates of what you delivered': 'Даты отчёта о доставках',
+  'Order of stores and products in what you delivered':
+    'Порядок магазинов и товаров в отчёте о доставках',
+  'Most sold': 'Больше всего продано',
+  'Fell most': 'Сильнее всего снизились',
+  'Sold on the spot': 'Продано на месте',
+  'Delivered to stores': 'Доставлено магазинам',
+  'What you delivered, against the same number of days before.':
+    'Что вы доставили, по сравнению с таким же числом дней до этого.',
+  'All stores': 'Все магазины',
+  'Nothing was delivered in these days or the days before them.':
+    'За эти дни и дни до них доставок не было.',
+  '{amount} in the {days} days before': '{amount} за предыдущие {days} дн.',
+  'One bar is a week.': 'Один столбец — неделя.',
+  'last on {date}': 'последняя {date}',
+  'before: {amount}': 'раньше: {amount}',
+  'Show all {n}': 'Показать все ({n})',
   // Roadmap: ask the store
   Wanted: 'Запросы',
   'Items clients asked for': 'Товары, которые просят клиенты',
