@@ -13,6 +13,30 @@ import { TextChat } from '../../../components/text-chat';
 import { ErrorNote, FieldError, Loaded, PageHead } from '../../../components/ui';
 import { ApiError, get, patch, post, put } from '../../../lib/api';
 import { shrinkPicture } from '../../../lib/picture-files';
+import {
+  checkoutPlace,
+  type CouponOrder,
+  type HistoryItem,
+  type Line,
+  type Proof,
+  type Purchase,
+  REFUND_FILTERS,
+  type RefundRequest,
+  shiftDay,
+  shownSubs,
+  STATUS,
+  STATUS_PILL,
+  type Sub,
+  type Tab,
+} from '../../../lib/checkout-lists';
+import {
+  type ClientDetails,
+  type ClientRow,
+  COUPON_KIND,
+  findClients,
+  initials,
+  POINT_KIND,
+} from '../../../lib/checkout-clients';
 import { count, seoulDate, shortDate, won } from '../../../lib/format';
 import { intl, mark, t } from '../../../lib/i18n';
 import { CLIENT_APP_URL } from '../../../lib/links';
@@ -25,150 +49,6 @@ import { useAction, useDebounced, useLoad } from '../../../lib/use-load';
  * and sets up the bank account, join link, menu, app prices, new products and coupons. Staff see
  * Transfers and Purchases; admins see everything.
  */
-
-interface Line {
-  id: string;
-  name: string;
-  quantity: number;
-  unitPrice: number;
-  lineTotal: number;
-  scaleLabel: string | null;
-}
-interface Purchase {
-  id: string;
-  receiptNo: string;
-  /** staff: the buyer works at this store (decided 2026-12-10). */
-  client: { userId: string; name: string; staff?: boolean };
-  status: string;
-  total: number;
-  itemCount: number;
-  couponAmount: number;
-  transferAmount: number;
-  orderedAt: string | null;
-  sentAt: string | null;
-  paidAt: string | null;
-  checkedAt: string | null;
-  autoApproved: boolean;
-  transferCheckedAt: string | null;
-  smsReceived?: boolean;
-  nameMismatch?: boolean;
-  amountDiffers?: boolean;
-  smsDepositAmount?: number | null;
-  reviewedBy: string | null;
-  rejectReason: string | null;
-  refundedAt: string | null;
-  refundedBy: string | null;
-  refundReason: string | null;
-  pass: { usedAt: string | null; usedBy: string | null } | null;
-  proof?: Proof | null;
-  senderName?: string | null;
-  lines: Line[];
-}
-/** Decided 2026-12-10 (owner): the client's transfer screenshot or receipt. */
-interface Proof {
-  url: string;
-  type: string;
-}
-interface CouponOrder {
-  id: string;
-  receiptNo: string;
-  price: number;
-  value: number;
-  status: string;
-  sentAt: string | null;
-  autoApproved: boolean;
-  smsReceived?: boolean;
-  nameMismatch?: boolean;
-  amountDiffers?: boolean;
-  smsDepositAmount?: number | null;
-  proof?: Proof | null;
-  senderName?: string | null;
-  client?: { userId: string; name: string };
-}
-
-type Tab = 'today' | 'payments' | 'clients' | 'setup';
-type Sub =
-  | 'purchases'
-  | 'pickup'
-  | 'coupons'
-  | 'sms'
-  | 'clients'
-  | 'messages'
-  | 'refunds'
-  | 'account'
-  | 'offers'
-  | 'menu'
-  | 'prices'
-  | 'unregistered';
-
-/**
- * Decided 2026-12-24 (owner, Handheld checkout upgrade): 10 tabs become 4. Staff get Today,
- * Payments → Purchases and Clients → Messages, as before; the rest is for admins. The server
- * still checks every request. Decided 2026-12-26 (owner): a Manager also has coupons, clients, the
- * menu, app prices and unknown barcodes; the bank account, bank SMS, coupon offers and refunds
- * stay with admins.
- */
-type Who = 'everyone' | 'manager' | 'admin';
-const TABS: { id: Tab; label: string; who: Who }[] = [
-  { id: 'today', label: mark('Today'), who: 'everyone' },
-  { id: 'payments', label: mark('Payments'), who: 'everyone' },
-  { id: 'clients', label: mark('Clients'), who: 'everyone' },
-  { id: 'setup', label: mark('Setup'), who: 'manager' },
-];
-const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
-  today: [],
-  payments: [
-    { id: 'purchases', label: mark('Purchases'), who: 'everyone' },
-    // Roadmap "Pre-order and pickup": staff see it once the store takes them.
-    { id: 'pickup', label: mark('Pickup'), who: 'everyone' },
-    { id: 'coupons', label: mark('Coupons'), who: 'manager' },
-    { id: 'sms', label: mark('Bank SMS'), who: 'admin' },
-  ],
-  clients: [
-    { id: 'clients', label: mark('Clients'), who: 'manager' },
-    { id: 'messages', label: mark('Messages'), who: 'everyone' },
-    { id: 'refunds', label: mark('Refunds'), who: 'admin' },
-  ],
-  setup: [
-    { id: 'account', label: mark('Bank and auto-confirm'), who: 'admin' },
-    { id: 'offers', label: mark('Coupon offers'), who: 'admin' },
-    { id: 'menu', label: mark('Menu'), who: 'manager' },
-    { id: 'prices', label: mark('App prices'), who: 'manager' },
-    { id: 'unregistered', label: mark('Unknown barcodes'), who: 'manager' },
-  ],
-};
-/** Old ?tab= links (notifications, bookmarks) keep working. */
-const LEGACY: Record<string, [Tab, Sub?]> = {
-  transfers: ['today'],
-  messages: ['clients', 'messages'],
-  purchases: ['payments', 'purchases'],
-  refunds: ['clients', 'refunds'],
-  menu: ['setup', 'menu'],
-  prices: ['setup', 'prices'],
-  coupons: ['payments', 'coupons'],
-  unregistered: ['setup', 'unregistered'],
-};
-
-/** Decided 2026-12-24 (owner): Paid is green and Cancelled is grey, so they never look alike. */
-const STATUS_PILL: Record<string, string> = {
-  paid: 'ok',
-  checked: 'ok',
-  approved: 'ok',
-  pending_payment: 'grey',
-  cancelled: 'grey',
-  rejected: 'bad',
-  refunded: 'bad',
-};
-
-const STATUS: Record<string, string> = {
-  pending_payment: mark('Waiting for transfer'),
-  paid: mark('Paid'),
-  checked: mark('Paid · checked out'),
-  rejected: mark('Rejected'),
-  cancelled: mark('Cancelled'),
-  refunded: mark('Refunded'),
-  approved: mark('Approved'),
-};
 
 const time = (iso: string | null) =>
   iso
@@ -194,16 +74,12 @@ function Checkout() {
   const admin = org?.role === 'admin';
   /** Admins and Managers. `admin` alone guards money and settings. */
   const runs = runsStore(org);
-  const may = (who: Who) => who === 'everyone' || admin || (who === 'manager' && runs);
   const params = useSearchParams();
   const router = useRouter();
-  const tabs = TABS.filter((x) => may(x.who));
-  const asked = params.get('tab') ?? '';
-  const legacy = LEGACY[asked];
-  const tab: Tab = legacy ? legacy[0] : tabs.some((x) => x.id === asked) ? (asked as Tab) : 'today';
-  const subs = SUBS[tab].filter((x) => may(x.who));
-  const askedSub = legacy?.[1] ?? params.get('sub');
-  const sub: Sub | undefined = subs.find((x) => x.id === askedSub)?.id ?? subs[0]?.id;
+  const { tab, sub, tabs, subs } = checkoutPlace(
+    { tab: params.get('tab'), sub: params.get('sub') },
+    { admin, runs },
+  );
   const summary = useLoad(
     () =>
       get<{
@@ -229,10 +105,7 @@ function Checkout() {
   const go = (id: Tab, next?: Sub) =>
     router.replace(`/app/checkout?tab=${id}${next ? `&sub=${next}` : ''}`, { scroll: false });
   const s = summary.data;
-  // Staff see orders for pickup once the store takes them; who runs the store always does.
-  const shownSubs = subs.filter(
-    (x) => x.id !== 'pickup' || may('manager') || s?.pickup || x.id === sub,
-  );
+  const shown = shownSubs(subs, sub, s, runs);
   const toGlance = glance.data?.open?.toGlance ?? 0;
   const badge = (id: Tab | Sub): number => {
     if (!s) return 0;
@@ -281,9 +154,9 @@ function Checkout() {
             </button>
           ))}
         </div>
-        {shownSubs.length > 1 ? (
+        {shown.length > 1 ? (
           <div className="seg co-sub" role="tablist">
-            {shownSubs.map((x) => (
+            {shown.map((x) => (
               <button
                 key={x.id}
                 type="button"
@@ -629,25 +502,6 @@ function Messages({ onRead }: { onRead: () => void }) {
 // ---------------------------------------------------------------------------------------------
 // Refund requests from clients (decided 2026-12-10)
 // ---------------------------------------------------------------------------------------------
-
-interface RefundRequest {
-  id: string;
-  status: 'pending' | 'approved' | 'declined' | 'cancelled';
-  reason: string;
-  refundAccount: string | null;
-  declineReason: string | null;
-  createdAt: string;
-  decidedAt: string | null;
-  decidedBy: string | null;
-  purchase: Purchase;
-}
-
-const REFUND_FILTERS = [
-  { id: 'pending', label: mark('Waiting') },
-  { id: 'approved', label: mark('Approved') },
-  { id: 'declined', label: mark('Declined') },
-  { id: 'cancelled', label: mark('Cancelled') },
-] as const;
 
 /**
  * Decided 2026-12-10 (owner): admins see what clients asked to have refunded, with the purchase,
@@ -1131,34 +985,6 @@ function TransfersTab({ admin, onChange }: { admin: boolean; onChange: () => voi
     </div>
   );
 }
-
-interface HistoryItem {
-  kind: 'purchase' | 'coupon';
-  id: string;
-  receiptNo: string;
-  client: { userId: string; name: string };
-  amount: number;
-  total: number;
-  status: string;
-  sentAt: string | null;
-  reviewedAt: string | null;
-  reviewedBy: string | null;
-  rejectReason: string | null;
-  autoApproved: boolean;
-  transferCheckedAt: string | null;
-  proof: Proof | null;
-  senderName?: string | null;
-  nameMismatch?: boolean;
-  amountDiffers?: boolean;
-  smsDepositAmount?: number | null;
-}
-
-/** YYYY-MM-DD plus n days, read as a calendar date. */
-const shiftDay = (day: string, n: number) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 
 function TransferHistory({ admin, onChange }: { admin: boolean; onChange: () => void }) {
   const today = seoulDate();
@@ -1747,28 +1573,6 @@ function Purchases({ admin }: { admin: boolean }) {
 // HC-5, HC-9: clients and manual coupon changes
 // ---------------------------------------------------------------------------------------------
 
-interface ClientRow {
-  userId: string;
-  name: string;
-  phone: string | null;
-  joinedAt: string;
-  left: boolean;
-  lastPurchaseAt: string | null;
-  purchases: number;
-  totalSpent: number;
-  couponBalance: number;
-}
-
-const initials = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('') || '?';
-
-/** +821058119669 → 010-5811-9669 (Korean mobile); anything else as stored. */
-
 function Clients({ admin }: { admin: boolean }) {
   const state = useLoad(() => get<{ clients: ClientRow[] }>('/checkout/clients'));
   const [q, setQ] = useState('');
@@ -1787,13 +1591,7 @@ function Clients({ admin }: { admin: boolean }) {
         empty={t('No clients yet. Share your join link or print its QR poster (Setup).')}
       >
         {(d) => {
-          const term = q.trim().toLowerCase().replace(/-/g, '');
-          const rows = d.clients.filter(
-            (c) =>
-              !term ||
-              c.name.toLowerCase().includes(term) ||
-              (c.phone ?? '').replace('+82', '0').includes(term),
-          );
+          const rows = findClients(d.clients, q);
           return (
             <div className="stack">
               <span className="muted small">
@@ -1864,12 +1662,6 @@ function Clients({ admin }: { admin: boolean }) {
     </div>
   );
 }
-
-const POINT_KIND: Record<string, string> = {
-  earn: mark('Purchase'),
-  reverse: mark('Refund'),
-  adjust: mark('By hand'),
-};
 
 /**
  * Decided 2026-12-10 (owner): a client's points at this store. Admins add or take them with a
@@ -2048,29 +1840,7 @@ function ClientDetail({
   onChanged: () => void;
 }) {
   const router = useRouter();
-  const state = useLoad(
-    () =>
-      get<{
-        client: { couponBalance: number; points?: number };
-        bankNames?: { id: string; name: string; createdAt: string; createdBy: string | null }[];
-        pointHistory?: {
-          id: string;
-          amount: number;
-          kind: string;
-          reason: string | null;
-          createdAt: string;
-        }[];
-        purchases: Purchase[];
-        couponHistory: {
-          id: string;
-          amount: number;
-          kind: string;
-          reason: string | null;
-          at: string;
-        }[];
-      }>(`/checkout/clients/${userId}`),
-    [userId],
-  );
+  const state = useLoad(() => get<ClientDetails>(`/checkout/clients/${userId}`), [userId]);
   const act = useAction();
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -2145,7 +1915,7 @@ function ClientDetail({
               {d.couponHistory.map((h) => (
                 <div key={h.id} className="list-row small">
                   <span className="grow">
-                    {t(KINDS[h.kind] ?? h.kind)} {h.reason ? `· ${h.reason}` : ''}
+                    {t(COUPON_KIND[h.kind] ?? h.kind)} {h.reason ? `· ${h.reason}` : ''}
                     <span className="muted"> {shortDate(h.at)}</span>
                   </span>
                   <b>{h.amount > 0 ? `+${won(h.amount)}` : won(h.amount)}</b>
@@ -2167,13 +1937,6 @@ function ClientDetail({
     </Loaded>
   );
 }
-
-const KINDS: Record<string, string> = {
-  top_up: mark('Coupon bought'),
-  spend: mark('Spent'),
-  refund: mark('Refunded'),
-  adjust: mark('Changed by the store'),
-};
 
 // ---------------------------------------------------------------------------------------------
 // HC-2, HC-3: setup and join link

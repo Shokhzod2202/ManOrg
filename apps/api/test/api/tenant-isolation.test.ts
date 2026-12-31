@@ -91,6 +91,7 @@ beforeAll(async () => {
   app = await createTestApp({
     APPLE_TEAM_ID: 'ABCDE12345',
     HAYPAY_ANDROID_CERT_SHA256: Array.from({ length: 32 }, () => 'AB').join(':'),
+    SYSTEMS_ANDROID_CERT_SHA256: Array.from({ length: 32 }, () => 'CD').join(':'),
   });
   api = new Api(app);
   w = await buildWorld(api);

@@ -45,6 +45,26 @@ export const PUSH_TYPES = new Set([
   'client.refund_decided',
   'client.points_added',
   'client.chat_message',
+  // Decided 2026-12-30 (owner, native apps plan): everything that waits for a person's answer, and
+  // the answers to what they asked. A new HayPay transfer has a client standing at the door.
+  'checkout.transfer',
+  'checkout.name_mismatch',
+  'checkout.coupon_glance',
+  'checkout.refund_request',
+  'checkout.chat_message',
+  'chat.message',
+  'order.change_requested',
+  'order.change_accepted',
+  'order.change_rejected',
+  'order.assigned',
+  'order.prompt',
+  'order.standing_due',
+  'delivery.change_approved',
+  'delivery.change_rejected',
+  'delivery.approx_time_changed',
+  'payment.requested',
+  'payment.reminder',
+  'task.comment',
   // Store platform M5: system announcements and ads (ads only with consent).
   'announcement',
 ]);
@@ -57,6 +77,18 @@ const linkData = (payload: unknown) => {
   return Object.fromEntries(
     LINK_KEYS.filter((k) => typeof p[k] === 'string').map((k) => [k, p[k]]),
   );
+};
+/**
+ * Buttons under a message on the phone. The app names them in the person's language and asks once
+ * more before money or a person is approved; the server checks the permission as always. A store
+ * asking to buy has none: it is approved together with its price tier.
+ */
+const answerFor = (type: string, payload: unknown): 'approve' | 'reply' | undefined => {
+  if (type === 'chat.message' || type === 'checkout.chat_message') return 'reply';
+  if (type === 'checkout.transfer' || type === 'payment.submitted') return 'approve';
+  if (type === 'application.created')
+    return (payload as { kind?: unknown } | null)?.kind === 'employee' ? 'approve' : undefined;
+  return undefined;
 };
 const MAX_ATTEMPTS = 3;
 const STALE_MS = 24 * 60 * 60_000;
@@ -149,11 +181,13 @@ export class PushService {
       const body = plain(
         notificationText(n.type, n.payload as Record<string, unknown>, null, locale),
       );
+      const answer = answerFor(n.type, n.payload);
       const messages = tokens.map((t) => ({
         to: t.token,
         title: n.organization?.name ?? 'Haydar',
         body,
         sound: 'default',
+        ...(answer ? { categoryId: answer } : {}),
         data: {
           type: n.type,
           notificationId: n.id,
