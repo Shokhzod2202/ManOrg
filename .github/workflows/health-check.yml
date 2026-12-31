@@ -1,0 +1,45 @@
+name: Hourly health check
+
+# Roadmap "Move hosting": from outside the server, open the apps, sign in, place a test order and
+# cancel it (scripts/health-check.mjs). When it fails, GitHub emails the person who last changed the
+# schedule. Needs the repository secrets HEALTH_URL, HEALTH_EMAIL and HEALTH_PASSWORD (an account
+# with only the two "Health check" test organizations); without them the run is skipped.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HEALTH_URL: ${{ secrets.HEALTH_URL }}
+      HEALTH_EMAIL: ${{ secrets.HEALTH_EMAIL }}
+      HEALTH_PASSWORD: ${{ secrets.HEALTH_PASSWORD }}
+    steps:
+      - name: Skip when it is not set up
+        id: gate
+        run: |
+          if [ -z "$HEALTH_URL" ] || [ -z "$HEALTH_EMAIL" ] || [ -z "$HEALTH_PASSWORD" ]; then
+            echo "No HEALTH_URL / HEALTH_EMAIL / HEALTH_PASSWORD secrets: skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+      - name: Open the apps, place a test order and cancel it
+        if: steps.gate.outputs.run == 'true'
+        run: node scripts/health-check.mjs
