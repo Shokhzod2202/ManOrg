@@ -67,6 +67,10 @@ jobs:
       - name: Type check
         run: pnpm typecheck
 
+      - name: The unmanned-store guard (Python, no packages needed)
+        working-directory: tools/store-guard
+        run: python3 -m unittest discover -s tests -t .
+
       - name: Every requirement ID has a test (spec section 13)
         run: pnpm check:requirements
 

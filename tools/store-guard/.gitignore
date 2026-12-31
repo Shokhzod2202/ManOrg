@@ -1,0 +1,6 @@
+*.env
+__pycache__/
+sales/
+frigate/config/*
+!frigate/config/config.example.yml
+frigate/media/

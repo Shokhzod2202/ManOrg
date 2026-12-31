@@ -31,12 +31,18 @@ function shown(n: number, box: number | null) {
  */
 export function ScanOrderSheet({
   productId,
+  code,
   productName,
   onClose,
   suggest,
   onAdded,
 }: {
-  productId: string;
+  productId?: string;
+  /**
+   * Decided 2026-12-30 (owner, issue 209): instead of a product, the barcode of an item only a
+   * Manual supplier's list has.
+   */
+  code?: string;
   productName: string;
   onClose: () => void;
   /** Items to start at, e.g. the reorder suggestion from Stock (decided 2026-12-23). */
@@ -46,10 +52,14 @@ export function ScanOrderSheet({
 }) {
   const state = useLoad(
     () =>
-      get<{ items: Offer[]; manual?: ManualOffer[] }>(`/market/products/${productId}/offers`).then(
-        (d) => ({ items: allOffers(d, productName) }),
-      ),
-    [productId],
+      get<{ items?: Offer[]; manual?: ManualOffer[] }>(
+        code
+          ? `/market/barcodes/${encodeURIComponent(code)}/offers`
+          : `/market/products/${productId}/offers`,
+      ).then((d) => ({
+        items: allOffers({ items: d.items ?? [], manual: d.manual }, productName),
+      })),
+    [productId, code],
   );
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {

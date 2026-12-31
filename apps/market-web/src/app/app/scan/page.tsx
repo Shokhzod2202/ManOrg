@@ -63,6 +63,8 @@ export default function Scan() {
   const [pass, setPass] = useState<PassCheck | null>(null);
   const [passError, setPassError] = useState<string | null>(null);
   const [ordering, setOrdering] = useState(false);
+  /** Decided 2026-12-30 (owner, issue 209): not a product, but on a Manual supplier's list. */
+  const [listed, setListed] = useState<{ code: string; name: string } | null>(null);
   // Decided 2026-12-17 (owner): a store admin orders the item from a supplier here (orders.place).
   const canOrder = runsStore(org) && org?.organization.type === 'contractor';
   const act = useAction();
@@ -95,6 +97,7 @@ export default function Scan() {
       setHit(null);
       setStock(null);
       setUnknown(null);
+      setListed(null);
       setMode(null);
       setConfirming(false);
       setDone(null);
@@ -129,10 +132,21 @@ export default function Scan() {
             setChecking(false);
             setUnknown(code);
           }, UNSURE_MS);
+          if (canOrder)
+            get<{ name: string }>(`/market/barcodes/${encodeURIComponent(code)}/offers`).then(
+              (r) => {
+                if (mine !== lastScan.current) return;
+                clearTimeout(unsureTimer.current ?? undefined);
+                setChecking(false);
+                setUnknown(code);
+                setListed({ code, name: r.name });
+              },
+              () => undefined,
+            );
         } else setUnknown(null);
       }
     },
-    [loadStock],
+    [loadStock, canOrder],
   );
 
   const closeConfirm = useCallback(() => setConfirming(false), []);
@@ -258,6 +272,14 @@ export default function Scan() {
               </span>
             </>
           )}
+          {listed ? (
+            <div className="stack" style={{ gap: 6 }} data-testid="scan-listed">
+              <span>{t('On a supplier’s list: {name}', { name: listed.name })}</span>
+              <button type="button" onClick={() => setOrdering(true)}>
+                {t('Order')}
+              </button>
+            </div>
+          ) : null}
           {runsStore(org) ? (
             <Link
               className="btn ghost"
@@ -357,6 +379,9 @@ export default function Scan() {
           productName={hit.product.name}
           onClose={closeOrder}
         />
+      ) : null}
+      {listed && ordering ? (
+        <ScanOrderSheet code={listed.code} productName={listed.name} onClose={closeOrder} />
       ) : null}
       {confirmCopy ? (
         <ScanConfirm

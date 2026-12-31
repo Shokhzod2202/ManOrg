@@ -141,6 +141,9 @@ describe('mayOpen: a page is shown, and asks for data, only when it is this pers
       expect(mayOpen(p, 'contractor', 'admin'), p).toBe(false);
       expect(mayOpen(p, 'distributor', 'admin'), p).toBe(true);
     }
+    // What suppliers send that the POS has not got is a store's list.
+    expect(mayOpen('/app/inventory/unregistered', 'contractor', 'employee')).toBe(true);
+    expect(mayOpen('/app/inventory/unregistered', 'distributor', 'admin')).toBe(false);
     expect(mayOpen('/app/payments', 'contractor', 'admin')).toBe(true);
     expect(mayOpen('/app/organization/notifications', 'contractor', 'admin')).toBe(true);
   });

@@ -9,7 +9,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { CatalogService } from './catalog.service';
 import { createMarketProductSchema } from './catalog.schemas';
 import { CustomSupplierOrdersService } from './custom-supplier-orders.service';
-import { CustomSuppliersService } from './custom-suppliers.service';
+import { allCodes, CustomSuppliersService, itemName } from './custom-suppliers.service';
 import { type ItemMatch, type ListItem, matchItems, type OwnProduct } from './item-match';
 import { type UpdateSharedItemInput } from './supplier-access.schemas';
 
@@ -20,8 +20,8 @@ const SHOWN_ORDERS = 100;
 /** An item as the matching sees it: the name the supplier uses, and its product's barcodes. */
 const listItem = (i: SharedItemRow): ListItem => ({
   id: i.id,
-  name: i.supplierName ?? i.product.name,
-  barcodes: i.product.barcodes.map((b) => ({ barcode: b.barcode, unitsPerScan: b.unitsPerScan })),
+  name: itemName(i),
+  barcodes: allCodes(i).map((b) => ({ barcode: b.barcode, unitsPerScan: b.unitsPerScan })),
 });
 type SharedItemRow = Awaited<ReturnType<CustomSuppliersService['itemRows']>>[number];
 
@@ -258,7 +258,7 @@ export class SupplierAccessService {
           const boxed = before.price !== after.price;
           await this.tellStore(tx, a, 'supplier.price_changed', {
             supplierName,
-            item: after.supplierName ?? after.product.name,
+            item: itemName(after),
             from: boxed ? before.price : before.piecePrice,
             to: boxed ? after.price : after.piecePrice,
           });

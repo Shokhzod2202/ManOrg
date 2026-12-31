@@ -3420,6 +3420,63 @@ export const ru: Record<string, string> = {
   '{n} change': '{n} изменение',
   '{n} changes': '{n} изменений',
   'few: {n} changes': '{n} изменения',
+  // Suppliers’ items without a product, and the POS (issue 209)
+  'Add to the list': 'Добавить в список',
+  'Added {name}. Set its box size and price below.':
+    'Добавлено: {name}. Укажите ниже размер коробки и цену.',
+  'Barcode (optional)': 'Штрихкод (необязательно)',
+  'Copy list': 'Скопировать список',
+  'Counts as received. It isn’t your product, so it adds no stock.':
+    'Считается полученным. Это не ваш товар, поэтому на склад не попадёт.',
+  'Everything your suppliers send is among your products.':
+    'Всё, что присылают поставщики, есть среди ваших товаров.',
+  'Everything your suppliers send is registered in {pos}.':
+    'Всё, что присылают поставщики, зарегистрировано в {pos}.',
+  'Give it the supplier’s price list as a file or photos. It fills this list; your products stay as they are.':
+    'Дайте ему прайс-лист поставщика файлом или фотографиями. Он заполнит этот список, а ваши товары останутся как есть.',
+  'Import the price list with your AI assistant': 'Загрузить прайс-лист с помощью ИИ-ассистента',
+  'Is it one of your products? Find it to link them':
+    'Это один из ваших товаров? Найдите его, чтобы связать',
+  'Leave it out of stock': 'Не приходовать',
+  'Link to {name}': 'Связать с «{name}»',
+  'Linked to your product': 'Связано с вашим товаром',
+  'Name or barcode': 'Название или штрихкод',
+  'Name, as {supplier} calls it': 'Название у поставщика {supplier}',
+  'No items yet. Scan or type what this supplier sells.':
+    'Позиций пока нет. Отсканируйте или введите то, что продаёт этот поставщик.',
+  'None of these? Add “{q}” to this list only':
+    'Ничего из этого? Добавить «{q}» только в этот список',
+  'Not among your products': 'Нет среди ваших товаров',
+  'Not in {pos}': 'Нет в {pos}',
+  'Not one of your products': 'Не ваш товар',
+  'Not one of your products. Add “{q}” to this list only':
+    'Среди ваших товаров нет. Добавить «{q}» только в этот список',
+  'On a supplier’s list: {name}': 'Есть в списке поставщика: {name}',
+  'Only on this supplier’s list. Your own products and stock stay as they are.':
+    'Только в списке этого поставщика. Ваши товары и остатки не меняются.',
+  'Orders of it go into the stock of {name}.': 'Заказы приходуются на остаток товара «{name}».',
+  'Register these in {pos}. They leave this list after the next sync.':
+    'Зарегистрируйте их в {pos}. После следующей синхронизации они исчезнут из списка.',
+  'Search this list by name or barcode': 'Поиск в списке по названию или штрихкоду',
+  'Suppliers sent these, and they are not among your products.':
+    'Это прислали поставщики, но среди ваших товаров этого нет.',
+  'Supplier’s code': 'Код поставщика',
+  'Supplier’s name for it': 'Название у поставщика',
+  'Take the link off': 'Убрать связь',
+  'The POS your products come from:': 'POS (касса), откуда берутся ваши товары:',
+  'This product isn’t registered in the POS ({pos})': 'Этот товар не зарегистрирован в POS ({pos})',
+  'What suppliers send that it hasn’t got is then marked, on orders and deliveries.':
+    'Товары поставщиков, которых в ней нет, будут отмечены в заказах и доставках.',
+  'You can order it all the same. When you add a product with this barcode, it is linked by itself.':
+    'Заказывать её всё равно можно. Когда вы добавите товар с этим штрихкодом, они свяжутся сами.',
+  'and {n} more': 'и ещё {n}',
+  'e.g. UP Solution': 'напр. UP Solution',
+  '{n} from the last {days} days and what is coming': '{n} за последние {days} дн. и из ожидаемого',
+  '{n} stay out of stock. To include them, register them in {pos} first.':
+    'Не приходуется: {n}. Чтобы включить, сначала зарегистрируйте в {pos}.',
+  '{supplier} · delivery {date}': '{supplier} · доставка {date}',
+  '{supplier} · order #{n} · {date}': '{supplier} · заказ #{n} · {date}',
+  '{supplier} · order for {date}': '{supplier} · заказ на {date}',
   // Roadmap: ask the store
   Wanted: 'Запросы',
   'Items clients asked for': 'Товары, которые просят клиенты',

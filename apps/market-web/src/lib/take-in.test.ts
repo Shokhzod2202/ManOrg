@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { correctionLines, type DeliveryRow } from './delivery-rules';
-import { NEW, type TakeInPreview, takeInLines, takeInRows } from './take-in';
+import { NEW, SKIP, type TakeInPreview, takeInLines, takeInRows } from './take-in';
 
 const preview = (canCreate: boolean): TakeInPreview => ({
   received: false,
@@ -22,6 +22,17 @@ describe('taking a delivery into stock', () => {
     expect(takeInRows(preview(true)).a?.productId).toBe('mine');
     expect(takeInRows(preview(true)).b?.productId).toBe(NEW);
     expect(takeInRows(preview(false)).b?.productId).toBe('');
+  });
+
+  it('leaves what the POS has not got out of stock', () => {
+    const p = { ...preview(false), posName: 'UP Solution' };
+    const rows = takeInRows(p);
+    expect(rows.a?.productId).toBe('mine');
+    expect(rows.b?.productId).toBe(SKIP);
+    expect(takeInLines(p, rows)).toEqual([
+      { supplierProductId: 'a', quantity: 8 },
+      { supplierProductId: 'b', quantity: 0 },
+    ]);
   });
 
   it('names an item only where the person chose another one', () => {
