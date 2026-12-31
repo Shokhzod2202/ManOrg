@@ -7033,6 +7033,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/sales/pos-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look at a kiosk's or POS's sales file before recording it (decided 2026-12-30)
+         * @description Changes nothing. Says which of the organization's products each item is (barcode first, then product code, then the exact name; two products with one name are never guessed) and which days are in already, by the keys `pos-YYYY-MM-DD`, `pos-YYYY-MM-DD-2` and so on. Record a day with POST /market/stock/out and the next free key; the same key never counts twice. Needs the right to correct stock, like recording sales for an earlier day.
+         */
+        post: operations["marketCheckPosSales"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/sales/redate": {
         parameters: {
             query?: never;
@@ -28832,6 +28852,74 @@ export interface operations {
                                 units?: number;
                             }[];
                             movementIds: string[];
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    marketCheckPosSales: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Each has a barcode, a code or a name. */
+                    items: {
+                        barcode?: string;
+                        code?: string;
+                        name?: string;
+                    }[];
+                    days: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The items in the order given, and the days. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * Format: date
+                         * @description Today where the store is.
+                         */
+                        today: string;
+                        items: {
+                            /** Format: uuid */
+                            productId: string | null;
+                            name?: string;
+                            unitsPerScan?: number;
+                            /** @enum {string} */
+                            by?: "barcode" | "code" | "name";
+                            /** @enum {string} */
+                            reason?: "unknown" | "several";
+                        }[];
+                        days: {
+                            /** Format: date */
+                            day: string;
+                            /** @description The highest import number so far. */
+                            parts: number;
+                            productIds: string[];
+                            /** Format: date-time */
+                            importedAt: string | null;
+                            /** @description Units sold that day recorded another way (by hand, or an import with another key), so perhaps the same sales. */
+                            otherUnits: number;
+                            /** @description Units sold in the client app, which the till never saw. */
+                            appUnits: number;
                         }[];
                     };
                 };

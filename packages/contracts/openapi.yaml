@@ -14084,6 +14084,88 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /market/sales/pos-check:
+    post:
+      operationId: marketCheckPosSales
+      summary: Look at a kiosk's or POS's sales file before recording it (decided 2026-12-30)
+      description: >-
+        Changes nothing. Says which of the organization's products each item is (barcode first, then
+        product code, then the exact name; two products with one name are never guessed) and which
+        days are in already, by the keys `pos-YYYY-MM-DD`, `pos-YYYY-MM-DD-2` and so on. Record a day
+        with POST /market/stock/out and the next free key; the same key never counts twice. Needs
+        the right to correct stock, like recording sales for an earlier day.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items, days]
+              properties:
+                items:
+                  type: array
+                  maxItems: 2000
+                  description: Each has a barcode, a code or a name.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      barcode: { type: string, maxLength: 64 }
+                      code: { type: string, maxLength: 64 }
+                      name: { type: string, maxLength: 200 }
+                days: { type: array, maxItems: 400, items: { type: string, format: date } }
+      responses:
+        '200':
+          description: The items in the order given, and the days.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [today, items, days]
+                properties:
+                  today: { type: string, format: date, description: Today where the store is. }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [productId]
+                      properties:
+                        productId: { type: [string, 'null'], format: uuid }
+                        name: { type: string }
+                        unitsPerScan: { type: integer }
+                        by: { type: string, enum: [barcode, code, name] }
+                        reason: { type: string, enum: [unknown, several] }
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [day, parts, productIds, importedAt, otherUnits, appUnits]
+                      properties:
+                        day: { type: string, format: date }
+                        parts: { type: integer, description: The highest import number so far. }
+                        productIds: { type: array, items: { type: string, format: uuid } }
+                        importedAt: { type: [string, 'null'], format: date-time }
+                        otherUnits:
+                          type: integer
+                          description: >-
+                            Units sold that day recorded another way (by hand, or an import with
+                            another key), so perhaps the same sales.
+                        appUnits:
+                          type: integer
+                          description: Units sold in the client app, which the till never saw.
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /market/sales/redate:
     post:
       operationId: marketRedateSales
