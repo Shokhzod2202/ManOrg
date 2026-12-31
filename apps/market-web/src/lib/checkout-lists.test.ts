@@ -32,6 +32,14 @@ it('shows Pickup to staff only once the store takes orders for it', () => {
   expect(ids(false, true)).toContain('pickup');
 });
 
+it('shows Wanted to staff only once the store turned it on', () => {
+  const ids = (on: boolean, runs: boolean) =>
+    shownSubs(SUBS.clients, 'messages', { ask: on }, runs).map((x) => x.id);
+  expect(ids(false, false)).not.toContain('wanted');
+  expect(ids(true, false)).toContain('wanted');
+  expect(ids(false, true)).toContain('wanted');
+});
+
 it('moves a day over the end of a month', () => {
   expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
   expect(shiftDay('2027-03-01', -1)).toBe('2027-02-28');

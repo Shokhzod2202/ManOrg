@@ -9,7 +9,14 @@ import { askToSignIn, storePath } from '../lib/guest';
 import { t } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { BAR_EVENT, lastStore, rememberStore, STORE_EVENT } from '../lib/store-choice';
-import { insideStore, purchaseId, storeChatId, storePageId, storePickupId } from '../lib/tabs';
+import {
+  insideStore,
+  purchaseId,
+  storeAskId,
+  storeChatId,
+  storePageId,
+  storePickupId,
+} from '../lib/tabs';
 import type { StorePage, StoreRow } from '../lib/types';
 import { useUnread } from '../lib/unread';
 
@@ -51,6 +58,7 @@ export function AppBar({ path, backHref }: { path: string; backHref?: string | n
     storeChatId(path) ??
     storePageId(path) ??
     storePickupId(path) ??
+    storeAskId(path) ??
     (path === '/app/basket' ? search.get('store') : null) ??
     purchaseStore;
   const waitingForStore = Boolean(receipt) && !purchaseStore;

@@ -134,6 +134,12 @@ export const LINES: Record<string, (p: Payload) => Msg> = {
       : p.reason
         ? ['The store could not take your pickup order: {reason}', { reason: p.reason }]
         : ['The store could not take your pickup order.'],
+  'client.item_request': (p) =>
+    p.status === 'arrived'
+      ? ['What you asked for is in the store now: {text}', { text: p.text }]
+      : p.note
+        ? ['The store will not bring in {text}: {note}', { text: p.text, note: p.note }]
+        : ['The store will not bring in {text}.', { text: p.text }],
   'client.refund_decided': (p) =>
     p.approved
       ? ['Your refund was approved.']
