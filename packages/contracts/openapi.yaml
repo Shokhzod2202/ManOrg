@@ -18830,6 +18830,167 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /client/pickup-orders:
+    get:
+      operationId: listClientPickupOrders
+      summary: The client's orders for pickup, at every store
+      description: >-
+        Roadmap "Pre-order and pickup" (2026-12-30): open orders first by pickup time, then the
+        latest 20 closed ones. Only the client's own.
+      tags:
+        - client
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PickupOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /client/stores/{storeId}/pickup-orders:
+    post:
+      operationId: placeClientPickupOrder
+      summary: Order ahead for pickup
+      description: >-
+        Roadmap "Pre-order and pickup" (2026-12-30). Nothing is paid ahead and no stock moves: the
+        client pays at the store as always. Products are those the store shows in HayPay (menu, new
+        products, app prices; others 404), at today's prices. pickupAt is 15 minutes to 7 days from
+        now (400 fields.pickupAt). 409 PICKUP_OFF when the store does not take them, 409
+        TOO_MANY_OPEN with 5 open ones. Staff are notified. Audited.
+      tags:
+        - client
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lines, pickupAt]
+              properties:
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [productId, quantity]
+                    properties:
+                      productId: { type: string, format: uuid }
+                      quantity: { type: integer, minimum: 1, maximum: 99 }
+                pickupAt: { type: string, format: date-time }
+                note: { type: string, maxLength: 300 }
+      responses:
+        '201':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    $ref: '#/components/schemas/PickupOrder'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/pickup-orders/{id}/cancel:
+    post:
+      operationId: cancelClientPickupOrder
+      summary: Cancel an own order for pickup
+      description: >-
+        Until it is handed over or declined (409 PICKUP_CLOSED). The store's staff are told. Audited.
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    $ref: '#/components/schemas/PickupOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /client/pickup-orders/{id}/basket:
+    post:
+      operationId: putClientPickupOrderInBasket
+      summary: Put an order for pickup in the basket, to pay for it
+      description: >-
+        At the store the ordered products go into the basket at today's prices and are paid as
+        always. A product already in the basket is not added twice, so sending it again adds
+        nothing; skipped counts products no longer sold in the app. 409 PICKUP_CLOSED for a closed
+        order.
+      tags:
+        - client
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [skipped, basket]
+                properties:
+                  skipped: { type: integer }
+                  basket: { type: object, additionalProperties: true }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /client/coupons:
     get:
       operationId: listClientCoupons
@@ -19055,6 +19216,12 @@ paths:
                   unreadMessages:
                     type: integer
                     description: Clients' messages nobody at the store has read yet (2026-12-10).
+                  pickupOrders:
+                    type: integer
+                    description: Orders for pickup nobody answered yet (2026-12-30).
+                  pickup:
+                    type: boolean
+                    description: Whether the store takes orders for pickup (2026-12-30).
                   ready:
                     type: boolean
         '401':
@@ -21001,6 +21168,140 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /checkout/pickup-orders:
+    get:
+      operationId: listPickupOrders
+      summary: Orders clients placed for pickup
+      description: >-
+        Roadmap "Pre-order and pickup" (2026-12-30): open (placed or ready, by pickup time) or done
+        (latest 100), for the store's staff who check transfers. enabled says whether clients can
+        order now.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, done]
+            default: open
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, orders]
+                properties:
+                  enabled: { type: boolean }
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PickupOrder'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/pickup-orders/switch:
+    put:
+      operationId: turnPickupOrders
+      summary: Take orders for pickup, or stop taking them
+      description: >-
+        Admins only; off until turned on. Off, clients cannot order; orders already placed stay.
+        Audited.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: { type: boolean }
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /checkout/pickup-orders/{id}/answer:
+    post:
+      operationId: answerPickupOrder
+      summary: Say an order is ready, handed over or declined
+      description: >-
+        ready (from placed) and declined (with a reason the client sees) notify the client;
+        collected closes it when it is handed over. It records no sale: the client pays in HayPay
+        or at the till. 409 PICKUP_CLOSED when it was already answered so or closed. Audited.
+      tags:
+        - checkout
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [status]
+              properties:
+                status: { type: string, enum: [ready, collected, declined] }
+                reason: { type: string, minLength: 1, maxLength: 300 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order:
+                    $ref: '#/components/schemas/PickupOrder'
+        '400':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /checkout/refund-requests:
     get:
       operationId: listRefundRequests
@@ -22204,6 +22505,45 @@ components:
         createdAt:
           type: string
           format: date-time
+    PickupOrder:
+      description: >-
+        An order placed ahead in HayPay. store is there for the client, client for the store.
+      type: object
+      required: [id, status, pickupAt, note, total, declineReason, answeredAt, createdAt, lines]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [placed, ready, collected, declined, cancelled] }
+        pickupAt: { type: string, format: date-time }
+        note: { type: [string, 'null'] }
+        total: { type: integer }
+        declineReason: { type: [string, 'null'] }
+        answeredAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+        store:
+          type: object
+          required: [id, name, address]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            address: { type: [string, 'null'] }
+        client:
+          type: object
+          required: [userId, name]
+          properties:
+            userId: { type: string, format: uuid }
+            name: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [id, productId, name, quantity, unitPrice, lineTotal]
+            properties:
+              id: { type: string, format: uuid }
+              productId: { type: string, format: uuid }
+              name: { type: string }
+              quantity: { type: integer }
+              unitPrice: { type: integer }
+              lineTotal: { type: integer }
     ClientPurchase:
       type: object
       required:

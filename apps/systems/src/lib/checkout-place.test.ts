@@ -31,6 +31,7 @@ describe('which Handheld checkout lists the app draws', () => {
   it('leaves the other lists to the website', () => {
     expect(drawn('/app/checkout?tab=setup&sub=account', admin)).toBe(false);
     expect(drawn('/app/checkout?tab=payments&sub=sms', admin)).toBe(false);
+    expect(drawn('/app/checkout?tab=payments&sub=pickup', admin)).toBe(false);
   });
   it('never draws a list the person may not see', () => {
     // Refunds are for admins: a Manager gets Clients instead, other staff get Messages.
