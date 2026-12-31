@@ -82,7 +82,8 @@ page is a record, not a plan of work.
   then voice with the browser's own speech-to-text and text-to-speech (free, no server). For
   demos, a free AI tier (for example Gemini or Groq) is an option, not a choice. Related: the AI
   tools in [`mcp/CONNECT-AI.md`](mcp/CONNECT-AI.md) (stock status, products) and store prices in
-  `docs/client/MANUAL.md` (CL-8). Status: **idea**.
+  `docs/client/MANUAL.md` (CL-8). Status: **base version built** (text, without an AI service;
+  [decision](decisions/2026-12-30-ask-the-store.md)); voice and camera are ideas.
 
 - **Shelf locations (optional, per shop).** Problem: the Store AI can only say where an item is if
   the shop records it, and shops will only record it if it is quick. Idea: a switch each shop

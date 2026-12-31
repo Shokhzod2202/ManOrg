@@ -45,6 +45,8 @@ interface Summary {
   unreadMessages?: number;
   pickup?: boolean;
   pickupOrders?: number;
+  ask?: boolean;
+  itemRequests?: number;
 }
 
 /**
@@ -76,6 +78,7 @@ function Lists({ path, bottom }: PageProps) {
   const toGlance = glance.data?.open?.toGlance ?? 0;
   const unread = s?.unreadMessages ?? 0;
   const pickups = s?.pickupOrders ?? 0;
+  const wanted = s?.itemRequests ?? 0;
   const refunds = admin ? (s?.refundRequests ?? 0) : 0;
   const readSummary = summary.reload;
   const readGlance = glance.reload;
@@ -89,7 +92,8 @@ function Lists({ path, bottom }: PageProps) {
       payments: toGlance + pickups,
       pickup: pickups,
       coupons: toGlance,
-      clients: id === 'clients' ? unread + refunds : 0,
+      clients: id === 'clients' ? unread + refunds + wanted : 0,
+      wanted,
       messages: unread,
       refunds,
     })[id as string] ?? 0;
@@ -185,6 +189,7 @@ function Lists({ path, bottom }: PageProps) {
                 ['glance', toGlance, t('Coupons to glance at'), () => show('payments', 'coupons')],
                 ['refunds', refunds, t('Refund requests'), () => show('clients', 'refunds')],
                 ['messages', unread, t('Unread messages'), () => show('clients', 'messages')],
+                ['wanted', wanted, t('Items clients asked for'), () => show('clients', 'wanted')],
               ]}
               waiting={s?.waiting ?? 0}
               onChange={changed}

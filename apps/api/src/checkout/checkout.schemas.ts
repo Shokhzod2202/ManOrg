@@ -235,3 +235,27 @@ export const pickupAnswerSchema = z
 export type PickupAnswerInput = z.infer<typeof pickupAnswerSchema>;
 
 export const pickupSwitchSchema = z.strictObject({ enabled: z.boolean() });
+
+/** Roadmap "Store AI for shoppers", base version. */
+export const askSchema = z.strictObject({ q: z.string().trim().min(1).max(120) });
+export type AskQuery = z.infer<typeof askSchema>;
+
+export const itemRequestSchema = z.strictObject({
+  text: z.string().trim().min(2).max(120),
+  productId: z.uuid().optional(),
+});
+export type ItemRequestInput = z.infer<typeof itemRequestSchema>;
+
+export const itemRequestListSchema = z.strictObject({
+  filter: z.enum(['open', 'done']).default('open'),
+});
+export type ItemRequestListQuery = z.infer<typeof itemRequestListSchema>;
+
+export const itemRequestAnswerSchema = z.strictObject({
+  ids: z.array(z.uuid()).min(1).max(200),
+  status: z.enum(['arrived', 'declined']),
+  note: z.string().trim().min(1).max(200).optional(),
+});
+export type ItemRequestAnswerInput = z.infer<typeof itemRequestAnswerSchema>;
+
+export const askSwitchSchema = z.strictObject({ enabled: z.boolean() });

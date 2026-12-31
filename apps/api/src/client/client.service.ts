@@ -644,6 +644,8 @@ export class ClientService {
       transferDiscount: settings.transferDiscountBp / 100,
       /** Roadmap "Pre-order and pickup": the store takes orders ahead. */
       pickup: settings.pickupEnabled,
+      /** Roadmap "Store AI for shoppers": the store answers what it has. */
+      ask: settings.askEnabled,
       // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
       menu: menu
         .map((m) => card(m.productId))
