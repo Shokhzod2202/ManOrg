@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { formatDate, type Schemas, today } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { pinnedTasks } from '../../lib/my-output';
 import { useApi } from '../../lib/use-api';
 
 type Task = Schemas['Task'];
 
 /** Decided 2026-12-03: at most three here, so the output inputs stay near the top. */
 const SHOWN = 3;
-const rank = (x: Task, day: string) => (x.dueDate === day ? 0 : x.dueDate ? 1 : 2);
 
 /**
  * Decided 2026-11-30: the person's tasks for today and the ones not done yet stay pinned on top
@@ -19,14 +19,8 @@ const rank = (x: Task, day: string) => (x.dueDate === day ? 0 : x.dueDate ? 1 : 
 export function PinnedTasks() {
   const { data } = useApi<{ items: Task[] }>('/tasks?status=open&type=general', 60_000);
   const day = today();
-  const mine = (data?.items ?? [])
-    .filter((x) => !x.dueDate || x.dueDate <= day)
-    // Today's first, then the most recently missed: with only three shown, old misses wait on Tasks.
-    .sort(
-      (a, b) => rank(a, day) - rank(b, day) || (b.dueDate ?? '').localeCompare(a.dueDate ?? ''),
-    );
+  const { mine, late } = pinnedTasks(data?.items ?? [], day);
   if (!mine.length) return null;
-  const late = mine.filter((x) => x.dueDate && x.dueDate < day).length;
   return (
     <section
       className={late ? 'card pinned-tasks late' : 'card pinned-tasks'}

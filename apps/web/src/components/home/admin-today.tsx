@@ -4,14 +4,14 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useSession } from '../../lib/session';
 import { MyPunchCard } from './punch-card';
-import { formatDate, formatMinutes, formatTime, type Schemas } from '../../lib/api';
+import { formatDate, formatMinutes, formatTime } from '../../lib/api';
+import { DELIVERY_STAGE, type ProducerDay, waitingTiles } from '../../lib/producer-today';
 import { useApi } from '../../lib/use-api';
 import { OrdersBoard } from '../orders/board';
 import { Empty, ErrorBox, Flag, Loading, PageHead } from '../ui';
 import { StoreAppLink } from '../store-app-link';
 import { flagText, t } from '../../lib/i18n';
 
-type Today = Schemas['TodayDashboard'];
 interface DeliveryRow {
   id: string;
   contractor: { id: string; name: string };
@@ -31,51 +31,16 @@ interface TotalRow {
   quantity: number;
 }
 
-const STATUS: Record<string, string> = {
-  not_started: 'Not started',
-  draft: 'Draft',
-  completed: 'Waiting for store',
-  confirmed: 'Confirmed',
-  change_requested: 'Change requested',
-};
-
 /** DSH-1: everything an admin needs today on one screen, refreshed every 30 seconds. */
 export function AdminToday() {
   // Decided 2026-11-29: contractor admins use this for their staff, without the selling parts.
   const { membership, provider } = useSession();
-  const { data, error, loading, reload } = useApi<Today>('/dashboard/today', 30_000);
+  const { data, error, loading, reload } = useApi<ProducerDay>('/dashboard/today', 30_000);
   // Decided 2026-11-28: tapping "On shift now" shows who, since when and for how long.
   const [showShift, setShowShift] = useState(false);
   if (loading && !data) return <Loading />;
   if (!data) return <ErrorBox error={error} onRetry={reload} />;
-  const w = data.waiting;
-  const waiting = [
-    { n: w.applications ?? 0, label: 'Applications', href: '/app/people' },
-    { n: w.punchChangeRequests ?? 0, label: 'Punch change requests', href: '/app/shifts' },
-    ...(provider
-      ? [
-          { n: w.orderChangeRequests ?? 0, label: 'Order changes', href: '/app/orders' },
-          {
-            n: w.deliveryChangeRequests ?? 0,
-            label: 'Delivery changes',
-            // Decided 2026-11-29: opens the delivery waiting for an answer, on its own day.
-            href: '/app/deliveries?changes=1',
-          },
-        ]
-      : []),
-    // Decided 2026-12-06: a store has no ingredient orders; they are bakery production.
-    ...(provider
-      ? [
-          {
-            n: w.ingredientOrders ?? 0,
-            label: 'Ingredient orders',
-            href: '/app/ingredient-orders',
-            // Decided 2026-12-03: a red mark with how many wait to be bought.
-            alert: w.ingredientOrdersToBuy ?? 0,
-          },
-        ]
-      : []),
-  ];
+  const waiting = waitingTiles(data.waiting, provider);
   const deliveries = data.deliveriesToday as unknown as DeliveryRow[];
   const tasks = (data.tasks.due ?? []) as unknown as TaskRow[];
   const output = data.outputTotals as unknown as TotalRow[];
@@ -98,12 +63,8 @@ export function AdminToday() {
           <span>{t('On shift now')}</span>
         </button>
         {waiting.map((k) => (
-          <Link
-            key={k.href}
-            className={'alert' in k && k.alert ? 'kpi kpi-alert' : 'kpi'}
-            href={k.href}
-          >
-            {'alert' in k && k.alert ? (
+          <Link key={k.href} className={k.alert ? 'kpi kpi-alert' : 'kpi'} href={k.href}>
+            {k.alert ? (
               <span
                 className="kpi-mark"
                 data-testid="kpi-mark"
@@ -186,17 +147,7 @@ export function AdminToday() {
                           : '—'}
                       </td>
                       <td data-label={t('Status')}>
-                        <span
-                          className={
-                            d.status === 'confirmed'
-                              ? 'pill ok'
-                              : d.status === 'change_requested'
-                                ? 'pill warn'
-                                : 'pill'
-                          }
-                        >
-                          {t(STATUS[d.status] ?? d.status)}
-                        </span>
+                        <Stage status={d.status} />
                       </td>
                     </tr>
                   ))}
@@ -274,8 +225,13 @@ const localDay = (iso: string, timeZone = 'Asia/Seoul') =>
     day: '2-digit',
   }).format(new Date(iso));
 
+function Stage({ status }: { status: string }) {
+  const [label, tone] = DELIVERY_STAGE[status] ?? [status, 'grey'];
+  return <span className={tone === 'grey' ? 'pill' : `pill ${tone}`}>{t(label)}</span>;
+}
+
 /** Who is on shift now: status, when they started (with the day if not today) and time worked. */
-function OnShiftTable({ rows, today }: { rows: Today['onShift']; today: string }) {
+function OnShiftTable({ rows, today }: { rows: ProducerDay['onShift']; today: string }) {
   if (!rows.length) return <Empty>{t('Nobody is on shift.')}</Empty>;
   return (
     <table className="t cards">

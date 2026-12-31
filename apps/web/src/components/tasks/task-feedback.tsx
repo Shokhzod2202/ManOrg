@@ -4,20 +4,11 @@ import { type FormEvent, useState } from 'react';
 import { type ApiError, formatDay, formatTime, post, put, type Schemas } from '../../lib/api';
 import { t } from '../../lib/i18n';
 import { useSession } from '../../lib/session';
+import { emojiOf, REACTIONS } from '../../lib/task-rules';
 import { ErrorBox } from '../ui';
 
 type Task = Schemas['Task'];
 type Kind = Schemas['TaskReactionKind'];
-
-/** Decided 2026-12-04: the reactions people can leave on a done task. */
-export const REACTIONS: { kind: Kind; emoji: string; label: string }[] = [
-  { kind: 'thumbs_up', emoji: '👍', label: 'Good' },
-  { kind: 'clap', emoji: '👏', label: 'Well done' },
-  { kind: 'heart', emoji: '❤️', label: 'Love it' },
-  { kind: 'fire', emoji: '🔥', label: 'Great' },
-  { kind: 'thumbs_down', emoji: '👎', label: 'Not good' },
-];
-export const emojiOf = (k: unknown) => REACTIONS.find((r) => r.kind === k)?.emoji ?? '';
 
 /**
  * Decided 2026-12-04: under a done task, reactions and comments. Anyone who sees the task reacts,

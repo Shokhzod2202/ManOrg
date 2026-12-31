@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type Flag,
+  flagsShown,
+  flagText,
   fromField,
+  hasShift,
   moveBy,
   type PunchEvent,
   rangeOf,
   requestTimes,
   resumeIds,
+  sameTimes,
+  type ShiftDay,
   toField,
 } from './shift-days';
 
@@ -43,4 +49,45 @@ describe('shift calendar dates', () => {
       'c',
     ]);
   });
+});
+
+describe('what a day of the calendar shows', () => {
+  const away: Flag = { code: 'OUTSIDE_BAKERY', message: '', action: 'end', distanceM: 250 };
+  const day: ShiftDay = {
+    date: '2026-12-29',
+    planned: {
+      startDate: '2026-12-29',
+      endDate: '2026-12-29',
+      startTime: '09:00',
+      endTime: '18:00',
+    },
+    sessions: [],
+    workedMinutes: 0,
+    flags: [{ code: 'MISSING_PUNCH', message: '' }, away],
+  };
+
+  it('hides the plan and its marks together, but never "away from the workplace"', () => {
+    expect(flagsShown(day, true)).toHaveLength(2);
+    expect(flagsShown(day, false)).toEqual([away]);
+    expect(hasShift(day, true)).toBe(true);
+    expect(hasShift(day, false)).toBe(false);
+    expect(hasShift(undefined, true)).toBe(false);
+  });
+
+  it('says each mark with its numbers', () => {
+    expect(flagText(away)).toBe('Ended away from the workplace (about 250 m away).');
+    expect(flagText({ code: 'LATE_START', message: '', minutes: 7 })).toBe(
+      'Started 7 minutes late.',
+    );
+    expect(flagText({ code: 'NEW_ONE', message: 'From the server.' })).toBe('From the server.');
+  });
+});
+
+it('says a week in as few lines as it takes, from Monday', () => {
+  const d = (weekday: number, startTime: string) => ({ weekday, startTime, endTime: '18:00' });
+  expect(sameTimes([d(0, '10:00'), d(1, '09:00'), d(2, '09:00'), d(6, '10:00')])).toEqual([
+    { times: '09:00–18:00', days: [1, 2] },
+    { times: '10:00–18:00', days: [6, 0] },
+  ]);
+  expect(sameTimes([])).toEqual([]);
 });

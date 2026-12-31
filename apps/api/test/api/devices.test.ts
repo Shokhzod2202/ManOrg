@@ -9,7 +9,13 @@ import { asOwner, disconnectDatabases, resetDatabase } from '../helpers/db';
 import { buildWorld, type World } from '../helpers/world';
 
 /** Stand-in for Expo's push service. */
-let pushes: { to: string; title: string; body: string; data: Record<string, unknown> }[][] = [];
+let pushes: {
+  to: string;
+  title: string;
+  body: string;
+  categoryId?: string;
+  data: Record<string, unknown>;
+}[][] = [];
 let mode: 'ok' | 'down' | 'gone' = 'ok';
 let fake: Server;
 let app: INestApplication;
@@ -17,6 +23,7 @@ let api: Api;
 let w: World;
 let push: PushService;
 const TOKEN = 'ExponentPushToken[test-phone-0001]';
+const ADMIN_TOKEN = 'ExponentPushToken[test-phone-0002]';
 
 beforeAll(async () => {
   fake = createServer((req, res) => {
@@ -109,6 +116,49 @@ describe('phone push (spec section 9)', () => {
     expect(await push.sendPending()).toBe(0);
     // An in-app-only type (task completed goes to admins in-app) never pushes.
     expect(pushes).toHaveLength(1);
+  });
+
+  it('names the buttons for what can be answered at once, and only there', async () => {
+    await api
+      .as(w.a.admin)
+      .post('/me/devices')
+      .send({ token: ADMIN_TOKEN, platform: 'ios', app: 'systems' })
+      .expect(204);
+    const rows: [string, object][] = [
+      ['checkout.transfer', { purchaseId: 'p', amount: 20000 }],
+      ['payment.submitted', { paymentId: 'p', amount: 20000 }],
+      ['application.created', { applicationId: 'a', kind: 'employee', name: 'Mina' }],
+      // Approved together with its price tier, so not from a button.
+      ['application.created', { applicationId: 'b', kind: 'contractor', name: 'Mart' }],
+      ['chat.message', { partnerId: 's', partnerName: 'Mart', preview: 'Hello' }],
+      ['order.change_requested', { orderId: 'o' }],
+    ];
+    await asOwner({ organizationId: null, userId: w.a.admin.userId }, async (tx) => {
+      for (const [i, [type, payload]] of rows.entries())
+        await tx.notification.create({
+          data: {
+            userId: w.a.admin.userId,
+            organizationId: w.a.id,
+            type,
+            payload,
+            createdAt: new Date(Date.now() + i),
+          },
+        });
+    });
+    await push.sendPending();
+    const mine = pushes.flat().filter((p) => p.to === ADMIN_TOKEN);
+    expect(mine.map((p) => p.categoryId ?? null)).toEqual([
+      'approve',
+      'approve',
+      'approve',
+      null,
+      'reply',
+      null,
+    ]);
+    // Ids only in the data; nothing falls back to the raw name of the event.
+    expect(JSON.stringify(mine[0]!.data)).not.toContain('20000');
+    expect(mine[5]!.body).toBe('A store asked to change an order.');
+    await api.as(w.a.admin).post('/me/devices/remove').send({ token: ADMIN_TOKEN }).expect(204);
   });
 
   it('tries three times, then leaves it to the in-app inbox', async () => {

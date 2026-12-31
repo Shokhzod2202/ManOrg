@@ -2,17 +2,10 @@
 import { useState } from 'react';
 import { ErrorNote } from './ui';
 import { post } from '../lib/api';
+import type { ClientMembership } from '../lib/checkout-clients';
 import { shortDate, won } from '../lib/format';
 import { t } from '../lib/i18n';
 import { useAction } from '../lib/use-load';
-
-export interface ClientMembership {
-  on: boolean;
-  days: number;
-  until: string | null;
-  /** Won that would go back if the store ended it now. */
-  unused: number;
-}
 
 /**
  * Decided 2026-12-30: a client's membership at this store. Admins give one free or end one early;

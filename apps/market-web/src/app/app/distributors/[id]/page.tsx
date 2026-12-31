@@ -41,6 +41,7 @@ import {
 } from '../../../../lib/suppliers';
 import { useAction, useLoad } from '../../../../lib/use-load';
 import { shortDate } from '../../../../lib/format';
+import { openOrders } from '../../../../lib/invoice-rules';
 import { mark, t } from '../../../../lib/i18n';
 
 type Tab = 'catalog' | 'invoices' | 'finance' | 'chat' | 'documents';
@@ -239,10 +240,7 @@ function SupplierInvoices({ s, storeName }: { s: Supplier; storeName: string }) 
   const [days, setDays] = useState(90);
   const orders = useStoreOrders(s.organization.id);
   const invoices = useInvoices([supplierParty(s)], days);
-  const delivered = new Set((invoices.data ?? []).map((i) => `${i.supplier.id}${i.deliveryDate}`));
-  const open = (orders.data ?? []).filter(
-    (o) => o.status === 'placed' && !delivered.has(`${o.provider.id}${o.deliveryDate}`),
-  );
+  const open = openOrders(orders.data ?? [], invoices.data ?? []);
   return (
     <div className="stack">
       {open.length ? (

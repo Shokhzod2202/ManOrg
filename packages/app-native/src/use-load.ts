@@ -28,6 +28,24 @@ export const messageOf = (e: unknown): string =>
  * the copy stays, marked with its time. A null path asks for nothing.
  */
 export function useLoad<T>(path: string | null): LoadState<T> {
+  return useRead<T>(path, api.get<T>);
+}
+
+/** The same for several paths read together, e.g. one list per supplier: all of them or none. */
+export function useLoadAll<T>(paths: string[] | null): LoadState<T[]> {
+  return useRead<T[]>(paths && ['', ...paths].join('|'), (key) =>
+    Promise.all(
+      key
+        .split('|')
+        .slice(1)
+        .map((p) => api.get<T>(p)),
+    ),
+  );
+}
+
+function useRead<T>(path: string | null, read: (path: string) => Promise<T>): LoadState<T> {
+  const how = useRef(read);
+  how.current = read;
   const first = path ? copies.peek<T>(keyOf(path)) : null;
   const [data, setState] = useState<T | null>(first?.data ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +64,7 @@ export function useLoad<T>(path: string | null): LoadState<T> {
     if (!path) return;
     setLoading(true);
     try {
-      const fresh = await api.get<T>(path);
+      const fresh = await how.current(path);
       void copies.write(keyOf(path), fresh);
       if (shown.current !== path) return;
       setState(fresh);

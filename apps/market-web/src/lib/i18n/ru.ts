@@ -617,8 +617,8 @@ export const ru: Record<string, string> = {
   'Learn more': 'Подробнее',
   'Less {label}': 'Меньше {label}',
   'Less {names}': 'Меньше {names}',
-  Light: 'Светлая',
-  'Light off': 'Светлая без яркости',
+  Light: 'Подсветка',
+  'Light off': 'Выключить подсветку',
   'List us in the distributor directory so stores can find us':
     'Показывать нас в каталоге дистрибьюторов, чтобы магазины могли нас найти',
   'Loading…': 'Загрузка…',
@@ -1279,7 +1279,7 @@ export const ru: Record<string, string> = {
     '{name} будет работать в одной из ваших компаний через HAYDAR с доступом, который вы выберете здесь. Оно никогда ничего не удаляет, и вы можете убрать его в любой момент в «Ключах ИИ-ассистента».',
   '{n} day': '{n} день',
   '{n} days': '{n} дней',
-  '{n} days before': 'За {n} дн. до',
+  '{n} days before': 'за {n} дн. до',
   '{n} in': 'Пришло: {n}',
   '{n} item': '{n} позиция',
   '{n} items': '{n} позиций',
@@ -2216,6 +2216,7 @@ export const ru: Record<string, string> = {
   'per box of {n}': 'за коробку по {n}',
   'per item': 'за штуку',
   '{n} orders': '{n} заказов',
+  'few: {n} orders': '{n} заказа',
   '{n} products in your basket': 'Товаров в корзине: {n}',
   '{n} stores asked to buy': 'Хотят покупать: {n} магазинов',
   '{n} views': 'Просмотров: {n}',
@@ -2836,6 +2837,7 @@ export const ru: Record<string, string> = {
   'tab: Scan': 'Сканер',
   'tab: Orders': 'Заказы',
   'tab: Invoices': 'Счета',
+  'tab: Documents': 'Файлы',
   // Decided 2026-12-15: Russian counts 2-4 in a form of its own (see countKey).
   'few: {n} days': '{n} дня',
   'few: {n} items': '{n} позиции',
@@ -3048,7 +3050,7 @@ export const ru: Record<string, string> = {
   'Old invoices and payments stay under Find suppliers → Disconnected. You can ask to connect again later.':
     'Старые счета и платежи останутся в разделе «Найти поставщиков» → «Отключённые». Позже можно снова запросить подключение.',
   'Disconnected on {date}. Old invoices and payments only.':
-    'Отключён {date}. Только старые счета и платежи.',
+    'Отключён {date}: только старые счета и платежи.',
   'Connect again': 'Подключиться снова',
   Disconnected: 'Отключённые',
   'Disconnected. Its old invoices and payments are below.':
@@ -3166,6 +3168,7 @@ export const ru: Record<string, string> = {
   'Start shift works within {m} m of your workplace.':
     'Начать смену можно в пределах {m} м от рабочего места.',
   'Checking where you are…': 'Проверяем, где вы…',
+  '{h} h {m}': '{h} ч {m}',
   '{h} h {m} min': '{h} ч {m} мин',
   'about 1 day left': 'осталось около 1 дн.',
   'Add {name} to truck': 'Добавить на машину: {name}',
@@ -3410,6 +3413,13 @@ export const ru: Record<string, string> = {
   'Let your AI assistant record the shelves': 'Поручите запись полок ИИ-помощнику',
   'Copy this prompt, then give your assistant a list or photos of your shelves.':
     'Скопируйте этот текст и дайте помощнику список или фото полок.',
+  Accepted: 'Принято',
+  Unpaid: 'Не оплачено',
+  Increase: 'Больше',
+  Decrease: 'Меньше',
+  '{n} change': '{n} изменение',
+  '{n} changes': '{n} изменений',
+  'few: {n} changes': '{n} изменения',
   // Membership
   Membership: 'Членство',
   'Until {date}': 'До {date}',
