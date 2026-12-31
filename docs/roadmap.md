@@ -100,8 +100,8 @@ page is a record, not a plan of work.
   store, with a warning or block when it is reached. Status: **partly built**
   ([`decisions/2026-12-30-credit-limits.md`](decisions/2026-12-30-credit-limits.md)); a limit
   suggested from how a store pays is an idea.
-- **Sales analytics.** Status: **partly built** (sales reports); per-store and per-product trends
-  are ideas.
+- **Sales analytics.** Status: **partly built** (sales reports; per-store and per-product trends,
+  [decision](decisions/2026-12-30-distributor-trends.md)).
 - **Delivery route planning.** Problem: drivers plan routes by memory. Idea: order the day's
   deliveries on the map. Status: **built (base version)**, [decision](decisions/2026-12-30-delivery-route.md).
 
