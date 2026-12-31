@@ -813,6 +813,17 @@ export const TOOLS: Tool[] = [
     call: (a) => ({ method: 'GET', path: `/market/customers/${a.link_id}/credit` }),
   }),
   tool({
+    name: 'suggest_store_credit',
+    title: 'Suggest a credit limit for a store',
+    description:
+      'A credit limit worth considering for one store, from the last 90 days: the most it owed and then paid back (paidBack) plus its usual delivery (usualDelivery), rounded up to 10,000 won. suggested is null while it has fewer than 3 deliveries or 3 payments, or never paid back all it owed. It changes nothing: say how the number was made, and call set_store_credit only when the person agrees.',
+    input: z.object({ link_id: id('customer link') }),
+    write: false,
+    scope: 'finance',
+    types: ['distributor'],
+    call: (a) => ({ method: 'GET', path: `/market/customers/${a.link_id}/credit/suggestion` }),
+  }),
+  tool({
     name: 'set_store_credit',
     title: "Set a store's credit limit",
     description:

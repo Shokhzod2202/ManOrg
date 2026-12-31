@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { get, put } from '../lib/api';
 import { won } from '../lib/format';
+import { useSmartDefaults } from '../lib/habits';
 import { t } from '../lib/i18n';
 import { useAction, useLoad } from '../lib/use-load';
 import { Switch } from './settings-sections';
@@ -14,6 +15,13 @@ export interface Credit {
   owed: number;
   onOrder: number;
   left: number | null;
+}
+/** GET …/credit/suggestion; the amounts are null while there is too little to go by. */
+interface Suggestion {
+  days: number;
+  paidBack: number | null;
+  usualDelivery: number | null;
+  suggested: number | null;
 }
 
 /**
@@ -89,6 +97,14 @@ function CreditForm({
           onChange={(e) => setText(e.target.value.replace(/\D/g, '').slice(0, 9))}
         />
       </label>
+      <SuggestedLimit
+        linkId={linkId}
+        limit={limit}
+        onUse={(n) => {
+          setText(String(n));
+          act.setError(null);
+        }}
+      />
       {limit !== null ? (
         <Switch
           label={t('Refuse orders over the limit')}
@@ -107,6 +123,58 @@ function CreditForm({
         {t('Save')}
       </button>
     </form>
+  );
+}
+
+/**
+ * Decided 2026-12-31: a limit worth considering, with how it was made. Use only fills the field;
+ * nothing is set until Save. Not shown with Smart defaults off, or once the field says the same.
+ */
+function SuggestedLimit({
+  linkId,
+  limit,
+  onUse,
+}: {
+  linkId: string;
+  limit: number | null;
+  onUse: (n: number) => void;
+}) {
+  const on = useSmartDefaults();
+  const s = useLoad(
+    () =>
+      on ? get<Suggestion>(`/market/customers/${linkId}/credit/suggestion`) : Promise.resolve(null),
+    [linkId, on],
+  ).data;
+  if (!s || s.suggested === null || s.suggested === limit) return null;
+  const { suggested } = s;
+  return (
+    <div className="stack" style={{ gap: 4 }} data-testid="credit-suggestion">
+      <div className="row between">
+        <b>{t('Suggested limit: {amount}', { amount: won(suggested) })}</b>
+        <button
+          type="button"
+          className="ghost small"
+          onClick={() => onUse(suggested)}
+          data-testid="credit-suggestion-use"
+        >
+          {t('Use this')}
+        </button>
+      </div>
+      <span className="muted small">
+        {s.paidBack
+          ? t(
+              'In the last {days} days it owed up to {most} and paid it back. This adds one usual delivery, {usual}.',
+              { days: s.days, most: won(s.paidBack), usual: won(s.usualDelivery ?? 0) },
+            )
+          : t(
+              'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.',
+              {
+                days: s.days,
+                usual: won(s.usualDelivery ?? 0),
+              },
+            )}
+      </span>
+    </div>
   );
 }
 

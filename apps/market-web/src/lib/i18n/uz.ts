@@ -3430,4 +3430,11 @@ export const uz: Record<string, string> = {
   Decrease: 'Kamaytirish',
   '{n} change': '{n} ta o‘zgarish',
   '{n} changes': '{n} ta o‘zgarish',
+  // Suggested credit limit (2026-12-31)
+  'Suggested limit: {amount}': 'Tavsiya etilgan limit: {amount}',
+  'Use this': 'Shuni qo‘yish',
+  'In the last {days} days it owed up to {most} and paid it back. This adds one usual delivery, {usual}.':
+    'Oxirgi {days} kunda qarzi {most} gacha chiqdi va uni to‘ladi. Bunga odatdagi bitta yetkazish qo‘shildi: {usual}.',
+  'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
+    'Oxirgi {days} kunda doim o‘sha kuni to‘ladi. Bu odatdagi bitta yetkazish: {usual}.',
 };

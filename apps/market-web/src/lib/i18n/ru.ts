@@ -3420,4 +3420,11 @@ export const ru: Record<string, string> = {
   '{n} change': '{n} изменение',
   '{n} changes': '{n} изменений',
   'few: {n} changes': '{n} изменения',
+  // Suggested credit limit (2026-12-31)
+  'Suggested limit: {amount}': 'Рекомендуемый лимит: {amount}',
+  'Use this': 'Поставить',
+  'In the last {days} days it owed up to {most} and paid it back. This adds one usual delivery, {usual}.':
+    'За последние {days} дн. долг доходил до {most} и был выплачен. Добавлена одна обычная доставка: {usual}.',
+  'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
+    'За последние {days} дн. всегда платил в тот же день. Это одна обычная доставка: {usual}.',
 };
