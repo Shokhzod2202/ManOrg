@@ -687,6 +687,18 @@ export async function createTenantWithEveryTable(label: string): Promise<TenantF
         purchaseId: purchase.id,
       },
     });
+    // Decided 2026-12-30: a client's membership at the store.
+    await tx.clientMembership.create({
+      data: {
+        ...org,
+        userId: client.id,
+        startsAt: new Date('2026-12-01T00:00:00Z'),
+        endsAt: new Date('2026-12-31T00:00:00Z'),
+        days: 30,
+        price: 5000,
+        discountBp: 500,
+      },
+    });
     // Decided 2026-12-24: a bank deposit name remembered for the client.
     await tx.clientBankName.create({
       data: {

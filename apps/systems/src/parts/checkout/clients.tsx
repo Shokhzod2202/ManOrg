@@ -112,6 +112,7 @@ export function Clients() {
                       <Row wrap gap={6}>
                         <Txt w={700}>{c.name}</Txt>
                         {c.left ? <Pill label={t('Left')} /> : null}
+                        {c.memberUntil ? <Pill kind="ok" label={t('Membership')} /> : null}
                       </Row>
                       <Muted>{t('joined {date}', { date: dayText(c.joinedAt) })}</Muted>
                     </View>

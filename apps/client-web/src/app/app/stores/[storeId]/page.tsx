@@ -4,6 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { ProductTile } from '../../../../components/cards';
 import { Directions } from '../../../../components/directions';
 import { Icon } from '../../../../components/icons';
+import { MembershipCard } from '../../../../components/membership';
 import { Loaded } from '../../../../components/ui';
 import { get } from '../../../../lib/api';
 import { won } from '../../../../lib/format';
@@ -91,6 +92,7 @@ export default function Store() {
               <strong data-testid="store-coupon-balance">{won(p.coupon.balance)}</strong>
             </div>
           )}
+          <MembershipCard page={p} guest={guest} onChanged={() => void state.reload()} />
           {!guest && p.points && (p.points.enabled || p.points.balance !== 0) ? (
             <section className="card stack" data-testid="store-points">
               <div className="row between">

@@ -65,6 +65,13 @@ import { PickupOrdersService } from './pickup-orders.service';
 import { type SettlePayLaterInput, settlePayLaterSchema } from './pay-later.schemas';
 import { PayLaterService } from './pay-later.service';
 import { UnregisteredScansService } from './unregistered-scans.service';
+import {
+  type EndMembershipInput,
+  endMembershipSchema,
+  type GiveMembershipInput,
+  giveMembershipSchema,
+} from './membership.schemas';
+import { MembershipService } from './membership.service';
 
 const uuid = new ParseUUIDPipe();
 
@@ -82,6 +89,7 @@ export class CheckoutController {
     private readonly unregistered: UnregisteredScansService,
     private readonly coupons: CouponOrdersService,
     private readonly payLater: PayLaterService,
+    private readonly memberships: MembershipService,
   ) {}
 
   /** Decided 2026-12-30: purchases clients took to pay later. */
@@ -302,6 +310,31 @@ export class CheckoutController {
   }
 
   /** Decided 2026-12-10 (owner): add or take a client's points, with a reason. */
+  /** Decided 2026-12-30: the store gives a membership, or ends one and gives the unused part back. */
+  @Post('clients/:userId/membership')
+  @HttpCode(200)
+  @RequireOrg('checkout.membership.manage')
+  giveMembership(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(giveMembershipSchema) body: GiveMembershipInput,
+  ) {
+    return this.memberships.give(user, org, userId, body);
+  }
+
+  @Post('clients/:userId/membership/end')
+  @HttpCode(200)
+  @RequireOrg('checkout.membership.manage')
+  endMembership(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @Param('userId', uuid) userId: string,
+    @ZodBody(endMembershipSchema) body: EndMembershipInput,
+  ) {
+    return this.memberships.end(user, org, userId, body);
+  }
+
   @Post('clients/:userId/points-adjust')
   @HttpCode(200)
   @RequireOrg('checkout.points.adjust')

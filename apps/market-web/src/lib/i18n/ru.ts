@@ -3625,6 +3625,28 @@ export const ru: Record<string, string> = {
   'Record {days} · {amount}': 'Записать: {days} · {amount}',
   '{days}, {units} sold, {amount}. Compare the total with your POS.':
     '{days}, {units} шт., {amount}. Сравните итог с кассой.',
+  // Membership
+  Membership: 'Членство',
+  'Until {date}': 'До {date}',
+  'Not a member': 'Не член',
+  '{amount} for the unused days goes back to the client’s coupon balance.':
+    'За неиспользованные дни {amount} вернутся на баланс купонов клиента.',
+  'It was given free, so no money goes back.':
+    'Оно было бесплатным, поэтому деньги не возвращаются.',
+  'Reason, the client sees it when it ends': 'Причина, при завершении её увидит клиент',
+  'Give membership': 'Дать членство',
+  'End membership': 'Завершить членство',
+  'Give free days': 'Дать бесплатно',
+  'End early': 'Завершить раньше',
+  'Offer a membership': 'Предлагать членство',
+  'Clients pay for it from their coupon balance and get a percent off your shelf prices. A lower sale or app price still wins. It never renews by itself.':
+    'Клиенты платят с баланса купонов и получают процент скидки от цен на полке. Если цена по акции или в приложении ниже, действует она. Само не продлевается.',
+  'Price (won)': 'Цена (вон)',
+  'Percent off': 'Скидка, %',
+  'A change is for new members only. Running memberships keep what they were bought for.':
+    'Изменение действует только для новых членов. Текущие членства сохраняют условия покупки.',
+  // Membership length
+  'Lasts (days)': 'Срок (дней)',
   // Suggested credit limit (2026-12-31)
   'Suggested limit: {amount}': 'Рекомендуемый лимит: {amount}',
   'Use this': 'Поставить',

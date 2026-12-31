@@ -8013,6 +8013,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/client/stores/{storeId}/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Buy the store's membership with coupon money (decided 2026-12-30)
+         * @description The client sends the price, days and percent they saw; if the store changed them, nothing is charged (409 MEMBERSHIP_CHANGED). Paid from the coupon balance at this store (422 COUPON_SHORT). It runs for the days shown and never renews by itself; bought again, the next one starts when this one ends, up to a year ahead (409 MEMBERSHIP_LONG). The open basket takes the member prices at once. 409 MEMBERSHIP_OFF when the store has none. Audited as membership.join. Returns the store's page.
+         */
+        post: operations["joinMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/client/stores/{storeId}": {
         parameters: {
             query?: never;
@@ -8022,7 +8042,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay. Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE. Decided 2026-12-30: `payLater` is null while the store has Pay later off, else {max, payBy, blocked, owingId}: the limit in won, the last day to pay for a purchase made today, and why this client cannot use it now (`first`: no paid purchase here yet; `owing`: one is unpaid).
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay. Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE. Decided 2026-12-30: `payLater` is null while the store has Pay later off, else {max, payBy, blocked, owingId}: the limit in won, the last day to pay for a purchase made today, and why this client cannot use it now (`first`: no paid purchase here yet; `owing`: one is unpaid). Decided 2026-12-30: `membership` is null when the store has none, else what it offers (price in coupon money, days, percent off), `until` when this client is a member, the member's own percent, and `wouldHaveSaved`: the won this client would really have saved in the last 30 days. Prices with priceSource `member` are already the member's.
          */
         get: operations["getClientStore"];
         put?: never;
@@ -9011,6 +9031,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/clients/{userId}/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a client a free membership at this store (decided 2026-12-30)
+         * @description Admins only (checkout.membership.manage). The client gets the store's member percent for the days given, after any membership they have. Membership must be on in Setup (409 MEMBERSHIP_OFF). The client is told. Audited as membership.give.
+         */
+        post: operations["giveMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/clients/{userId}/membership/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a client's membership at this store early (decided 2026-12-30)
+         * @description Admins only (checkout.membership.manage). The money for the days not used goes back to the client's coupon balance, rounded in their favour, and the client is told with the reason. 409 NOT_A_MEMBER when there is none. Audited as membership.end.
+         */
+        post: operations["endMembership"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout/clients/{userId}/points-adjust": {
         parameters: {
             query?: never;
@@ -9808,12 +9868,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A store's membership as this client sees it (decided 2026-12-30). */
+        MembershipOffer: {
+            /** @description False when only a running membership is left. */
+            on: boolean;
+            /** @description Coupon money */
+            price: number;
+            days: number;
+            /** @description Percent off the shelf price. */
+            discount: number;
+            /** Format: date-time */
+            until: string | null;
+            myDiscount: number;
+            wouldHaveSaved: number;
+        } | null;
         AskedProduct: {
             /** Format: uuid */
             productId: string;
             name: string;
             imageUrl: string | null;
-            /** @description Won */
+            /** @description Won, today; null when none is set. */
             price: number | null;
             was: number | null;
             /** @enum {string} */
@@ -9984,7 +10058,7 @@ export interface components {
             pack?: string | null;
             price?: number | null;
             /** @enum {string|null} */
-            priceSource?: "app" | "sale" | "shelf" | "scale" | null;
+            priceSource?: "app" | "sale" | "member" | "shelf" | "scale" | null;
             was?: number | null;
             priced: boolean;
             unitsPerScan?: number;
@@ -31524,6 +31598,45 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    joinMembership: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    price: number;
+                    days: number;
+                    /** @description Percent. */
+                    discount: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The store's page, as GET /client/stores/{storeId}. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
     getClientStore: {
         parameters: {
             query?: never;
@@ -31543,6 +31656,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         canScan?: boolean;
+                        membership?: components["schemas"]["MembershipOffer"];
                     } & {
                         [key: string]: unknown;
                     };
@@ -32959,6 +33073,13 @@ export interface operations {
                     payLaterMax?: number;
                     /** @description Days to pay; 1 is by the end of tomorrow. Default 1. Left out keeps it. */
                     payLaterDays?: number;
+                    /** @description Clients may buy a membership with their coupon balance (decided 2026-12-30). Off by default. Turned off, running ones stay until they end. Left out keeps it. */
+                    membership?: boolean;
+                    /** @description Won of coupon money; running memberships keep what they were bought for. */
+                    membershipPrice?: number;
+                    membershipDays?: number;
+                    /** @description Percent off the shelf price for members. A sale or app price that is lower wins; they never add up. */
+                    membershipDiscount?: number;
                 };
             };
         };
@@ -33696,6 +33817,85 @@ export interface operations {
                 content: {
                     "application/json": {
                         ok: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    giveMembership: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    days: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Given. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        until: string;
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    endMembership: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Ended. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Won put back on the coupon balance. */
+                        refunded: number;
                     };
                 };
             };

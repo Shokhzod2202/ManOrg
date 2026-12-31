@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type FormEvent, Suspense, useEffect, useState } from 'react';
 import { BankSmsSection } from '../../../components/bank-sms-settings';
+import { ClientMembershipCard } from '../../../components/membership';
 import { CallClient, ClientPhonesProvider } from '../../../components/client-phone';
 import { CouponPurchases } from '../../../components/coupon-purchases';
 import { PayLaterList } from '../../../components/pay-later';
@@ -1653,6 +1654,11 @@ function Clients({ admin }: { admin: boolean }) {
                       <span className="co-client-name">
                         <b>{c.name}</b>
                         {c.left ? <span className="pill grey">{t('Left')}</span> : null}
+                        {c.memberUntil ? (
+                          <span className="pill ok" data-testid="client-member">
+                            {t('Membership')}
+                          </span>
+                        ) : null}
                       </span>
                       <span className="muted small">
                         {t('joined {date}', { date: shortDate(c.joinedAt) })}
@@ -1920,6 +1926,15 @@ function ClientDetail({
             history={d.pointHistory ?? []}
             onChanged={() => void state.reload()}
           />
+          <ClientMembershipCard
+            admin={admin}
+            userId={userId}
+            membership={d.client.membership}
+            onChanged={() => {
+              void state.reload();
+              onChanged();
+            }}
+          />
           <ClientBankNames
             admin={admin}
             userId={userId}
@@ -2003,6 +2018,11 @@ interface Settings {
   payLater: boolean;
   payLaterMax: number;
   payLaterDays: number;
+  /** Decided 2026-12-30: clients may buy a membership with their coupon balance. */
+  membership?: boolean;
+  membershipPrice?: number;
+  membershipDays?: number;
+  membershipDiscount?: number;
   ready: boolean;
   /** Issue 146: the store has a saved place, so HayPay can find clients inside. */
   located?: boolean;
@@ -2035,6 +2055,14 @@ function Setup({ onSaved }: { onSaved: () => void }) {
         transferDiscount: f.transferDiscount,
         payLater: f.payLater,
         ...(f.payLater ? { payLaterMax: f.payLaterMax, payLaterDays: f.payLaterDays } : {}),
+        membership: f.membership,
+        ...(f.membership
+          ? {
+              membershipPrice: f.membershipPrice,
+              membershipDays: f.membershipDays,
+              membershipDiscount: f.membershipDiscount,
+            }
+          : {}),
       }),
     );
     if (ok) {
@@ -2256,6 +2284,58 @@ function Setup({ onSaved }: { onSaved: () => void }) {
                         <FieldError fields={act.fields} name="payLaterDays" />
                       </label>
                     </div>
+                  ) : null}
+                  {/* Decided 2026-12-30: off until an admin turns it on. */}
+                  <label className="switch-row">
+                    <span>
+                      {t('Offer a membership')}
+                      <span className="muted small co-switch-sub">
+                        {t(
+                          'Clients pay for it from their coupon balance and get a percent off your shelf prices. A lower sale or app price still wins. It never renews by itself.',
+                        )}
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={!!f.membership}
+                      onChange={(e) => setF({ ...f, membership: e.target.checked })}
+                      data-testid="membership-on"
+                    />
+                  </label>
+                  {f.membership ? (
+                    <>
+                      <div className="row wrap">
+                        {(
+                          [
+                            ['membershipPrice', t('Price (won)'), 0, 1_000_000],
+                            ['membershipDays', t('Lasts (days)'), 7, 366],
+                            ['membershipDiscount', t('Percent off'), 1, 50],
+                          ] as const
+                        ).map(([key, label, min, max]) => (
+                          <label key={key}>
+                            {label}
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={min}
+                              max={max}
+                              step={1}
+                              value={f[key] ?? ''}
+                              onChange={(e) => setF({ ...f, [key]: Number(e.target.value) })}
+                              style={{ width: 100 }}
+                              data-testid={key}
+                            />
+                            <FieldError fields={act.fields} name={key} />
+                          </label>
+                        ))}
+                      </div>
+                      <span className="muted small">
+                        {t(
+                          'A change is for new members only. Running memberships keep what they were bought for.',
+                        )}
+                      </span>
+                    </>
                   ) : null}
                   {/* Decided 2026-12-16 (owner): off by default, clients scan only in the store. */}
                   <label className="switch-row">
