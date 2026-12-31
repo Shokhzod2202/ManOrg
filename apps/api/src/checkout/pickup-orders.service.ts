@@ -13,6 +13,7 @@ import {
   type PickupOrderInput,
 } from './checkout.schemas';
 import { clientPrices, notifyClient, settingsFor, shownToClients } from './core';
+import { memberRate } from './membership';
 
 const OPEN = ['placed', 'ready'];
 /** Open orders one client may have at one store, so nobody floods it. */
@@ -116,7 +117,9 @@ export class PickupOrdersService {
         where: { id: { in: ids }, organizationId: storeId, deletedAt: null },
         select: { id: true, name: true },
       });
-      const prices = await clientPrices(tx, storeId, ids);
+      // A member orders at the member prices the page showed.
+      const memberBp = await memberRate(tx, storeId, userId);
+      const prices = await clientPrices(tx, storeId, ids, new Date(), memberBp);
       const lines = [];
       for (const l of input.lines) {
         const product = products.find((p) => p.id === l.productId);
