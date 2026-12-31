@@ -16,6 +16,7 @@ export * from './lock-screen';
 export * from './phone-rows';
 export * from './pieces';
 export * from './place';
+export * from './proof';
 export * from './push';
 export * from './scanner';
 export * from './setup';

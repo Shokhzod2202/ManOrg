@@ -53,7 +53,7 @@ export function Opening({
         <View style={{ alignItems: 'flex-end', gap: 4, maxWidth: '42%' }}>
           {amount === null || amount === undefined ? null : <Txt w={700}>{won(amount)}</Txt>}
           {pills.map(([label, tone]) => (
-            <Pill key={label} kind={tone} label={t(label)} />
+            <Pill end key={label} kind={tone} label={t(label)} />
           ))}
         </View>
         <Icon name={open ? 'down' : 'right'} size={18} color={C.muted} />

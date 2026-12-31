@@ -27,6 +27,7 @@ import { AiPrompt } from '../parts/ai-prompt';
 import { OrderCatalog } from '../parts/order/catalog';
 import { SupplierLogo } from '../parts/supplier-logo';
 import { mark, ORDER_PROMPT, sortSuppliers } from '../shared';
+import { SupplierMoney } from '../parts/money/supplier-money';
 import { OrdersAndInvoices } from './invoices';
 import type { PageProps } from './props';
 
@@ -46,7 +47,11 @@ export function SupplierPage({ path, bottom }: PageProps) {
   const go = useOpen();
   const asked = new URLSearchParams(path.split('?')[1] ?? '').get('tab') ?? '';
   const [tab, setTab] = useState<Tab>(
-    asked.startsWith('invoice') || asked === 'orders' ? 'invoices' : 'catalog',
+    asked === 'invoices' || asked === 'orders'
+      ? 'invoices'
+      : asked === 'finance' || asked === 'money'
+        ? 'finance'
+        : 'catalog',
   );
   const list = useLoad<{ items: Supplier[] }>('/market/suppliers');
   const chats = useLoad<{ items: { partnerId: string; unread: number }[] }>('/market/chats');
@@ -80,7 +85,7 @@ export function SupplierPage({ path, bottom }: PageProps) {
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               onPress={() => {
-                if (k === 'catalog' || k === 'invoices') setTab(k);
+                if (k === 'catalog' || k === 'invoices' || k === 'finance') setTab(k);
                 else go(`/app/distributors/${id}?tab=${k}`);
               }}
               style={{
@@ -116,6 +121,13 @@ export function SupplierPage({ path, bottom }: PageProps) {
       <Page bottom={bottom} testID="supplier-invoices">
         {head}
         <OrdersAndInvoices suppliers={[s]} />
+      </Page>
+    );
+  if (tab === 'finance')
+    return (
+      <Page bottom={bottom} testID="supplier-money">
+        {head}
+        <SupplierMoney s={s} />
       </Page>
     );
   return <OrderCatalog supplier={s} bottom={bottom} head={head} />;

@@ -11,9 +11,12 @@ const PAGES = {
   stock: /^\/app\/inventory(\?view=\w+)?$/,
   tasks: /^\/app\/tasks$/,
   suppliers: /^\/app\/distributors$/,
-  supplier: new RegExp(`^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders))?$`),
+  supplier: new RegExp(
+    `^/app/distributors/${ID}(\\?tab=(catalog|order|invoices|orders|finance|money))?$`,
+  ),
   order: new RegExp(`^/app/order(\\?supplier=${ID}(&review=1)?)?$`),
   invoices: /^\/app\/invoices$/,
+  payments: /^\/app\/payments$/,
   truck: /^\/app\/truck$/,
   // Which of its lists the app draws is decided in checkout-place.
   checkout: /^\/app\/checkout(\?[\w=&%.+-]*)?$/,

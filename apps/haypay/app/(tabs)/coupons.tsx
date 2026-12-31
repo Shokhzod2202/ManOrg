@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import {
+  addProof,
   api,
   Btn,
   C,
@@ -18,6 +19,8 @@ import {
   Notice,
   Page,
   Pill,
+  type Proof,
+  ProofPicker,
   Row,
   Spinner,
   t,
@@ -31,7 +34,7 @@ import { useSession } from '../../src/lib/session';
 import { useChosenStore } from '../../src/lib/store-choice';
 import { AppBar } from '../../src/parts/app-bar';
 import { GuestLocked } from '../../src/parts/guest';
-import { addProof, type Proof, ProofPicker, SenderName } from '../../src/parts/proof';
+import { SenderName } from '../../src/parts/sender-name';
 import { PushOffer } from '../../src/parts/push-card';
 import { useTabSpace } from '../../src/parts/tab-bar';
 

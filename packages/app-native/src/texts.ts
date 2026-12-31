@@ -3,6 +3,40 @@
  * wins when it has the same text.
  */
 export const NATIVE_TEXTS: Record<string, { ko: string; uz: string; ru: string }> = {
+  'Choose the screenshot': {
+    ko: '스크린샷 선택',
+    uz: 'Skrinshotni tanlash',
+    ru: 'Выбрать скриншот',
+  },
+  'PDF receipt': { ko: 'PDF 영수증', uz: 'PDF chek', ru: 'PDF-чек' },
+  'Add a screenshot of the transfer': {
+    ko: '이체 화면 캡처를 추가하세요',
+    uz: 'O‘tkazma skrinshotini qo‘shing',
+    ru: 'Добавьте скриншот перевода',
+  },
+  Paste: { ko: '붙여넣기', uz: 'Joylashtirish', ru: 'Вставить' },
+  'Proof added': { ko: '증빙 추가됨', uz: 'Tasdiq qo‘shildi', ru: 'Подтверждение добавлено' },
+  'Transfer screenshot': {
+    ko: '이체 화면 캡처',
+    uz: 'O‘tkazma skrinshoti',
+    ru: 'Скриншот перевода',
+  },
+  'Use a file of at most 10 MB.': {
+    ko: '10MB 이하의 파일을 사용하세요.',
+    uz: 'Hajmi 10 MB dan oshmaydigan fayl tanlang.',
+    ru: 'Используйте файл не больше 10 МБ.',
+  },
+  'Use a screenshot (picture) or a PDF receipt.': {
+    ko: '화면 캡처(사진)나 PDF 영수증을 사용하세요.',
+    uz: 'Skrinshot (rasm) yoki PDF kvitansiyadan foydalaning.',
+    ru: 'Используйте скриншот (изображение) или PDF-квитанцию.',
+  },
+  'No picture to paste. Take a screenshot in your bank app and copy it first.': {
+    ko: '붙여넣을 사진이 없습니다. 은행 앱에서 화면을 캡처해 먼저 복사하세요.',
+    uz: 'Joylashtirish uchun rasm yo‘q. Avval bank ilovasida skrinshot olib, nusxa ko‘chiring.',
+    ru: 'Нечего вставить. Сделайте скриншот в банковском приложении и сначала скопируйте его.',
+  },
+  Change: { ko: '변경', uz: 'O‘zgartirish', ru: 'Изменить' },
   Language: { ko: '언어', uz: 'Til', ru: 'Язык' },
   Copied: { ko: '복사됨', uz: 'Nusxalandi', ru: 'Скопировано' },
   Copy: { ko: '복사', uz: 'Nusxalash', ru: 'Копировать' },
