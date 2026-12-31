@@ -21,7 +21,9 @@ page is a record, not a plan of work.
 - **Test critical buttons on a cheap phone before every update.** Problem: one hidden or stuck
   button (like Place order under the tab bar, #82) makes a distributor stop trusting the system.
   Idea: a 360x640 and Russian run of the tier 1 checks, and a full order-loop browser test. Status:
-  **decided**; see [`critical-flows.md`](critical-flows.md) and its Ideas.
+  **partly built**: one order now runs from the store to the distributor and back at 360x640 in all
+  four languages before every update (`apps/market-web/e2e/order-loop.pw.ts`); tier 2 is next. See
+  [`critical-flows.md`](critical-flows.md) and its Ideas.
 - **Move hosting from the Bakery PC to AWS.** Problem: the live app runs on one shop PC (with the
   Shop PC as standby), so a power cut or Windows update can take every organization down. Idea:
   managed hosting with backups and an hourly health check that places and cancels a test order.

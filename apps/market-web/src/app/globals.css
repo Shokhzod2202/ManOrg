@@ -1383,6 +1383,7 @@ button.notice-row:hover {
   padding: 18px 16px;
   margin: 0 0 14px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 /* A date field or a long table must not push the card past a small phone's edge. */
@@ -1439,6 +1440,13 @@ button.notice-row:hover {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* A long heading (Russian "price per unit") wraps; it must not push the amounts off a 360px phone. */
+.inv-table th.num {
+  white-space: normal;
+}
+.inv-table td:first-child {
+  overflow-wrap: anywhere;
 }
 .inv-totals {
   display: grid;
