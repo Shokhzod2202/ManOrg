@@ -28,6 +28,7 @@ import { Prisma } from '../generated/prisma/client';
 import { barcodeForms } from '../market/gtin';
 import { parseScaleBarcode, scaleItemBarcodes } from '../market/scale-barcode';
 import { BankSmsService } from '../checkout/bank-sms.service';
+import { assertPayLater, payLaterOffer } from '../checkout/pay-later';
 import { approveCouponOrder } from './coupon-approve';
 
 export { approveCouponOrder } from './coupon-approve';
@@ -646,6 +647,11 @@ export class ClientService {
       pickup: settings.pickupEnabled,
       /** Roadmap "Store AI for shoppers": the store answers what it has. */
       ask: settings.askEnabled,
+      // Decided 2026-12-30: whether this client may take the items now and pay by a date.
+      payLater:
+        userId && hasBankAccount(settings)
+          ? await payLaterOffer(tx, storeId, userId, settings)
+          : null,
       // Decided 2026-12-10 (owner): a menu item shows once it has a picture.
       menu: menu
         .map((m) => card(m.productId))
@@ -972,7 +978,7 @@ export class ClientService {
    * part is spent at once when it covers everything, otherwise held until the transfer is
    * approved.
    */
-  pay(userId: string, storeId: string, couponAmount: number) {
+  pay(userId: string, storeId: string, couponAmount: number, payLater = false) {
     return this.inStore(userId, storeId, async (tx) => {
       const basket = await this.openBasket(tx, userId, storeId, false);
       if (!basket) throw Errors.unprocessable('EMPTY_BASKET', 'The basket is empty.');
@@ -1039,11 +1045,18 @@ export class ClientService {
           throw Errors.unprocessable('COUPON_SHORT', 'Your coupon balance is not enough.');
         }
       }
+      // Decided 2026-12-30: take the items now, transfer by a date. Nothing to transfer is just paid.
+      let payBy: string | null = null;
+      if (payLater && transfer > 0) {
+        await lockClient(tx, userId);
+        payBy = await assertPayLater(tx, storeId, userId, settings, transfer);
+      }
       const now = new Date();
       const done = await tx.clientPurchase.updateMany({
         where: { id: basket.id, status: 'open' },
         data: {
           status: 'pending_payment',
+          ...(payBy ? { payLaterAt: now, payBy: new Date(`${payBy}T00:00:00Z`) } : {}),
           couponAmount,
           transferAmount: transfer,
           transferDiscountBp: discount > 0 ? discountBp : 0,
@@ -1088,8 +1101,16 @@ export class ClientService {
           transfer,
           transferDiscount: discount,
           transferDiscountRate: discount > 0 ? discountBp / 100 : 0,
+          ...(payBy ? { payLater: true, payBy } : {}),
         },
       });
+      if (payBy) {
+        await this.notifyStaff(tx, storeId, 'checkout.pay_later', {
+          purchaseId: basket.id,
+          amount: transfer,
+          payBy,
+        });
+      }
       return { pricesChanged: false, purchase: await this.presentPurchase(tx, basket.id) };
     });
   }
@@ -1340,6 +1361,13 @@ export class ClientService {
   /** The client gives up before the transfer is sent; a held coupon part comes back. */
   cancel(userId: string, id: string) {
     return this.inPurchase(userId, id, async (tx, p) => {
+      // Decided 2026-12-30: the items left the store; only the store can say they came back.
+      if (p.payLaterAt) {
+        throw Errors.conflict(
+          'PAY_LATER',
+          'You took these items to pay later. Message the store if you bring them back.',
+        );
+      }
       if (p.status !== 'pending_payment' || p.sentAt) {
         throw Errors.conflict(
           'NOT_CANCELLABLE',
@@ -1460,7 +1488,9 @@ export class ClientService {
   pass(userId: string, id: string) {
     return this.inPurchase(userId, id, async (tx, p) => {
       // Decided 2026-12-16 (owner): a waiting pass while the store checks a transfer by hand.
-      const waiting = p.status === 'pending_payment' && p.manualCheckAt !== null;
+      // Decided 2026-12-30: and one for a purchase taken to pay later.
+      const waiting =
+        p.status === 'pending_payment' && (p.manualCheckAt !== null || p.payLaterAt !== null);
       if (p.status !== 'paid' && !waiting) {
         throw Errors.conflict(
           p.status === 'checked' ? 'PASS_USED' : 'NOT_PAID',
@@ -1469,6 +1499,15 @@ export class ClientService {
             : 'This purchase is not paid.',
         );
       }
+      // A pass lets one purchase leave once. A waiting purchase stays pending after its pass was
+      // used, so the used pass itself says so.
+      const left = waiting
+        ? await tx.purchasePass.findFirst({
+            where: { purchaseId: id, usedAt: { not: null } },
+            select: { id: true },
+          })
+        : null;
+      if (left) throw Errors.conflict('PASS_USED', 'This purchase was already checked.');
       const now = new Date();
       await tx.purchasePass.updateMany({
         where: { purchaseId: id, usedAt: null, cancelledAt: null },
@@ -1790,6 +1829,7 @@ export class ClientService {
         senderName: string | null;
         proofKey: string | null;
         manualCheckAt: Date | null;
+        payLaterAt: Date | null;
       },
     ) => Promise<T>,
   ): Promise<T> {
@@ -1818,6 +1858,7 @@ export class ClientService {
           senderName: true,
           proofKey: true,
           manualCheckAt: true,
+          payLaterAt: true,
         },
       });
       if (!p) throw Errors.notFound('Purchase');
@@ -2058,6 +2099,9 @@ export class ClientService {
       senderName: p.senderName,
       /** Decided 2026-12-16 (owner): when the client asked the store to check the transfer by hand. */
       manualCheckAt: p.manualCheckAt,
+      /** Decided 2026-12-30: taken to pay later, and the last day to pay (Seoul). */
+      payLaterAt: p.payLaterAt,
+      payBy: p.payBy?.toISOString().slice(0, 10) ?? null,
       /** Decided 2026-12-10 (owner): points this purchase gave (after any refund). */
       points: earned._sum.amount ?? 0,
       // Decided 2026-12-10 (owner): the client's refund request and how it was decided.
