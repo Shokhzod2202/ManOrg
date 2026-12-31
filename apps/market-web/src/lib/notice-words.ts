@@ -64,6 +64,7 @@ export const TEXT: Record<string, string> = {
   // Decided 2026-12-10 (owner): Handheld checkout notices.
   'checkout.transfer': mark('A client sent a transfer to check.'),
   'checkout.name_mismatch': mark('A transfer was approved, but the depositor name differs.'),
+  'checkout.pickup_order': mark('A client ordered for pickup.'),
   'checkout.refund_request': mark('A client asked for a refund.'),
   'checkout.coupon_glance': mark(
     'A coupon was approved by a bank SMS, but the depositor name differs. Glance at it.',
@@ -122,6 +123,8 @@ export function noticeWords(n: Notice, member: boolean, { t, won, shortDate }: W
       paid: typeof n.payload.paid === 'number' ? won(n.payload.paid) : '',
     });
   }
+  if (n.type === 'checkout.pickup_order' && n.payload.cancelled)
+    return t('A client cancelled an order for pickup.');
   if (n.type === 'payment.logged' && n.payload.withdrawn)
     return t('Your supplier withdrew a payment. It no longer counts in your balance.');
   if (n.type === 'payment.logged' && n.payload.edited)
@@ -198,6 +201,7 @@ export function pageOf(n: Notice, bakeryOrg: boolean, seller: boolean, member: b
     }
     // Decided 2026-12-12 (owner): an unknown barcode opens the list where it is registered.
     if (n.type === 'checkout.unregistered_scan') return '/app/checkout?tab=unregistered';
+    if (n.type === 'checkout.pickup_order') return '/app/checkout?tab=payments&sub=pickup';
     // Decided 2026-12-24 (owner): a coupon to glance at opens Payments → Coupons.
     if (n.type === 'checkout.coupon_glance') return '/app/checkout?tab=payments&sub=coupons';
     return n.type === 'checkout.refund_request'

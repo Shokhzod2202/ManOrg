@@ -110,7 +110,8 @@ page is a record, not a plan of work.
 ## Shoppers (HayPay client app)
 
 - **Points or cashback when paying with HayPay.** Status: **partly built** (points).
-- **Pre-order and pickup, then delivery.** Status: **idea**.
+- **Pre-order and pickup, then delivery.** Status: **pickup built** (base version,
+  [decision](decisions/2026-12-30-preorder-pickup.md)); delivery is an idea.
 - **Membership with perks** (free delivery, member prices). Shoppers are the hardest to charge, so
   the client app earns through payments and membership. Status: **idea**.
 - **Halal shops map with deeper statistics behind a paywall.** Status: **partly built** (HayPay

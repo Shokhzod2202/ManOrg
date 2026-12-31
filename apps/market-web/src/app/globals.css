@@ -6466,3 +6466,20 @@ button.co-need {
     display: grid;
   }
 }
+
+/* Roadmap "Pre-order and pickup": what to prepare, one product a line. */
+.pickup-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pickup-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pickup-lines li:last-child {
+  border-bottom: 0;
+}

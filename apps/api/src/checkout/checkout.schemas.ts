@@ -202,3 +202,36 @@ export const unregisteredListSchema = z.strictObject({
   status: z.enum(['open', 'closed']).default('open'),
 });
 export type UnregisteredListQuery = z.infer<typeof unregisteredListSchema>;
+
+/** Roadmap "Pre-order and pickup". */
+export const PICKUP_MIN_MINUTES = 15;
+export const PICKUP_MAX_DAYS = 7;
+
+export const pickupOrderSchema = z.strictObject({
+  lines: z
+    .array(z.strictObject({ productId: z.uuid(), quantity: z.number().int().min(1).max(99) }))
+    .min(1, 'Choose at least one product.')
+    .max(50)
+    .refine((l) => new Set(l.map((x) => x.productId)).size === l.length, 'One line per product.'),
+  pickupAt: z.iso.datetime({ offset: true }),
+  note: z.string().trim().max(300).optional(),
+});
+export type PickupOrderInput = z.infer<typeof pickupOrderSchema>;
+
+export const pickupListSchema = z.strictObject({
+  filter: z.enum(['open', 'done']).default('open'),
+});
+export type PickupListQuery = z.infer<typeof pickupListSchema>;
+
+export const pickupAnswerSchema = z
+  .strictObject({
+    status: z.enum(['ready', 'collected', 'declined']),
+    reason: z.string().trim().min(1).max(300).optional(),
+  })
+  .refine((v) => v.status !== 'declined' || !!v.reason, {
+    message: 'Tell the client why.',
+    path: ['reason'],
+  });
+export type PickupAnswerInput = z.infer<typeof pickupAnswerSchema>;
+
+export const pickupSwitchSchema = z.strictObject({ enabled: z.boolean() });

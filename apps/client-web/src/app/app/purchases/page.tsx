@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Icon } from '../../../components/icons';
+import { PickupOrders } from '../../../components/pickup-orders';
 import { Loaded } from '../../../components/ui';
 import { get } from '../../../lib/api';
 import { won } from '../../../lib/format';
@@ -20,6 +21,7 @@ export default function Purchases() {
       <header className="top">
         <h1>{t('Transfers')}</h1>
       </header>
+      <PickupOrders />
       <Loaded
         state={state}
         isEmpty={(d) => d.purchases.length === 0}

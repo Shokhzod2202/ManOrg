@@ -67,6 +67,7 @@ export interface CouponOrder {
 export type Tab = 'today' | 'payments' | 'clients' | 'setup';
 export type Sub =
   | 'purchases'
+  | 'pickup'
   | 'coupons'
   | 'sms'
   | 'clients'
@@ -96,6 +97,8 @@ export const SUBS: Record<Tab, { id: Sub; label: string; who: Who }[]> = {
   today: [],
   payments: [
     { id: 'purchases', label: mark('Purchases'), who: 'everyone' },
+    // Roadmap "Pre-order and pickup": staff see it once the store takes them.
+    { id: 'pickup', label: mark('Pickup'), who: 'everyone' },
     { id: 'coupons', label: mark('Coupons'), who: 'manager' },
     { id: 'sms', label: mark('Bank SMS'), who: 'admin' },
   ],
@@ -138,6 +141,20 @@ export function checkoutPlace(
   const sub: Sub | undefined = subs.find((x) => x.id === wanted)?.id ?? subs[0]?.id;
   return { tab, sub, tabs, subs };
 }
+
+/** What the store turned on, from GET /checkout/summary: it decides which lists have a button. */
+export interface TurnedOn {
+  /** Orders for pickup are on. */
+  pickup?: boolean;
+}
+
+/** Staff see Pickup once the store takes orders for it; who runs the store always does. */
+export const shownSubs = <T extends { id: Sub }>(
+  subs: T[],
+  open: Sub | undefined,
+  on: TurnedOn | null | undefined,
+  runs: boolean,
+): T[] => subs.filter((x) => x.id === open || x.id !== 'pickup' || runs || !!on?.pickup);
 
 /** Decided 2026-12-24 (owner): Paid is green and Cancelled is grey, so they never look alike. */
 export const STATUS_PILL: Record<string, string> = {
