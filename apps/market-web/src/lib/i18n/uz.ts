@@ -3490,4 +3490,22 @@ export const uz: Record<string, string> = {
   '{supplier} · delivery {date}': '{supplier} · yetkazish {date}',
   '{supplier} · order #{n} · {date}': '{supplier} · buyurtma #{n} · {date}',
   '{supplier} · order for {date}': '{supplier} · {date} uchun buyurtma',
+  // What a distributor delivered (2026-12-30)
+  'Dates of what you delivered': 'Yetkazganlaringiz sanalari',
+  'Order of stores and products in what you delivered':
+    'Yetkazganlaringizda do‘kon va mahsulotlar tartibi',
+  'Most sold': 'Eng ko‘p sotilgan',
+  'Fell most': 'Eng ko‘p kamaygan',
+  'Sold on the spot': 'Joyida sotilgan',
+  'Delivered to stores': 'Do‘konlarga yetkazilgan',
+  'What you delivered, against the same number of days before.':
+    'Yetkazganlaringiz, undan oldingi shuncha kun bilan solishtirilgan.',
+  'All stores': 'Barcha do‘konlar',
+  'Nothing was delivered in these days or the days before them.':
+    'Bu kunlarda ham, undan oldin ham hech narsa yetkazilmagan.',
+  '{amount} in the {days} days before': 'oldingi {days} kunda {amount}',
+  'One bar is a week.': 'Bitta ustun — bir hafta.',
+  'last on {date}': 'oxirgisi {date}',
+  'before: {amount}': 'oldin: {amount}',
+  'Show all {n}': 'Hammasini ko‘rsatish ({n})',
 };
