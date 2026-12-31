@@ -49,6 +49,7 @@ export function TimeField({
       onDismiss={() => setPicking(false)}
     />
   );
+  const wrong = text.length === 5 && !parseTime(text);
   return (
     <View style={{ flex: 1 }}>
       <Field
@@ -58,11 +59,12 @@ export function TimeField({
         placeholder="09:00"
         keyboardType="number-pad"
         maxLength={5}
-        error={text.length === 5 && !parseTime(text) ? t('Type the time like 18:05.') : undefined}
+        error={wrong ? t('Type the time like 18:05.') : undefined}
         testID={testID}
         style={{ paddingRight: 48 }}
       />
-      <View style={{ position: 'absolute', right: 4, top: 28 }}>
+      {/* From the bottom, as a long label takes two lines; an error stands under the field. */}
+      <View style={{ position: 'absolute', right: 4, ...(wrong ? { top: 28 } : { bottom: 2 }) }}>
         <IconBtn
           name="clock"
           label={t('Pick {what} on a clock', { what: label })}

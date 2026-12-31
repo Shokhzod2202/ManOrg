@@ -1,15 +1,13 @@
 import { type ReactElement, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import {
   api,
-  Badge,
   Btn,
   C,
   Card,
   ErrorNote,
   H2,
   Icon,
-  type IconName,
   LinkBtn,
   List,
   ListRow,
@@ -21,7 +19,6 @@ import {
   Pill,
   Row,
   t,
-  tabLabel,
   Txt,
   useAction,
   useLoad,
@@ -33,6 +30,7 @@ import { runsIt } from '../lib/menu';
 import { nextCutoff, pastAsSupplier, type PastSupplier, type Supplier } from '../lib/suppliers';
 import { AiPrompt } from '../parts/ai-prompt';
 import { OrderCatalog } from '../parts/order/catalog';
+import { type PageTab, PageTabs } from '../parts/page-tabs';
 import { SupplierLogo } from '../parts/supplier-logo';
 import { mark, ORDER_PROMPT, sortSuppliers } from '../shared';
 import { SupplierMoney } from '../parts/money/supplier-money';
@@ -43,7 +41,7 @@ import { OrdersAndInvoices } from './invoices';
 import type { PageProps } from './props';
 
 type Tab = 'catalog' | 'invoices' | 'finance' | 'chat' | 'documents';
-const TABS: [Tab, string, IconName][] = [
+const TABS: PageTab<Tab>[] = [
   ['catalog', mark('Catalog'), 'tag'],
   ['invoices', mark('Invoices'), 'receipt'],
   ['finance', mark('Finance'), 'wallet'],
@@ -95,7 +93,7 @@ export function SupplierPage({ path, bottom }: PageProps) {
   const head = (
     <>
       <SupplierHead s={s} />
-      <Tabs tabs={tabs} tab={tab} unread={tab === 'chat' ? 0 : unread} onTab={setTab} />
+      <PageTabs tabs={tabs} tab={tab} badges={{ chat: unread }} onTab={setTab} />
     </>
   );
   if (tab === 'invoices')
@@ -132,57 +130,6 @@ export function SupplierPage({ path, bottom }: PageProps) {
   return <OrderCatalog supplier={s} bottom={bottom} head={head} />;
 }
 
-function Tabs({
-  tabs,
-  tab,
-  unread,
-  onTab,
-}: {
-  tabs: typeof TABS;
-  tab: Tab;
-  unread: number;
-  onTab: (t: Tab) => void;
-}) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 4 }} accessibilityRole="tablist">
-      {tabs.map(([k, label, icon]) => {
-        const on = k === tab;
-        return (
-          <Pressable
-            key={k}
-            testID={`tab-${k}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => onTab(k)}
-            style={{
-              flex: 1,
-              minHeight: 52,
-              borderRadius: 14,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: on ? C.mainSoft : 'transparent',
-            }}
-          >
-            <View style={{ paddingHorizontal: 12 }}>
-              <Icon name={icon} size={20} color={on ? C.main : C.muted} />
-              {k === 'chat' && unread ? <Badge n={unread} /> : null}
-            </View>
-            <Txt
-              size={11}
-              w={on ? 700 : 600}
-              color={on ? C.main : C.muted}
-              numberOfLines={1}
-              maxFontSizeMultiplier={1.1}
-            >
-              {tabLabel(label)}
-            </Txt>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 /** A disconnected supplier: its old invoices and money only, and a way to connect again. */
 function PastSupplierPage({ p, bottom }: { p: PastSupplier; bottom: number }) {
   const admin = useOrg().role === 'admin';
@@ -217,10 +164,9 @@ function PastSupplierPage({ p, bottom }: { p: PastSupplier; bottom: number }) {
         )}
         <ErrorNote error={act.error} />
       </Notice>
-      <Tabs
+      <PageTabs
         tabs={TABS.filter(([k]) => k === 'invoices' || (k === 'finance' && admin))}
         tab={tab}
-        unread={0}
         onTab={setTab}
       />
       {tab === 'finance' ? <SupplierMoney s={s} /> : <OrdersAndInvoices suppliers={[s]} />}

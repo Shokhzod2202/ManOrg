@@ -58,3 +58,12 @@ export * from '../../market-web/src/lib/shift-rules';
 export * from '../../market-web/src/lib/pick-copy';
 export * from '../../market-web/src/lib/seller-rules';
 export * from '../../market-web/src/lib/today-rules';
+export {
+  byDue,
+  type Customer,
+  inStoreSet,
+  type StoreFilter,
+  type StoreGroup,
+  storeMatches,
+} from '../../market-web/src/lib/stores';
+export * from '../../market-web/src/lib/store-terms';

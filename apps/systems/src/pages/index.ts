@@ -12,6 +12,8 @@ import { Scan } from './scan';
 import { Shifts } from './shifts';
 import { Stock } from './stock';
 import { NewOrder, SupplierPage } from './supplier';
+import { StorePage } from './store';
+import { Stores } from './stores';
 import { Suppliers } from './suppliers';
 import { Tasks } from './tasks';
 import { Today } from './today';
@@ -30,6 +32,8 @@ const BODY: Record<PageName, PageBody> = {
   order: NewOrder,
   sellerOrders: SellerOrdersPage,
   sellerOrder: SellerOrderPage,
+  stores: Stores,
+  store: StorePage,
   invoices: Invoices,
   payments: Payments,
   shifts: Shifts,
@@ -41,5 +45,7 @@ const BODY: Record<PageName, PageBody> = {
 export function pageFor(path: string, org: Membership): PageBody | null {
   const name = pageName(path);
   if (name === 'checkout' && !drawn(path, org)) return null;
+  // A producer's orders are not a distributor's: they stay on its website until the app has them.
+  if (org.organization.type === 'provider' && name?.startsWith('sellerOrder')) return null;
   return name && BODY[name];
 }

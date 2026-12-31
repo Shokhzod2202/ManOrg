@@ -18,6 +18,11 @@ const PAGES = {
   sellerOrders: /^\/app\/orders$/,
   // Order automation has its own page on the website.
   sellerOrder: new RegExp(`^/app/orders/(?!automation$)${ID}$`),
+  stores: /^\/app\/customers$/,
+  // Its own settings page and the join link are on the website.
+  store: new RegExp(
+    `^/app/customers/(?!settings$)${ID}(\\?tab=(order|orders|chat|documents|terms))?$`,
+  ),
   invoices: /^\/app\/invoices$/,
   payments: /^\/app\/payments$/,
   // "Forgot to end shift?" opens it with the day and the start.

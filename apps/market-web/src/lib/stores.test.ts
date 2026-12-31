@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Order } from '../components/order-process';
 import { forJob, historyByStore, nextStep } from './seller-rules';
-import { isOpen, openByStore, storeMatches } from './stores';
+import { byDue, type Customer, inStoreSet, isOpen, openByStore, storeMatches } from './stores';
 
 const order = (id: string, store: string, date: string, extra: Partial<Order> = {}): Order => ({
   id,
@@ -82,5 +82,28 @@ describe('a distributor’s orders', () => {
     });
     const all = [who('Zafar', 'driver'), who('Aziz'), who('Mina', 'driver')];
     expect(forJob(all, 'driver').map((m) => m.user.name)).toEqual(['Mina', 'Zafar', 'Aziz']);
+  });
+});
+
+describe('the Stores list', () => {
+  const store = (id: string, tier?: string) =>
+    ({
+      organization: { id, name: id },
+      tier: tier ? { id: tier, name: tier, discountPercent: 5 } : null,
+    }) as Customer;
+
+  it('puts the store whose order is due first on top, and stores with none last', () => {
+    const due = openByStore([order('1', 'b', '2026-12-19'), order('2', 'c', '2026-12-18')]);
+    const list = [store('a'), store('b'), store('c'), store('0')].sort(byDue(due));
+    expect(list.map((x) => x.organization.id)).toEqual(['c', 'b', '0', 'a']);
+  });
+
+  it('keeps a price tier or a store group', () => {
+    const groups = [{ id: 'g', name: 'Busan', archived: false, storeIds: ['a'] }];
+    expect(inStoreSet(store('a', 'gold'), 'tier:gold', groups)).toBe(true);
+    expect(inStoreSet(store('a'), 'tier:gold', groups)).toBe(false);
+    expect(inStoreSet(store('a'), 'group:g', groups)).toBe(true);
+    expect(inStoreSet(store('b'), 'group:g', groups)).toBe(false);
+    expect(inStoreSet(store('b'), '', groups)).toBe(true);
   });
 });

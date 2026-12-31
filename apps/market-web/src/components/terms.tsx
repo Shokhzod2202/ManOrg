@@ -2,21 +2,7 @@
 import { type FormEvent, useState } from 'react';
 import { weekday, won } from '../lib/format';
 import { t } from '../lib/i18n';
-
-export interface Terms {
-  deliveryWeekdays: number[];
-  cutoffDaysBefore: number;
-  cutoffTime: string;
-  minOrderValue: number | null;
-}
-export interface TierOption {
-  id: string;
-  name: string;
-  discountPercent: number;
-  archived: boolean;
-}
-/** Sunday first, as the API counts weekdays. */
-export const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+import { type Terms, type TierOption, WEEKDAYS } from '../lib/store-terms';
 
 /** "Tue, Fri · order by 15:00, 2 days before · minimum ₩150,000" */
 export function termsText(terms: Terms): string {

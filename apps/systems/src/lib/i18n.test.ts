@@ -53,7 +53,7 @@ describe('languages', () => {
     for (const [en, tr] of Object.entries(OWN_TEXTS))
       for (const l of ['ko', 'uz', 'ru'] as const) expect(holes(tr[l]), en).toEqual(holes(en));
     const keys = new Set(sourceKeys());
-    expect(Object.keys(OWN_TEXTS).filter((k) => !keys.has(k))).toEqual([]);
+    expect(Object.keys(OWN_TEXTS).filter((k) => !keys.has(k.replace(/^tab: /, '')))).toEqual([]);
   });
 
   it('counts in Russian with three forms, without the phone’s own plural rules', () => {

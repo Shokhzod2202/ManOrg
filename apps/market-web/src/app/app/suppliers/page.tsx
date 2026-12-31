@@ -1,5 +1,5 @@
 'use client';
-import { type Terms, termsText } from '../../../components/terms';
+import { termsText } from '../../../components/terms';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { QuickAutoStockIn } from '../../../components/auto-stock-in';
@@ -7,6 +7,7 @@ import { Avatar } from '../../../components/settings-sections';
 import { SupplierForm } from '../../../components/own-supplier-form';
 import { PublicSuppliers } from '../../../components/public-suppliers';
 import { ErrorNote, Loaded, PageHead } from '../../../components/ui';
+import type { Terms } from '../../../lib/store-terms';
 import { get, patch, post } from '../../../lib/api';
 import { useAction, useLoad } from '../../../lib/use-load';
 import { t } from '../../../lib/i18n';
