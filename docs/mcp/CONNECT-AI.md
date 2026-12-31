@@ -39,8 +39,9 @@ Give your AI assistant access to your business (products, stock, orders, deliver
 
 ## Bringing sales in from a POS or back office
 
-There is no link to the POS yet, so an assistant can copy sales across, including old days. A connection with **Read and write** (and an owner or admin behind it) can:
+There is no link to the POS yet. An owner can bring in the POS's sales file at **More → Sales reports → Bring in a sales file**, or an assistant can copy sales across, including old days. A connection with **Read and write** (and an owner or admin behind it) can:
 
+- **check_pos_sales** says which product each item in the export is, and which days are in already. It changes nothing.
 - **record_stock_out** with `sold_at` (`2026-12-01`, or `2026-12-01 14:30` in the store's time) so each sale counts on the day and hour it happened. Give each line a `product_id`, `barcode` or `product_code`. A day with no time counts on that day but not in the by-hour report.
 - Send an `import_key` per batch, e.g. `pos-2026-12-01`. Sending the same batch twice records it once.
 - **list_sale_entries** shows what was recorded on a day, one entry per stock-out or import.

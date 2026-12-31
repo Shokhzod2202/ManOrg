@@ -58,3 +58,21 @@ export const stockStatusQuery = z.object({
     .optional(),
 });
 export type StockStatusQuery = z.infer<typeof stockStatusQuery>;
+
+/** Decided 2026-12-30: the items and days in a kiosk's or POS's sales file, to look up. */
+const posText = z.string().trim().min(1).max(200);
+export const posCheckSchema = z.strictObject({
+  items: z
+    .array(
+      z
+        .strictObject({
+          barcode: z.string().trim().min(1).max(64).optional(),
+          code: z.string().trim().min(1).max(64).optional(),
+          name: posText.optional(),
+        })
+        .refine((i) => i.barcode || i.code || i.name, 'Give a barcode, a code or a name.'),
+    )
+    .max(2000),
+  days: z.array(isoDate).max(400),
+});
+export type PosCheckInput = z.infer<typeof posCheckSchema>;
