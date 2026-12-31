@@ -17567,6 +17567,46 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /client/stores/{storeId}/membership:
+    post:
+      operationId: joinMembership
+      summary: Buy the store's membership with coupon money (decided 2026-12-30)
+      description: >-
+        The client sends the price, days and percent they saw; if the store changed them, nothing is
+        charged (409 MEMBERSHIP_CHANGED). Paid from the coupon balance at this store (422
+        COUPON_SHORT). It runs for the days shown and never renews by itself; bought again, the next
+        one starts when this one ends, up to a year ahead (409 MEMBERSHIP_LONG). The open basket
+        takes the member prices at once. 409 MEMBERSHIP_OFF when the store has none. Audited as
+        membership.join. Returns the store's page.
+      tags: [client]
+      x-tenant-scoped: false
+      x-tenant-actor: client
+      parameters:
+        - { name: storeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [price, days, discount]
+              properties:
+                price: { type: integer, minimum: 0 }
+                days: { type: integer, minimum: 1 }
+                discount: { type: number, minimum: 0, description: Percent. }
+      responses:
+        '200':
+          description: The store's page, as GET /client/stores/{storeId}.
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
   /client/stores/{storeId}:
     get:
       operationId: getClientStore
@@ -17584,6 +17624,10 @@ paths:
         Decided 2026-12-30: `payLater` is null while the store has Pay later off, else {max, payBy,
         blocked, owingId}: the limit in won, the last day to pay for a purchase made today, and why
         this client cannot use it now (`first`: no paid purchase here yet; `owing`: one is unpaid).
+        Decided 2026-12-30: `membership` is null when the store has none, else what it offers
+        (price in coupon money, days, percent off), `until` when this client is a member, the
+        member's own percent, and `wouldHaveSaved`: the won this client would really have saved in
+        the last 30 days. Prices with priceSource `member` are already the member's.
       tags:
         - client
       x-tenant-scoped: false
@@ -17604,6 +17648,7 @@ paths:
                 additionalProperties: true
                 properties:
                   canScan: { type: boolean }
+                  membership: { $ref: '#/components/schemas/MembershipOffer' }
         '400':
           $ref: '#/components/responses/ValidationFailed'
         '401':
@@ -19634,6 +19679,24 @@ paths:
                   minimum: 1
                   maximum: 14
                   description: Days to pay; 1 is by the end of tomorrow. Default 1. Left out keeps it.
+                membership:
+                  type: boolean
+                  description: >-
+                    Clients may buy a membership with their coupon balance (decided 2026-12-30). Off
+                    by default. Turned off, running ones stay until they end. Left out keeps it.
+                membershipPrice:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000
+                  description: Won of coupon money; running memberships keep what they were bought for.
+                membershipDays: { type: integer, minimum: 7, maximum: 366 }
+                membershipDiscount:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                  description: >-
+                    Percent off the shelf price for members. A sale or app price that is lower wins;
+                    they never add up.
       responses:
         '200':
           description: OK.
@@ -20462,6 +20525,85 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /checkout/clients/{userId}/membership:
+    post:
+      operationId: giveMembership
+      summary: Give a client a free membership at this store (decided 2026-12-30)
+      description: >-
+        Admins only (checkout.membership.manage). The client gets the store's member percent for the
+        days given, after any membership they have. Membership must be on in Setup (409
+        MEMBERSHIP_OFF). The client is told. Audited as membership.give.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [days, reason]
+              properties:
+                days: { type: integer, minimum: 1, maximum: 366 }
+                reason: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Given.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [until]
+                properties:
+                  until: { type: string, format: date-time }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /checkout/clients/{userId}/membership/end:
+    post:
+      operationId: endMembership
+      summary: End a client's membership at this store early (decided 2026-12-30)
+      description: >-
+        Admins only (checkout.membership.manage). The money for the days not used goes back to the
+        client's coupon balance, rounded in their favour, and the client is told with the reason. 409
+        NOT_A_MEMBER when there is none. Audited as membership.end.
+      tags: [checkout]
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [refunded]
+                properties:
+                  refunded: { type: integer, description: Won put back on the coupon balance. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /checkout/clients/{userId}/points-adjust:
     post:
       operationId: adjustPoints
@@ -22647,6 +22789,18 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    MembershipOffer:
+      type: [object, 'null']
+      description: A store's membership as this client sees it (decided 2026-12-30).
+      required: [on, price, days, discount, until, myDiscount, wouldHaveSaved]
+      properties:
+        on: { type: boolean, description: False when only a running membership is left. }
+        price: { type: integer, description: Coupon money, in won. }
+        days: { type: integer }
+        discount: { type: number, description: Percent off the shelf price. }
+        until: { type: [string, 'null'], format: date-time }
+        myDiscount: { type: number }
+        wouldHaveSaved: { type: integer }
     AskedProduct:
       type: object
       required: [productId, name, imageUrl, price, was, availability]
@@ -22654,7 +22808,7 @@ components:
         productId: { type: string, format: uuid }
         name: { type: string }
         imageUrl: { type: string, nullable: true }
-        price: { type: integer, nullable: true, description: Won, today; null when none is set. }
+        price: { type: integer, nullable: true, description: 'Won, today; null when none is set.' }
         was: { type: integer, nullable: true }
         availability: { type: string, enum: [in_stock, out, ask_staff] }
     ItemRequest:
@@ -22917,6 +23071,7 @@ components:
           enum:
             - app
             - sale
+            - member
             - shelf
             - scale
             - null

@@ -6,6 +6,7 @@ import {
   ClientGuestController,
   ClientJoinPreviewController,
 } from '../client/client.controller';
+import { MembershipService } from './membership.service';
 import { ClientService } from '../client/client.service';
 import { BankSmsController } from './bank-sms.controller';
 import { BankSmsService } from './bank-sms.service';
@@ -37,6 +38,7 @@ import { UnregisteredScansService } from './unregistered-scans.service';
     ClientService,
     CheckoutService,
     AskStoreService,
+    MembershipService,
     ClientChatService,
     CouponOrdersService,
     PickupOrdersService,
@@ -45,6 +47,6 @@ import { UnregisteredScansService } from './unregistered-scans.service';
     PayLaterService,
     SpeakerService,
   ],
-  exports: [UnregisteredScansService, PayLaterService],
+  exports: [UnregisteredScansService, PayLaterService, MembershipService],
 })
 export class CheckoutModule {}
