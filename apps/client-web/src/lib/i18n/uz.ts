@@ -449,6 +449,7 @@ export const uz: Record<string, string> = {
   'Removed {name}': 'Olib tashlandi: {name}',
   'Remove {name}': 'Olib tashlash: {name}',
   'One less {name}': 'Bittaga kamaytirish: {name}',
+  'One more {name}': 'Yana bitta: {name}',
   'Your basket is empty. Scan an item to start again.':
     'Savat boʻsh. Qaytadan boshlash uchun mahsulotni skanerlang.',
   'Cancel all': 'Hammasini bekor qilish',

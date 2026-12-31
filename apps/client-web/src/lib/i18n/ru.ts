@@ -451,6 +451,7 @@ export const ru: Record<string, string> = {
   'Removed {name}': 'Удалено: {name}',
   'Remove {name}': 'Убрать {name}',
   'One less {name}': 'На один {name} меньше',
+  'One more {name}': 'Ещё один {name}',
   'Your basket is empty. Scan an item to start again.':
     'Корзина пуста. Отсканируйте товар, чтобы начать заново.',
   'Cancel all': 'Отменить все',
