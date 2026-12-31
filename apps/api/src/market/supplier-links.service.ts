@@ -9,7 +9,7 @@ import { switchOrganization, type Tx } from '../database/prisma-client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StorageService } from '../storage/storage.service';
 import { copyCategories } from './custom-supplier-categories.service';
-import { barcodeForms } from './gtin';
+import { productIndex, soleMatch } from './item-link';
 import { orderUnit } from './sell-unit';
 import { type DisconnectSupplierInput, type ToManualInput } from './supplier-links.schemas';
 import { regularPriceForTier, tierForBuyer } from './tier-pricing';
@@ -65,17 +65,14 @@ export class SupplierLinksService {
       });
       const mine = await tx.product.findMany({
         where: { organizationId: storeId, deletedAt: null },
-        select: { id: true, barcodes: { select: { barcode: true } } },
+        select: { id: true },
       });
       const maps = await tx.supplierProductMap.findMany({
         where: { organizationId: storeId, supplierOrgId: supplierId },
         select: { supplierProductId: true, productId: true },
       });
       const live = new Set(mine.map((p) => p.id));
-      const byCode = new Map<string, string>();
-      for (const p of mine)
-        for (const b of p.barcodes)
-          for (const f of barcodeForms(b.barcode)) if (!byCode.has(f)) byCode.set(f, p.id);
+      const index = await productIndex(tx, storeId);
       const remembered = new Map(
         maps.filter((m) => live.has(m.productId)).map((m) => [m.supplierProductId, m.productId]),
       );
@@ -114,12 +111,8 @@ export class SupplierLinksService {
           link.status === 'approved' ? await tierForBuyer(tx, supplierId, storeId) : null;
         const taken = new Set<string>();
         for (const p of theirs) {
-          const productId =
-            remembered.get(p.id) ??
-            p.barcodes
-              .flatMap((b) => barcodeForms(b.barcode))
-              .map((f) => byCode.get(f))
-              .find(Boolean);
+          // A barcode of more than one of the store's items is not a match (issue 209).
+          const productId = remembered.get(p.id) ?? soleMatch(index, p.barcodes);
           if (!productId || taken.has(productId)) continue;
           taken.add(productId);
           const each = await regularPriceForTier(
