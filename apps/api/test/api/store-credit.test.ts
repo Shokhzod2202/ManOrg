@@ -198,4 +198,56 @@ describe('credit limit of a store', () => {
       .expect(201);
     expect(o.body.confirmedAt).toBeTruthy();
   });
+
+  it('suggests a limit from what the store paid back, to the distributor’s admins only', async () => {
+    const at = `${url()}/suggestion`;
+    await api.as(clerk, dist.id).get(at).expect(403);
+    await s().get(at).expect(403);
+    await api.as(other.admin, other.id).get(at).expect(404);
+    await d().get('/market/customers/not-an-id/credit/suggestion').expect(400);
+    // One delivery and one payment so far say too little.
+    expect((await d().get(at).expect(200)).body).toEqual({
+      days: 90,
+      paidBack: null,
+      usualDelivery: null,
+      suggested: null,
+    });
+
+    const on = (n: number) => new Date(`${day(n)}T00:00:00Z`);
+    await asOwner({ organizationId: dist.id, userId: dist.admin.userId }, async (tx) => {
+      const pair = { organizationId: dist.id, contractorOrgId: shop.id };
+      for (const [n, totalValue] of [
+        [-120, 7_000],
+        [-60, 200_000],
+        [-50, 300_000],
+        [-10, 250_000],
+      ] as const)
+        await tx.delivery.create({
+          data: { ...pair, deliveryDate: on(n), status: 'completed', totalValue },
+        });
+      for (const [n, approvedAmount, status] of [
+        [-45, 100_000, 'approved'],
+        [-40, 407_000, 'approved'],
+        [-5, 900_000, 'pending'],
+      ] as const)
+        await tx.payment.create({
+          data: {
+            ...pair,
+            submittedById: shop.admin.userId,
+            submittedAmount: approvedAmount,
+            status,
+            approvedAmount: status === 'approved' ? approvedAmount : null,
+            paymentDate: on(n),
+          },
+        });
+    });
+    // 7,000 from before, then 507,000 owed and paid back; the 250,000 since is still owed.
+    expect((await d().get(at).expect(200)).body).toEqual({
+      days: 90,
+      paidBack: 507_000,
+      usualDelivery: 200_000,
+      suggested: 710_000,
+    });
+    expect((await d().get(url()).expect(200)).body.limit).toBeNull();
+  });
 });

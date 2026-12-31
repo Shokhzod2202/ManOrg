@@ -61,6 +61,13 @@ for (const [theme, width, height] of LOOKS) {
       if (path === '/market/price-tiers' || path === '/orders') return json(route, { items: [] });
       if (path === '/telegram-groups')
         return json(route, { available: true, botUsername: 'bot', items: [] });
+      if (path === '/market/customers/link-1/credit/suggestion')
+        return json(route, {
+          days: 90,
+          paidBack: 1410000,
+          usualDelivery: 320000,
+          suggested: 1730000,
+        });
       if (path === '/market/customers/link-1/credit') {
         if (r.method() === 'PUT') {
           const body = r.postDataJSON() as { limit: number | null; block: boolean };
@@ -80,6 +87,16 @@ for (const [theme, width, height] of LOOKS) {
     await expect(card.getByTestId('credit-owed')).toHaveText('₩1,240,000');
     await expect(card.getByTestId('credit-on-order')).toHaveText('₩380,000');
     await expect(card.getByTestId('credit-save')).toBeDisabled();
+    // The suggestion only fills the field; it is gone once the field says the same.
+    const hint = card.getByTestId('credit-suggestion');
+    await expect(hint).toContainText('₩1,730,000');
+    await noSideScroll(page);
+    await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: resolve(SHOTS, `suggested-${theme}-${width}.png`) });
+    await hint.getByTestId('credit-suggestion-use').click();
+    await expect(card.getByTestId('credit-limit')).toHaveValue('1730000');
+    await expect(hint).toBeHidden();
+    expect(saved).toEqual([]);
     await card.getByTestId('credit-limit').fill('2000000');
     await card.getByTestId('credit-save').click();
     await expect(card.getByTestId('credit-left')).toHaveText('₩380,000');
