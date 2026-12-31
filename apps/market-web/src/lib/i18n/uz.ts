@@ -3430,4 +3430,64 @@ export const uz: Record<string, string> = {
   Decrease: 'Kamaytirish',
   '{n} change': '{n} ta o‘zgarish',
   '{n} changes': '{n} ta o‘zgarish',
+  // Suppliers’ items without a product, and the POS (issue 209)
+  'Add to the list': 'Ro‘yxatga qo‘shish',
+  'Added {name}. Set its box size and price below.':
+    '{name} qo‘shildi. Qutidagi soni va narxini pastda kiriting.',
+  'Barcode (optional)': 'Shtrix-kod (ixtiyoriy)',
+  'Copy list': 'Ro‘yxatni nusxalash',
+  'Counts as received. It isn’t your product, so it adds no stock.':
+    'Olingan deb hisoblanadi. Mahsulotingiz emas, shuning uchun zaxiraga qo‘shilmaydi.',
+  'Everything your suppliers send is among your products.':
+    'Yetkazib beruvchilar yuborgan hamma narsa mahsulotlaringiz orasida bor.',
+  'Everything your suppliers send is registered in {pos}.':
+    'Yetkazib beruvchilar yuborgan hamma narsa {pos} da ro‘yxatdan o‘tgan.',
+  'Give it the supplier’s price list as a file or photos. It fills this list; your products stay as they are.':
+    'Yetkazib beruvchining narxlar ro‘yxatini fayl yoki rasm qilib bering. U shu ro‘yxatni to‘ldiradi, mahsulotlaringiz o‘zgarmaydi.',
+  'Import the price list with your AI assistant': 'Narxlar ro‘yxatini AI yordamchi bilan kiritish',
+  'Is it one of your products? Find it to link them':
+    'Bu mahsulotlaringizdan birimi? Topib, bog‘lang',
+  'Leave it out of stock': 'Zaxiraga olmaslik',
+  'Link to {name}': 'Bog‘lash: {name}',
+  'Linked to your product': 'Mahsulotingiz bilan bog‘langan',
+  'Name or barcode': 'Nomi yoki shtrix-kodi',
+  'Name, as {supplier} calls it': '{supplier} dagi nomi',
+  'No items yet. Scan or type what this supplier sells.':
+    'Hali mahsulot yo‘q. Bu yetkazib beruvchi sotadigan narsani skanerlang yoki yozing.',
+  'None of these? Add “{q}” to this list only':
+    'Bularning hech biri emasmi? “{q}”ni faqat shu ro‘yxatga qo‘shish',
+  'Not among your products': 'Mahsulotlaringiz orasida yo‘q',
+  'Not in {pos}': '{pos} da yo‘q',
+  'Not one of your products': 'Mahsulotlaringizdan emas',
+  'Not one of your products. Add “{q}” to this list only':
+    'Mahsulotlaringiz orasida yo‘q. “{q}”ni faqat shu ro‘yxatga qo‘shish',
+  'On a supplier’s list: {name}': 'Yetkazib beruvchi ro‘yxatida bor: {name}',
+  'Only on this supplier’s list. Your own products and stock stay as they are.':
+    'Faqat shu yetkazib beruvchi ro‘yxatida. Mahsulotlaringiz va zaxirangiz o‘zgarmaydi.',
+  'Orders of it go into the stock of {name}.':
+    'Uning buyurtmalari shu mahsulot zaxirasiga tushadi: {name}.',
+  'Register these in {pos}. They leave this list after the next sync.':
+    'Bularni {pos} da ro‘yxatdan o‘tkazing. Keyingi sinxronlashdan so‘ng ro‘yxatdan chiqadi.',
+  'Search this list by name or barcode': 'Ro‘yxatni nomi yoki shtrix-kodi bo‘yicha qidiring',
+  'Suppliers sent these, and they are not among your products.':
+    'Buni yetkazib beruvchilar yuborgan, lekin mahsulotlaringiz orasida yo‘q.',
+  'Supplier’s code': 'Yetkazib beruvchi kodi',
+  'Supplier’s name for it': 'Yetkazib beruvchidagi nomi',
+  'Take the link off': 'Bog‘lanishni olib tashlash',
+  'The POS your products come from:': 'Mahsulotlaringiz olinadigan POS (kassa):',
+  'This product isn’t registered in the POS ({pos})':
+    'Bu mahsulot POS da ({pos}) ro‘yxatdan o‘tmagan',
+  'What suppliers send that it hasn’t got is then marked, on orders and deliveries.':
+    'Yetkazib beruvchilar yuborgan, lekin unda yo‘q narsalar buyurtma va yetkazishlarda belgilanadi.',
+  'You can order it all the same. When you add a product with this barcode, it is linked by itself.':
+    'Baribir buyurtma berish mumkin. Shu shtrix-kodli mahsulot qo‘shsangiz, o‘zi bog‘lanadi.',
+  'and {n} more': 'va yana {n} ta',
+  'e.g. UP Solution': 'masalan, UP Solution',
+  '{n} from the last {days} days and what is coming':
+    'So‘nggi {days} kun va kutilayotganlardan {n} ta',
+  '{n} stay out of stock. To include them, register them in {pos} first.':
+    '{n} tasi zaxiraga olinmaydi. Olish uchun avval {pos} da ro‘yxatdan o‘tkazing.',
+  '{supplier} · delivery {date}': '{supplier} · yetkazish {date}',
+  '{supplier} · order #{n} · {date}': '{supplier} · buyurtma #{n} · {date}',
+  '{supplier} · order for {date}': '{supplier} · {date} uchun buyurtma',
 };
