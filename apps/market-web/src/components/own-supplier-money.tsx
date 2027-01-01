@@ -4,6 +4,7 @@ import { BalanceAgreement } from './balance-agreement';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from './confirm-dialog';
 import { Icon } from './icons';
+import { ProofField } from './proof-field';
 import { RangePicker } from './store-orders';
 import { ErrorNote, FieldError, Loaded } from './ui';
 import { get, patch, post, put } from '../lib/api';
@@ -435,15 +436,9 @@ function ReceiptField({
   fields: ReturnType<typeof useAction>['fields'];
 }) {
   return (
-    <label>
-      {t('Receipt: picture or PDF (optional)')}
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp,application/pdf"
-        onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-      />
+    <ProofField label={t('Receipt: picture or PDF (optional)')} onFile={onFile}>
       <FieldError fields={fields} name="proof" />
-    </label>
+    </ProofField>
   );
 }
 

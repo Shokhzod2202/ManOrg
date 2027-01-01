@@ -1721,4 +1721,11 @@ export const ko: Record<string, string> = {
   'I give up this money and these points.': '이 금액과 포인트를 포기합니다.',
   'Keep my account': '계정 유지',
   'Delete for good': '영구 삭제',
+
+  // Pasting a payment proof, 2027-01-01
+  Paste: '붙여넣기',
+  'No picture to paste. Copy a photo first, then tap Paste.':
+    '붙여넣을 사진이 없어요. 먼저 사진을 복사한 뒤 붙여넣기를 누르세요.',
+  'Could not read the clipboard. Allow pasting, or choose the files instead.':
+    '클립보드를 읽지 못했어요. 붙여넣기를 허용하거나 파일을 선택하세요.',
 };

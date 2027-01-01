@@ -2,6 +2,7 @@
 import { type FormEvent, type ReactNode, useState } from 'react';
 import { ErrorNote, FieldError } from './ui';
 import { Icon } from './icons';
+import { ProofField } from './proof-field';
 import { post } from '../lib/api';
 import { shortDate, won } from '../lib/format';
 import { useAction } from '../lib/use-load';
@@ -124,16 +125,9 @@ export function SendPayment({
           placeholder={t('e.g. bank transfer')}
         />
       </label>
-      <label>
-        {t('Proof: transfer receipt (picture or PDF)')}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          required
-          onChange={(e) => setProof(e.target.files?.[0] ?? null)}
-        />
+      <ProofField label={t('Proof: transfer receipt (picture or PDF)')} required onFile={setProof}>
         <FieldError fields={act.fields} name="proof" />
-      </label>
+      </ProofField>
       <p className="muted small">
         {t('Your balance changes once the supplier confirms they received it.')}
       </p>
