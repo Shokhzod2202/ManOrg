@@ -5,6 +5,7 @@ import { Welcome } from '../../../components/welcome';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ProductTile } from '../../../components/cards';
 import { Scanner } from '../../../components/scanner';
+import { StoreHelp } from '../../../components/store-help';
 import { TelegramPopup } from '../../../components/telegram';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { CancelAll } from '../../../components/cancel-all';
@@ -292,7 +293,12 @@ function InStore({ storeId, inside }: { storeId: string; inside: boolean }) {
 
   return (
     <div className="stack scan-page">
-      <Scanner onCode={onCode} live known={(c) => knownCode(catalog, c)} />
+      <Scanner
+        onCode={onCode}
+        live
+        known={(c) => knownCode(catalog, c)}
+        below={<StoreHelp storeId={storeId} store={page.data?.store ?? null} />}
+      />
       {note ? (
         <div
           className={`notice${note.kind === 'ok' ? ' ok' : note.kind === 'error' ? ' error' : ''}`}
@@ -523,7 +529,12 @@ function GuestInStore({ storeId }: { storeId: string }) {
 
   return (
     <div className="stack scan-page" data-testid="guest-scan">
-      <Scanner onCode={onCode} live known={(c) => knownCode(catalog, c)} />
+      <Scanner
+        onCode={onCode}
+        live
+        known={(c) => knownCode(catalog, c)}
+        below={<StoreHelp storeId={storeId} store={page.data?.store ?? null} guest />}
+      />
       {problem ? (
         <div className="notice error" role="status" data-testid="scan-note">
           {problem}
