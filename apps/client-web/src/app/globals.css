@@ -2763,15 +2763,86 @@ html[data-typing] .order-pill {
   min-width: 0;
 }
 
-/* Roadmap "Store AI for shoppers": the question box and its answers. */
-.ask-form {
-  display: flex;
+/* Owner, 2027-01-01: AI manager and Customer support side by side under the camera on Scan. */
+.store-help {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.ask-form input {
+.store-help > * {
+  min-height: 44px;
+  padding: 4px 10px;
+  gap: 6px;
+  font-size: 0.875rem;
+  line-height: 1.15;
+}
+.store-help svg {
+  flex: none;
+}
+/* The AI manager: the answers as a conversation, the choices and the box at the bottom. */
+.ai-wide {
+  max-width: 100%;
+  width: 100%;
+}
+.ai-turn {
+  display: grid;
+  justify-items: start;
+}
+.ai-turn > .mine {
+  justify-self: end;
+}
+.ai-shelf {
+  margin-left: 8px;
+  color: var(--ink);
+}
+/* After the box: scrolling to it shows the newest answer whole, above the choices. */
+.ai-end {
+  scroll-margin-bottom: 240px;
+}
+/* A short talk still has its box at the bottom, where the thumb is. */
+.ai-chat {
+  min-height: calc(100vh - 216px - var(--tab-safe));
+  min-height: calc(100dvh - 216px - var(--tab-safe));
+  grid-template-rows: 1fr auto 0;
+}
+.ai-chat .chat-list {
+  min-height: 0;
+}
+.ai-compose input {
   flex: 1;
   min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
 }
+.ai-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+  background: var(--paper);
+  /* Nothing shows through between the box and the tab bar. */
+  box-shadow: 0 40px 0 var(--paper);
+}
+.ai-dock .chat-compose {
+  position: static;
+}
+.ai-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ai-chips button {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.875rem;
+  background: var(--card);
+}
+/* Roadmap "Store AI for shoppers": the answers. */
 .ask-more {
   margin: 0 0 4px;
   font-size: 1rem;

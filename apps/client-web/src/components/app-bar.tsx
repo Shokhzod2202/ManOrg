@@ -29,9 +29,11 @@ import { useUnread } from '../lib/unread';
  * Decided 2026-12-15 (owner, guest mode): a guest sees the store this phone opened last (from
  * the store's public page); messages and the basket ask to sign in.
  */
-export function AppBar({ path, backHref }: { path: string; backHref?: string | null }) {
+export function AppBar({ path, backHref: up }: { path: string; backHref?: string | null }) {
   const { me, guest } = useSession();
   const search = useSearchParams();
+  // The AI manager opened from Scan goes back to Scan, where the basket is.
+  const backHref = storeAskId(path) && search.get('from') === 'scan' ? '/app/scan' : up;
   const [stores, setStores] = useState<StoreRow[] | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const unread = useUnread(path);
