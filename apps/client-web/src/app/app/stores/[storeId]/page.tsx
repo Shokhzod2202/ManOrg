@@ -7,6 +7,7 @@ import { Icon } from '../../../../components/icons';
 import { MembershipCard } from '../../../../components/membership';
 import { Loaded } from '../../../../components/ui';
 import { get } from '../../../../lib/api';
+import { useShowDeals } from '../../../../lib/bar-deals';
 import { won } from '../../../../lib/format';
 import { askToSignIn, storePath } from '../../../../lib/guest';
 import { intl, t } from '../../../../lib/i18n';
@@ -27,6 +28,7 @@ export default function Store() {
   const { guest } = useSession();
   const state = useLoad(() => get<StorePage>(storePath(storeId, guest)), [storeId, guest]);
   const unread = useUnread();
+  useShowDeals(state.data);
   const shop = () => {
     rememberStore(storeId);
     router.push('/app/scan');

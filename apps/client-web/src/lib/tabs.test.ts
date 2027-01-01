@@ -36,6 +36,9 @@ describe('client tabs (2026-12-15)', () => {
     expect(barBack(`/app/stores/${STORE}/pickup`)).toBe(`/app/stores/${STORE}`);
     expect(showAppBar(`/app/stores/${STORE}/ask`)).toBe(true);
     expect(barBack(`/app/stores/${STORE}/ask`)).toBe(`/app/stores/${STORE}`);
+    expect(showAppBar(`/app/stores/${STORE}/deals`)).toBe(true);
+    expect(barBack(`/app/stores/${STORE}/deals`)).toBe(`/app/stores/${STORE}`);
+    expect(tabSelected(`/app/stores/${STORE}/deals`, '/app/scan')).toBe(true);
     expect(barBack('/app/purchases/abc')).toBe('/app/purchases');
     expect(barBack('/app/scan')).toBeNull();
     expect(barBack('/app/stores')).toBeNull();

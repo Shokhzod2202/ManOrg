@@ -647,4 +647,13 @@ export const ko: Record<string, string> = {
     '이 매장은 아직 상품 찾기가 안 돼요. 직원에게 물어볼까요?',
   'Message in HayPay': 'HayPay 메시지',
   'Shelf {label}': '진열대 {label}',
+  // Owner, 2027-01-01: app-only prices in the top bar
+  'No app-only prices right now. Look again soon.':
+    '지금은 앱 전용 가격이 없습니다. 곧 다시 확인해 주세요.',
+  SALE: 'SALE',
+  'Scan to buy': '스캔해서 구매',
+  'You get these prices only when you pay with HayPay.':
+    'HayPay로 결제할 때만 받을 수 있는 가격입니다.',
+  'You save {amount}': '{amount} 절약',
+  '{name} on sale: {price}, was {was}': '{name} 할인: {price}, 원래 {was}',
 };

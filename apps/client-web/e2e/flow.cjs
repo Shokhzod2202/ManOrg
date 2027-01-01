@@ -70,6 +70,9 @@ async function setUpStore() {
     scanAnywhere: true,
   });
   await as('PUT', '/checkout/menu', { productIds: [samsa.id] });
+  // Decided 2027-01-01 (owner): an app-only price takes turns with the greeting in the top bar.
+  const halva = await product({ name: 'Halva', anchorPrice: 5000 });
+  await as('POST', '/checkout/app-prices', { productId: halva.id, price: 4000 });
   const { link } = await as('POST', '/checkout/link');
   return { email, org, link };
 }
@@ -112,6 +115,20 @@ async function setUpStore() {
   // Back on the join page, now signed in.
   await c.waitForSelector('[data-testid=join]');
   await c.click('[data-testid=join]');
+  await c.waitForURL('**/app/scan**');
+  await c.waitForSelector('[data-testid=menu]');
+
+  // Decided 2027-01-01 (owner): the greeting first, then the app-only price, which opens the page
+  // with all of them.
+  if (await c.locator('[data-testid=bar-deal]').count())
+    throw new Error('the greeting should show before the first app-only price');
+  await c.waitForSelector('[data-testid=bar-deal]:has-text("Halva")', { timeout: 15_000 });
+  await c.click('[data-testid=bar-deal]:has-text("Halva")');
+  await c.waitForSelector('[data-testid=deal-card]:has-text("₩4,000")');
+  if (!(await c.locator('[data-testid=deal-card]').innerText()).includes('20%'))
+    throw new Error('the app-only price should say how much is off');
+  await shot(c, '15-app-only-prices');
+  await c.click('[data-testid=bar-back]');
   await c.waitForURL('**/app/scan**');
   await c.waitForSelector('[data-testid=menu]');
 
