@@ -53,7 +53,7 @@ export function StoreHelp({
   );
   return (
     <>
-      <Row>
+      <Row style={{ alignItems: 'stretch' }}>
         <Btn
           small
           kind="ghost"
