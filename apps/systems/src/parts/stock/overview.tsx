@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import { Btn, C, Card, grouped, H2, Muted, Row, t, Txt, won } from '@manorg/app-native';
+import { Btn, C, Card, H2, Muted, Row, t, Txt, won } from '@manorg/app-native';
 import { inStockLine } from '../../lib/stock-words';
 import { STOCK_TILES, type StockFilter, type StockStatus, tileCount } from '../../shared';
 
@@ -10,12 +10,14 @@ export function Overview({
   onFilter,
   onCount,
   onStockIn,
+  onStatistics,
 }: {
   s: StockStatus;
   filter: StockFilter;
   onFilter: (f: StockFilter) => void;
   onCount: () => void;
   onStockIn: () => void;
+  onStatistics: () => void;
 }) {
   const sum = s.summary;
   const tones = { ok: C.ok, warn: C.goldInk, bad: C.red, grey: C.muted };
@@ -34,30 +36,28 @@ export function Overview({
             <Btn small kind="ghost" label={t('Stock in')} onPress={onStockIn} />
           </Row>
         </>
-      ) : s.money && sum.valueAtCost !== null ? (
-        <View>
-          <Row between>
-            <Muted>{t('Your stock is worth')}</Muted>
-            <Txt size={20} w={800} testID="stock-worth">
-              {won(sum.valueAtCost)}
-            </Txt>
-          </Row>
-          <Muted>
-            {t('{amount} at shelf prices', { amount: won(sum.valueAtPrice ?? 0) })} ·{' '}
-            {inStockLine(sum.inStock, sum.units)}
-          </Muted>
-          {sum.uncostedUnits ? (
-            <Muted>
-              {t('{n} units without a bought price are left out.', {
-                n: grouped(sum.uncostedUnits),
-              })}
-            </Muted>
-          ) : null}
-        </View>
       ) : (
-        <Muted>{inStockLine(sum.inStock, sum.units)}</Muted>
+        <Row between>
+          {s.money && sum.valueAtCost !== null ? (
+            <View style={{ flexShrink: 1 }}>
+              <Muted>{t('Your stock is worth')}</Muted>
+              <Txt size={20} w={800} testID="stock-worth">
+                {won(sum.valueAtCost)}
+              </Txt>
+            </View>
+          ) : (
+            <Txt w={700}>{inStockLine(sum.inStock)}</Txt>
+          )}
+          {/* Drawn by the website, signed in. */}
+          <Btn
+            small
+            kind="ghost"
+            label={t('Stock Statistics')}
+            onPress={onStatistics}
+            testID="stock-statistics"
+          />
+        </Row>
       )}
-      <Muted>{t('Tap one to see those items')}</Muted>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

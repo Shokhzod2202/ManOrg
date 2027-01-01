@@ -7308,6 +7308,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/stock/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much was in stock on each of the last days (Stock Statistics)
+         * @description Owner, 2027-01-01. One row per day, oldest first, for the whole store or one product: the units in stock at the end of the day, and what was received, sold (or delivered out) and otherwise changed (counts, write-offs and corrections, signed). Walked back from what is there now; each movement counts on the day it happened, and a sale of more than was there takes only what was there. Units only, so anyone who may see the stock may see it.
+         */
+        get: operations["marketStockHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/stock/movements": {
         parameters: {
             query?: never;
@@ -14555,7 +14575,7 @@ export interface operations {
                 "application/json": {
                     /** @enum {string} */
                     key: "reports.view" | "reports.range" | "stock.cover" | "pick.copy" | "shifts.span" | "supplier.paidBy";
-                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
+                    /** @description One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; stock.history 7|30|90; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year. */
                     value: string;
                 };
             };
@@ -29885,6 +29905,54 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    marketStockHistory: {
+        parameters: {
+            query?: {
+                days?: number;
+                productId?: string;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The days. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        asOf: string;
+                        product: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                        } | null;
+                        days: {
+                            /** Format: date */
+                            date: string;
+                            received: number;
+                            sold: number;
+                            /** @description Counts, write-offs and corrections, signed. */
+                            other: number;
+                            /** @description At the end of the day. */
+                            onHand: number;
+                        }[];
+                    };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     listStockMovements: {

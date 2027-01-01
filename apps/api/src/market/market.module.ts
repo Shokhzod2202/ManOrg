@@ -51,6 +51,7 @@ import { ShelvesService } from './shelves.service';
 import { DeliveryTrendsController } from './delivery-trends.controller';
 import { DeliveryTrendsService } from './delivery-trends.service';
 import { SalesController } from './sales.controller';
+import { StockHistoryService } from './stock-history.service';
 import { StockStatusService } from './stock-status.service';
 import { SalesService } from './sales.service';
 import { PosImportService } from './pos-import.service';
@@ -119,6 +120,7 @@ import { GeocodeService } from '../organizations/geocode';
     ShelvesService,
     DeliveryTrendsService,
     PosImportService,
+    StockHistoryService,
     StockStatusService,
   ],
   exports: [InventoryService, PromotionsService],

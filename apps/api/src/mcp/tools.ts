@@ -407,6 +407,24 @@ export const TOOLS: Tool[] = [
     }),
   }),
   tool({
+    name: 'stock_history',
+    title: 'Stock level by day',
+    description:
+      'How many units were in stock at the end of each of the last `days` days (default 30), oldest first, with what was received, sold and otherwise changed (counts, write-offs, corrections) that day. For the whole store, or one product with product_id. For single movements use stock_movements.',
+    input: z.object({
+      days: z.number().int().min(1).max(365).optional().describe('Default 30.'),
+      product_id: id('product').optional(),
+    }),
+    write: false,
+    scope: 'inventory',
+    types: MARKET,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/stock/history',
+      query: { days: a.days, productId: a.product_id },
+    }),
+  }),
+  tool({
     name: 'stock_movements',
     title: 'Stock history',
     description: 'The stock ledger, newest first: receipts, sales, write-offs and corrections.',
