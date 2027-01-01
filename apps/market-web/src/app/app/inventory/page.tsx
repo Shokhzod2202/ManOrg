@@ -11,14 +11,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import { AiPrompt } from '../../../components/ai-prompt';
 import {
   NearExpiryDays,
   FixExpiry,
   NearExpiryList,
   type NearExpiryListData,
 } from '../../../components/near-expiry';
-import { STOCK_PROMPT } from '../../../lib/ai-prompts';
 import { Icon } from '../../../components/icons';
 import { PrepareOrders } from '../../../components/prepare-orders';
 import { ScanOrderSheet } from '../../../components/scan-order';
@@ -1146,16 +1144,6 @@ export default function Inventory() {
           ) : null
         }
       />
-      {view === 'stock' && (
-        <AiPrompt
-          title={t('Let your AI assistant count in your stock or plan what to order')}
-          intro={t(
-            'Copy this prompt, then give your assistant your shelf count, or just ask what to order.',
-          )}
-          prompt={STOCK_PROMPT}
-          testId="ai-stock"
-        />
-      )}
       <div className="seg" role="tablist">
         {views.map(([v, label]) => (
           <button
@@ -1243,13 +1231,6 @@ export default function Inventory() {
             ) : null}
           </div>
           <ErrorNote error={sellingError} />
-          {filter === 'stopped' ? (
-            <p className="muted small" style={{ margin: 0 }}>
-              {t(
-                'These are out of your stock lists. Stock one in or count it, and it is sold again.',
-              )}
-            </p>
-          ) : null}
           <div id="stock-results" style={{ scrollMarginBottom: 120 }} />
           {filter === 'to_order' && status.data && !q.trim() ? (
             <ToOrder

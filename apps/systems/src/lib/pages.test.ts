@@ -40,6 +40,7 @@ describe('pages the app draws', () => {
   it('leaves every other address to the website', () => {
     for (const p of [
       '/app/inventory?view=expiring&all=1',
+      '/app/inventory/statistics',
       '/app/distributors/7f3c-1?tab=else',
       '/app/order/standing',
       '/app/suppliers',

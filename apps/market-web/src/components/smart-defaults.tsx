@@ -50,6 +50,10 @@ const CHOICES: Record<string, { label: string; values: Record<string, string> }>
     label: mark('Order enough for'),
     values: { '7': mark('1 week'), '14': mark('2 weeks'), '28': mark('4 weeks') },
   },
+  'stock.history': {
+    label: mark('Dates in Stock Statistics'),
+    values: { '7': mark('7 days'), '30': mark('30 days'), '90': mark('90 days') },
+  },
   'trends.days': {
     label: mark('Dates of what you delivered'),
     values: { '7': mark('7 days'), '30': mark('30 days'), '90': mark('90 days') },

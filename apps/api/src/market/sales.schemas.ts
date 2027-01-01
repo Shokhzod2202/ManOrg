@@ -59,6 +59,13 @@ export const stockStatusQuery = z.object({
 });
 export type StockStatusQuery = z.infer<typeof stockStatusQuery>;
 
+/** Owner, 2027-01-01 (Stock Statistics): how far back, for the whole store or one product. */
+export const stockHistoryQuery = z.object({
+  days: z.coerce.number().int().min(1).max(365).default(30),
+  productId: z.uuid().optional(),
+});
+export type StockHistoryQuery = z.infer<typeof stockHistoryQuery>;
+
 /** Decided 2026-12-30: the items and days in a kiosk's or POS's sales file, to look up. */
 const posText = z.string().trim().min(1).max(200);
 export const posCheckSchema = z.strictObject({

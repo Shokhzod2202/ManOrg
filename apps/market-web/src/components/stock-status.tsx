@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { StockLine, StockLineHead } from './stock-line';
 import { inStockLine, won } from '../lib/format';
@@ -78,34 +79,30 @@ export function StockOverview({
           </div>
         </div>
       ) : null}
-      <div>
-        {sum.neverStocked ? null : s.money && sum.valueAtCost !== null ? (
-          <>
-            <div className="stock-worth-line">
-              <span className="muted small">{t('Your stock is worth')}</span>
+      {/* Owner, 2027-01-01: no explanations here; the numbers behind it are in Stock Statistics. */}
+      {sum.neverStocked ? null : (
+        <div className="stock-worth-line">
+          {s.money && sum.valueAtCost !== null ? (
+            <div>
+              <div className="muted small">{t('Your stock is worth')}</div>
               <b className="stock-worth" data-testid="stock-worth">
                 {won(sum.valueAtCost)}
               </b>
             </div>
-            <div className="muted small">
-              {t('{amount} at shelf prices', { amount: won(sum.valueAtPrice ?? 0) })} ·{' '}
-              {inStockLine(sum.inStock, sum.units)}
-            </div>
-            {sum.uncostedUnits ? (
-              <div className="muted small">
-                {t('{n} units without a bought price are left out.', {
-                  n: sum.uncostedUnits.toLocaleString(),
-                })}
-              </div>
-            ) : null}
-          </>
-        ) : (
-          <div className="muted">{inStockLine(sum.inStock, sum.units)}</div>
-        )}
-      </div>
+          ) : (
+            <b>{inStockLine(sum.inStock)}</b>
+          )}
+          <Link
+            href="/app/inventory/statistics"
+            className="btn ghost stock-stats"
+            data-testid="stock-statistics"
+          >
+            {t('Stock Statistics')}
+          </Link>
+        </div>
+      )}
       {/* Decided 2026-12-10 (owner): a short card, so the list below peeks out; the tiles look
-          like buttons (arrow, hint) and a tap shows those items. */}
-      <div className="muted small">{t('Tap one to see those items')}</div>
+          like buttons (an arrow) and a tap shows those items. */}
       <div className="stock-tiles" role="group" aria-label={t('Show')}>
         {STOCK_TILES.map(([f, label, tone]) => (
           <button

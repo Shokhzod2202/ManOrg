@@ -532,7 +532,7 @@ paths:
                 value:
                   type: string
                   maxLength: 40
-                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
+                  description: 'One of the choices for the key: reports.view day|hour|month|product; reports.range 7|30|month|12m; reports.order sales|profit|margin|slow; trends.days 7|30|90; trends.order most|fell; stock.cover 7|14|28; stock.history 7|30|90; pick.copy code|barcode|full; shifts.span day|week|month; supplier.paidBy transfer|cash|card|other; taxInvoices.period quarter|half|year.'
       responses:
         '200':
           description: Recorded; the learned value now.
@@ -15191,6 +15191,64 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /market/stock/history:
+    get:
+      operationId: marketStockHistory
+      summary: How much was in stock on each of the last days (Stock Statistics)
+      description: >-
+        Owner, 2027-01-01. One row per day, oldest first, for the whole store or one product: the units
+        in stock at the end of the day, and what was received, sold (or delivered out) and otherwise
+        changed (counts, write-offs and corrections, signed). Walked back from what is there now; each
+        movement counts on the day it happened, and a sale of more than was there takes only what was
+        there. Units only, so anyone who may see the stock may see it.
+      tags: [market]
+      x-tenant-scoped: true
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: days
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+        - name: productId
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The days.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asOf, product, days]
+                properties:
+                  asOf: { type: string, format: date }
+                  product:
+                    type: object
+                    nullable: true
+                    required: [id, name]
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                  days:
+                    type: array
+                    items:
+                      type: object
+                      required: [date, received, sold, other, onHand]
+                      properties:
+                        date: { type: string, format: date }
+                        received: { type: integer }
+                        sold: { type: integer }
+                        other:
+                          {
+                            type: integer,
+                            description: 'Counts, write-offs and corrections, signed.',
+                          }
+                        onHand: { type: integer, description: At the end of the day. }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/stock/movements:
     get:
       operationId: listStockMovements
