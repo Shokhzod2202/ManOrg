@@ -10,6 +10,7 @@ import { TelegramPopup } from '../../../components/telegram';
 import { ErrorNote, Loaded } from '../../../components/ui';
 import { CancelAll } from '../../../components/cancel-all';
 import { del, get, patch } from '../../../lib/api';
+import { useShowDeals } from '../../../lib/bar-deals';
 import {
   type AddBody,
   type AddOutcome,
@@ -116,6 +117,7 @@ function MemberScan() {
 
 function InStore({ storeId, inside }: { storeId: string; inside: boolean }) {
   const page = useLoad(() => get<StorePage>(`/client/stores/${storeId}`), [storeId]);
+  useShowDeals(page.data);
   const basket = useLoad(
     () => get<{ basket: Basket }>(`/client/stores/${storeId}/basket`),
     [storeId],
@@ -495,6 +497,7 @@ function GuestScan() {
 function GuestInStore({ storeId }: { storeId: string }) {
   const base = storePath(storeId, true);
   const page = useLoad(() => get<StorePage>(base), [base]);
+  useShowDeals(page.data);
   const catalog = useScanCatalog(storeId, true);
   const [seen, setSeen] = useState<{
     name: string;

@@ -46,6 +46,7 @@ import {
   type ScanJob,
   scans,
 } from '../../src/lib/basket';
+import { useShowDeals } from '../../src/lib/bar-deals';
 import { useWaitingScans } from '../../src/lib/basket';
 import { useScanCatalog } from '../../src/lib/catalog';
 import { type HereResult, type HereState, useHere, useOnce } from '../../src/lib/location';
@@ -64,7 +65,7 @@ export default function ScanTab() {
   const { guest, me } = useSession();
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <AppBar inStore />
+      <AppBar inStore sales />
       {me ? <MemberScan /> : guest ? <GuestScan /> : <NeedsNumber />}
     </View>
   );
@@ -122,6 +123,7 @@ function InStore({ storeId, where }: { storeId: string; where: React.ReactNode }
   const { height } = useWindowDimensions();
   const base = `/client/stores/${storeId}`;
   const page = useLoad<StorePage>(base);
+  useShowDeals(page.data);
   const basket = useLoad<{ basket: Basket }>(`${base}/basket`);
   const catalog = useScanCatalog(storeId);
   const [note, setNote] = useState<Note | null>(null);
@@ -495,6 +497,7 @@ function GuestInStore({ storeId }: { storeId: string }) {
   const space = useTabSpace();
   const base = storePath(storeId, true);
   const page = useLoad<StorePage>(base);
+  useShowDeals(page.data);
   const catalog = useScanCatalog(storeId, true);
   const [seen, setSeen] = useState<{ name: string; price: number | null; was: number | null }>();
   const [problem, setProblem] = useState<string | null>(null);
