@@ -3667,6 +3667,10 @@ export const uz: Record<string, string> = {
     'Oxirgi {days} kunda qarzi {most} gacha chiqdi va uni to‘ladi. Bunga odatdagi bitta yetkazish qo‘shildi: {usual}.',
   'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
     'Oxirgi {days} kunda doim o‘sha kuni to‘ladi. Bu odatdagi bitta yetkazish: {usual}.',
+  // HayPay Customer support (owner, 2027-01-01)
+  'Telegram name': 'Telegram nomi',
+  'Your shoppers see your phone and Telegram in HayPay under Customer support.':
+    'Xaridorlar HayPay’dagi Mijozlarga yordam boʻlimida telefon va Telegramingizni koʻradi.',
   // Comparing suppliers' prices, 2027-01-01
   'Cheaper at {name}: {price}': '{name}da arzonroq: {price}',
   'Last order {date}': 'Oxirgi buyurtma {date}',

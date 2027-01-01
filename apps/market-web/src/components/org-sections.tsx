@@ -15,6 +15,8 @@ export interface Profile {
   address: string | null;
   phone: string | null;
   contactEmail: string | null;
+  /** Owner, 2027-01-01: what shoppers write to; the name alone, without the @. */
+  contactTelegram: string | null;
   description: string | null;
   directoryListed: boolean;
   businessNumber: string | null;
@@ -42,10 +44,12 @@ export function LogoPicker({ p, onSaved }: { p: Profile; onSaved: (p: Profile) =
 
 export function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) => void }) {
   const { org } = useSession();
+  const store = org?.organization.type === 'contractor';
   const [f, setF] = useState({
     address: p.address ?? '',
     phone: p.phone ?? '',
     contactEmail: p.contactEmail ?? '',
+    contactTelegram: p.contactTelegram ? `@${p.contactTelegram}` : '',
     description: p.description ?? '',
     directoryListed: p.directoryListed,
     businessNumber: p.businessNumber ?? '',
@@ -62,6 +66,7 @@ export function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) 
           address: f.address || null,
           phone: f.phone || null,
           contactEmail: f.contactEmail || null,
+          ...(store ? { contactTelegram: f.contactTelegram.trim() || null } : {}),
           description: f.description || null,
           directoryListed: f.directoryListed,
           businessNumber: f.businessNumber || null,
@@ -93,6 +98,22 @@ export function ProfileForm({ p, onSaved }: { p: Profile; onSaved: (p: Profile) 
             onChange={(e) => setF({ ...f, contactEmail: e.target.value })}
           />
         </label>
+        {store ? (
+          <label>
+            {t('Telegram name')}
+            <input
+              value={f.contactTelegram}
+              onChange={(e) => setF({ ...f, contactTelegram: e.target.value })}
+              placeholder="@halal_mart"
+              autoCapitalize="none"
+              spellCheck={false}
+              title={t(
+                'Your shoppers see your phone and Telegram in HayPay under Customer support.',
+              )}
+              data-testid="profile-telegram"
+            />
+          </label>
+        ) : null}
       </div>
       {/* Decided 2026-12-08 (owner): shown to trading partners under Documents. */}
       <div className="row">

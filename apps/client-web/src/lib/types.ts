@@ -41,6 +41,8 @@ export interface StorePage {
     name: string;
     address: string | null;
     phone: string | null;
+    /** Owner, 2027-01-01: the store's Telegram name for shoppers, without the @. */
+    telegram?: string | null;
     latitude?: number | null;
     longitude?: number | null;
   };
@@ -213,6 +215,8 @@ export interface AskedProduct {
   imageUrl: string | null;
   price: number | null;
   was: number | null;
+  /** Where it stands (A1), when the store keeps its shelves. */
+  shelf?: string | null;
   availability: 'in_stock' | 'out' | 'ask_staff';
 }
 export interface AskAnswer {

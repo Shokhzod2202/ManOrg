@@ -43,11 +43,11 @@ export function insideStore(path: string): boolean {
 }
 
 /**
- * The store chat and the basket are the store you are shopping, opened from Scan.
+ * The store chat, its AI manager and the basket are the store you are shopping, opened from Scan.
  * They light Scan, the same tab as that page. A store's own page stays under Stores.
  */
 export function tabSelected(path: string, href: string): boolean {
-  if (path === '/app/basket' || storeChatId(path)) return href === '/app/scan';
+  if (path === '/app/basket' || storeChatId(path) || storeAskId(path)) return href === '/app/scan';
   return path === href || path.startsWith(`${href}/`);
 }
 
