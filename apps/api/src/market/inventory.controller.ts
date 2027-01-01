@@ -46,7 +46,13 @@ import {
 } from './inventory.schemas';
 import { InventoryService } from './inventory.service';
 import { PosProductsService } from './pos-products.service';
-import { type StockStatusQuery, stockStatusQuery } from './sales.schemas';
+import {
+  type StockHistoryQuery,
+  stockHistoryQuery,
+  type StockStatusQuery,
+  stockStatusQuery,
+} from './sales.schemas';
+import { StockHistoryService } from './stock-history.service';
 import { StockStatusService } from './stock-status.service';
 
 /** Store platform M3: inventory for stores and distributors. */
@@ -56,6 +62,7 @@ export class InventoryController {
     private readonly inventory: InventoryService,
     private readonly pos: PosProductsService,
     private readonly stockStatus: StockStatusService,
+    private readonly stockHistory: StockHistoryService,
   ) {}
 
   /** Decided 2026-12-10 (owner): what the stock is worth, what is running out, what to order. */
@@ -67,6 +74,17 @@ export class InventoryController {
     @ZodQuery(stockStatusQuery) q: StockStatusQuery,
   ) {
     return this.stockStatus.status(user, org, q);
+  }
+
+  /** Owner, 2027-01-01 (Stock Statistics): what was in stock, came in and went out, by day. */
+  @Get('history')
+  @RequireOrg('market.stock.read')
+  history(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(stockHistoryQuery) q: StockHistoryQuery,
+  ) {
+    return this.stockHistory.history(user, org, q);
   }
 
   @Get()

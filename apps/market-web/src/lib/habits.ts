@@ -15,6 +15,7 @@ export type HabitKey =
   | 'reports.range'
   | 'reports.order'
   | 'stock.cover'
+  | 'stock.history'
   | 'trends.days'
   | 'trends.order'
   | 'pick.copy'

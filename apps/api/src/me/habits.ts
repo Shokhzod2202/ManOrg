@@ -12,6 +12,8 @@ export const HABITS = {
   // Decided 2026-12-30: how products are ordered in the sales report.
   'reports.order': ['sales', 'profit', 'margin', 'slow'],
   'stock.cover': ['7', '14', '28'],
+  // Owner, 2027-01-01: how far back Stock Statistics looks.
+  'stock.history': ['7', '30', '90'],
   // Decided 2026-12-30: how many days a distributor compares, and what comes first.
   'trends.days': ['7', '30', '90'],
   'trends.order': ['most', 'fell'],

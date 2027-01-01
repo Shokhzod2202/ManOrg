@@ -33,7 +33,6 @@ import { workSent } from '../lib/outbox';
 import { useOrg } from '../lib/session';
 import type { StockRow } from '../lib/stock';
 import { paceLine, shortDay } from '../lib/stock-words';
-import { AiPrompt } from '../parts/ai-prompt';
 import { Chips } from '../parts/chips';
 import { OfferSheet } from '../parts/offer-sheet';
 import { SearchBox } from '../parts/scan-button';
@@ -49,7 +48,6 @@ import {
   scaleItemBarcodes,
   showsInList,
   type StatusItem,
-  STOCK_PROMPT,
   type StockFilter,
   type StockStatus,
 } from '../shared';
@@ -261,6 +259,7 @@ export function Stock({ path, bottom, inTab }: PageProps) {
           onFilter={setFilter}
           onCount={() => setView('count')}
           onStockIn={() => go('/app/scan')}
+          onStatistics={() => go('/app/inventory/statistics')}
         />
       ) : (
         <Loaded state={status}>{() => null}</Loaded>
@@ -287,11 +286,6 @@ export function Stock({ path, bottom, inTab }: PageProps) {
         onPress={(id) => setFilter(filter === id ? 'all' : (id as StockFilter))}
       />
       <ErrorNote error={error} />
-      {filter === 'stopped' ? (
-        <Muted>
-          {t('These are out of your stock lists. Stock one in or count it, and it is sold again.')}
-        </Muted>
-      ) : null}
       {toOrder ? (
         <Card>
           <Txt w={700}>{t('Order enough for')}</Txt>
@@ -401,13 +395,6 @@ export function Stock({ path, bottom, inTab }: PageProps) {
                 </Muted>
               </>
             ) : null}
-            <AiPrompt
-              title={t('Let your AI assistant count in your stock or plan what to order')}
-              intro={t(
-                'Copy this prompt, then give your assistant your shelf count, or just ask what to order.',
-              )}
-              prompt={STOCK_PROMPT}
-            />
           </View>
         }
       />

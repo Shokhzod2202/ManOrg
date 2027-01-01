@@ -59,7 +59,11 @@ C. Near expiry
 1. Call expiring_stock. Leave days out to use this store's window (default 7). It lists lots inside that window and lots already expired, soonest first, with daysLeft (negative when expired).
 2. To write one lot off, call record_stock_out with kind waste, a reason, and that line's lot_id and quantity. Leaving lot_id out takes the soonest expiry first and lots with no expiry date last.
 3. Some lots carry a suggested price cut (markdown: leftOver, percent, salePrice, until). Show each with today's price beside it, and say when belowCost is true. A sale covers every batch of that product, not only this one. Only after my OK, call set_product_sale with product_id, sale_price and until.
-4. Show me the list, the write-offs and the price cuts, and wait for my OK.`;
+4. Show me the list, the write-offs and the price cuts, and wait for my OK.
+
+D. How the stock changes
+1. Call stock_history with days 30 (or the days I name) for the whole store, and with product_id for one product. It gives the units in stock at the end of each day, and what was stocked in, sold and otherwise changed.
+2. Together with stock_status, tell me what will run out first, what stands still, and what is worth the most.`;
 
 /** Shelves → from a list or photos of the shelves (decided 2026-12-30). */
 export const SHELVES_PROMPT = `Attached is what stands on my store's shelves: a list, or one photo per shelf. Record it in HAYDAR.
