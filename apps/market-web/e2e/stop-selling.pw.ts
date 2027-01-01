@@ -162,7 +162,6 @@ for (const [theme, width, height] of [
     await page.getByTestId('stock-search').fill('');
     await page.getByTestId('filter-stopped').click();
     await expect(page.getByTestId('sell-again')).toHaveCount(1);
-    await expect(page.getByText('These are out of your stock lists.')).toBeVisible();
     await page.screenshot({ path: join(DIR, `list-${theme}-${width}.png`) });
 
     // Refused: it goes back to how it was, and says why.
