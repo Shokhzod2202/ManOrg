@@ -8531,7 +8531,7 @@ export interface paths {
         };
         /**
          * Ask a store whether it has something
-         * @description Roadmap "Store AI for shoppers" (2026-12-30), base version. q is a question in the client's own words (English, Korean, Uzbek or Russian; common food words match across them). The answer comes only from the store's products, prices, stock and sales: at most 5 products, so a price list cannot be read this way; stock is in_stock, out or ask_staff, never a number. match is close when no name has every word. Owner, 2027-01-01: q may be a barcode typed out, in any written form, which finds that product only. Signed-in clients of the store only; at most 30 a minute. 409 ASK_OFF until the store turns it on.
+         * @description Roadmap "Store AI for shoppers" (2026-12-30), base version. q is a question in the client's own words (English, Korean, Uzbek or Russian; common food words match across them). The answer comes only from the store's products, prices, stock and sales: at most 5 products, so a price list cannot be read this way; stock is in_stock, out or ask_staff, never a number. match is close when no name has every word. Signed-in clients of the store only; at most 30 a minute. 409 ASK_OFF until the store turns it on.
          */
         get: operations["askClientStore"];
         put?: never;
