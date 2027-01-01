@@ -132,6 +132,7 @@ describe('asking the store', () => {
           imageUrl: null,
           price: 15000,
           was: null,
+          shelf: null,
           availability: 'in_stock',
         },
       ]);
@@ -179,12 +180,65 @@ describe('asking the store', () => {
     expect(a.instead.map((p: { productId: string }) => p.productId)).toEqual([bulgur]);
   });
 
+  it('says which shelf it is on, only while the store keeps its shelves', async () => {
+    const shelf = async () => (await ask(client, 'dates').expect(200)).body.items[0].shelf;
+    const set = (data: object) =>
+      asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+        tx.organization.update({ where: { id: storeId }, data }),
+      );
+    await asOwner({ organizationId: storeId, userId: owner.userId }, (tx) =>
+      tx.product.update({ where: { id: dates }, data: { shelf: 'A3' } }),
+    );
+    expect(await shelf()).toBeNull();
+    await set({ shelvesOn: true });
+    expect(await shelf()).toBe('A3');
+    await set({ shelvesOn: false });
+  });
+
   it('is only for this store’s clients', async () => {
     await ask(stranger, 'rice').expect(404);
     await ask(owner, 'rice').expect(403);
     await ask(client, '').expect(400);
     await ask(client, 'x'.repeat(121)).expect(400);
     await api.as(client).get(`/client/stores/${otherId}/ask?q=rice`).expect(404);
+  });
+});
+
+describe('how shoppers reach the store (owner, 2027-01-01)', () => {
+  const save = async (who: ReturnType<typeof adm>, contactTelegram: string | null) => {
+    const { version } = (await adm().get('/market/profile').expect(200)).body;
+    return who.patch('/market/profile').set('If-Match', String(version)).send({ contactTelegram });
+  };
+  const shown = async () => (await api.as(client).get(url()).expect(200)).body.store.telegram;
+
+  it('takes a Telegram name as people paste it and shows it to clients and guests', async () => {
+    expect(await shown()).toBeNull();
+    for (const given of [
+      '@halal_mart',
+      'halal_mart',
+      'https://t.me/halal_mart/',
+      't.me/halal_mart',
+    ]) {
+      const r = await save(adm(), given);
+      expect([r.status, r.body.contactTelegram]).toEqual([200, 'halal_mart']);
+    }
+    expect(await shown()).toBe('halal_mart');
+    const guest = await api.http.get(`/api/v1/client/guest/stores/${storeId}`).expect(200);
+    expect(guest.body.store.telegram).toBe('halal_mart');
+    expect(
+      (await auditFor(storeId, { organizationId: storeId, userId: owner.userId })).some(
+        (a) =>
+          (a.after as { contactTelegram?: string } | null)?.contactTelegram === 'halal_mart',
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses what is not a name, and anyone but an admin', async () => {
+    for (const bad of ['abc', 'has space', 'https://evil.example/x', 'a/b/c/d/e'])
+      expect((await save(adm(), bad)).status, bad).toBe(400);
+    expect((await save(emp(), 'someone_else')).status).toBe(403);
+    expect((await save(adm(), null)).body.contactTelegram).toBeNull();
+    expect(await shown()).toBeNull();
   });
 });
 

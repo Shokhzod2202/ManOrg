@@ -8042,7 +8042,7 @@ export interface paths {
         };
         /**
          * A store’s page: menu, new products, app sales, coupon offers, bank account, coupon balance
-         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay. Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE. Decided 2026-12-30: `payLater` is null while the store has Pay later off, else {max, payBy, blocked, owingId}: the limit in won, the last day to pay for a purchase made today, and why this client cannot use it now (`first`: no paid purchase here yet; `owing`: one is unpaid). Decided 2026-12-30: `membership` is null when the store has none, else what it offers (price in coupon money, days, percent off), `until` when this client is a member, the member's own percent, and `wouldHaveSaved`: the won this client would really have saved in the last 30 days. Prices with priceSource `member` are already the member's.
+         * @description Decided 2026-12-10 (owner): also `points` ({enabled, rate, balance, history}), the client's points at this store and the last 20 changes. Decided 2026-12-15 (owner): `store` also has `latitude` and `longitude` (or null), the location the store saved, for its pin on the Stores tab map. Decided 2026-12-18 (owner): `transferDiscount` is the percent the store takes off the part a client pays by bank transfer (0 = off), so HayPay can show it before Pay. Decided 2026-12-29 (issue 146): `canScan` says whether the store lets this client scan now (it allows scanning from anywhere, or the client was found inside in the last 2 hours), so HayPay does not ask for the scan catalog only to be refused with SCAN_IN_STORE. Decided 2026-12-30: `payLater` is null while the store has Pay later off, else {max, payBy, blocked, owingId}: the limit in won, the last day to pay for a purchase made today, and why this client cannot use it now (`first`: no paid purchase here yet; `owing`: one is unpaid). Decided 2026-12-30: `membership` is null when the store has none, else what it offers (price in coupon money, days, percent off), `until` when this client is a member, the member's own percent, and `wouldHaveSaved`: the won this client would really have saved in the last 30 days. Prices with priceSource `member` are already the member's. Owner, 2027-01-01: `store.telegram` is the Telegram name (without the @) the store gave for its shoppers, or null; HayPay's Customer support shows it beside `store.phone`.
          */
         get: operations["getClientStore"];
         put?: never;
@@ -8531,7 +8531,7 @@ export interface paths {
         };
         /**
          * Ask a store whether it has something
-         * @description Roadmap "Store AI for shoppers" (2026-12-30), base version. q is a question in the client's own words (English, Korean, Uzbek or Russian; common food words match across them). The answer comes only from the store's products, prices, stock and sales: at most 5 products, so a price list cannot be read this way; stock is in_stock, out or ask_staff, never a number. match is close when no name has every word. Signed-in clients of the store only; at most 30 a minute. 409 ASK_OFF until the store turns it on.
+         * @description Roadmap "Store AI for shoppers" (2026-12-30), base version. q is a question in the client's own words (English, Korean, Uzbek or Russian; common food words match across them). The answer comes only from the store's products, prices, stock and sales: at most 5 products, so a price list cannot be read this way; stock is in_stock, out or ask_staff, never a number. match is close when no name has every word. Owner, 2027-01-01: q may be a barcode typed out, in any written form, which finds that product only. Signed-in clients of the store only; at most 30 a minute. 409 ASK_OFF until the store turns it on.
          */
         get: operations["askClientStore"];
         put?: never;
@@ -9890,6 +9890,8 @@ export interface components {
             /** @description Won, today; null when none is set. */
             price: number | null;
             was: number | null;
+            /** @description Owner, 2027-01-01. The label of the shelf it stands on (A1); null when the store does not keep its shelves or has not said. */
+            shelf: string | null;
             /** @enum {string} */
             availability: "in_stock" | "out" | "ask_staff";
         };
@@ -11108,6 +11110,8 @@ export interface components {
             address?: string | null;
             phone?: string | null;
             contactEmail?: string | null;
+            /** @description Shown to shoppers in HayPay (owner, 2027-01-01); without the @. */
+            contactTelegram?: string | null;
             description?: string | null;
             directoryListed: boolean;
             /** @description Shown to trading partners on Documents (decided 2026-12-08). */
@@ -24604,6 +24608,8 @@ export interface operations {
                     phone?: string | null;
                     /** Format: email */
                     contactEmail?: string | null;
+                    /** @description Owner, 2027-01-01. The Telegram name shoppers may write to. @name, t.me/name and a full link are taken; the name alone is kept (5 to 32 letters, digits and _). */
+                    contactTelegram?: string | null;
                     description?: string | null;
                     directoryListed?: boolean;
                     businessNumber?: string | null;

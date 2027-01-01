@@ -562,6 +562,7 @@ export class ClientService {
         name: true,
         address: true,
         phone: true,
+        contactTelegram: true,
         latitude: true,
         longitude: true,
       },
@@ -571,6 +572,7 @@ export class ClientService {
       name: row.name,
       address: row.address,
       phone: row.phone,
+      telegram: row.contactTelegram,
       ...where(row),
     };
     const [menu, fresh, app, offers, settings] = await Promise.all([

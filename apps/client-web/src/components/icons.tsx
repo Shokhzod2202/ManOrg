@@ -37,6 +37,9 @@ const PATHS: Record<
   | 'send'
   | 'download'
   | 'cart'
+  | 'bot'
+  | 'phone'
+  | 'headset'
   | 'truckOpen',
   string
 > = {
@@ -79,6 +82,10 @@ const PATHS: Record<
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   // A shopping cart (decided 2026-12-10): the basket in the client app's top bar.
   cart: 'M3 4h2.5l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L21 8H6.3M9.5 19a1.3 1.3 0 1 0 0 .1M17.5 19a1.3 1.3 0 1 0 0 .1',
+  bot: 'M7 8h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM12 8V4M9 13h.01M15 13h.01M9.5 17h5',
+  phone:
+    'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z',
+  headset: 'M4 14v-2a8 8 0 0 1 16 0v2M4 13h3v7H6a2 2 0 0 1-2-2zM20 13h-3v7h1a2 2 0 0 0 2-2z',
   // An open-bed truck: the bed has no top, like a cart.
   truckOpen:
     'M2 8v8h12V8M14 11h4l3 3v2h-7M6.5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',

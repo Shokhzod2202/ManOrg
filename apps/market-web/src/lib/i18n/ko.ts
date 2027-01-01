@@ -3600,4 +3600,8 @@ export const ko: Record<string, string> = {
     '최근 {days}일 동안 외상이 최대 {most}까지 늘었다가 모두 갚았습니다. 여기에 평소 배송 1회분 {usual}을 더했습니다.',
   'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
     '최근 {days}일 동안 항상 당일에 결제했습니다. 평소 배송 1회분은 {usual}입니다.',
+  // HayPay Customer support (owner, 2027-01-01)
+  'Telegram name': '텔레그램 아이디',
+  'Your shoppers see your phone and Telegram in HayPay under Customer support.':
+    'HayPay의 고객 지원에서 손님에게 전화번호와 텔레그램이 보여요.',
 };
