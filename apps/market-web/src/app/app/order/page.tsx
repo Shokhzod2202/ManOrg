@@ -55,6 +55,7 @@ function NewOrder() {
               key={supplier.organization.id}
               supplier={supplier}
               openReview={params.get('review') === '1'}
+              find={params.get('q') ?? ''}
             />
           </div>
         ) : (

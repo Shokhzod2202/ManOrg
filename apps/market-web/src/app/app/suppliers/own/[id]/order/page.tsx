@@ -7,6 +7,7 @@ import { Icon } from '../../../../../../components/icons';
 import { OrderReviewSheet } from '../../../../../../components/order-review-sheet';
 import { PosBadge } from '../../../../../../components/pos-badge';
 import { OwnOrderShare } from '../../../../../../components/own-order-share';
+import { CheaperNote, useCheaper } from '../../../../../../components/price-comparison';
 import { ProductCard } from '../../../../../../components/product-card';
 import { Scanner } from '../../../../../../components/scanner';
 import {
@@ -40,6 +41,7 @@ import { mark, t } from '../../../../../../lib/i18n';
 import { type CatFilter, inCategory } from '../../../../../../lib/supplier-categories';
 import { useSmartDefaults } from '../../../../../../lib/habits';
 import { type Draft, loadDrafts, truckChanged } from '../../../../../../lib/truck';
+import type { Compared } from '../../../../../../lib/price-comparison';
 import { useSession } from '../../../../../../lib/session';
 import { useAction, useLoad } from '../../../../../../lib/use-load';
 
@@ -121,7 +123,9 @@ function OrderForm() {
   );
   const [picked, setTab] = useState<Tab>((search.get('tab') as Tab | null) ?? 'order');
   const tab: Tab = tabs.some(([k]) => k === picked) ? picked : 'order';
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(search.get('q') ?? '');
+  // Decided 2027-01-01 (owner): says when another supplier of the store asks less.
+  const cheaper = useCheaper(id);
   const [cat, setCat] = useState<CatFilter>('');
   const [pickupOn, setPickupOn] = useState(seoulDate(1));
   const [note, setNote] = useState('');
@@ -525,6 +529,7 @@ function OrderForm() {
                   <ItemCard
                     key={i.id}
                     i={i}
+                    cheaper={cheaper.get(i.id)}
                     n={qty[i.id] ?? 0}
                     unit={unitOf(i.id)}
                     guess={guessFor(i)}
@@ -681,6 +686,7 @@ function OrderForm() {
 /** One item with its stepper. Kept as it is while other items change, so a tap stays quick. */
 const ItemCard = memo(function ItemCard({
   i,
+  cheaper,
   n,
   unit,
   guess,
@@ -692,6 +698,8 @@ const ItemCard = memo(function ItemCard({
   switchUnit,
 }: {
   i: Item;
+  /** Where another supplier sells it for less. */
+  cheaper: Compared | undefined;
   n: number;
   /** What `n` counts. */
   unit: OwnUnit;
@@ -723,6 +731,7 @@ const ItemCard = memo(function ItemCard({
       price={i.price}
       prices={prices}
       testId={`item-${i.name}`}
+      afterPrice={<CheaperNote c={cheaper} />}
       side={
         <div className="unit-side">
           {i.alsoByPiece ? (

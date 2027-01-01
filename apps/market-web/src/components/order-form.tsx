@@ -5,6 +5,7 @@ import { Icon } from './icons';
 import { OrderReviewSheet } from './order-review-sheet';
 import { type SentChange } from './order-changes';
 import { PlacedOrderCard, sentNote, usePlacedOrder } from './placed-order';
+import { CheaperNote, useCheaper } from './price-comparison';
 import { ProductCard } from './product-card';
 import { useGoBack } from './top-bar';
 import { Scanner } from './scanner';
@@ -80,12 +81,15 @@ export function OrderForm({
   supplier,
   onPlaced,
   openReview = false,
+  find = '',
 }: {
   supplier: Supplier;
   /** Called after the order is placed; without it the page goes to the orders list. */
   onPlaced?: () => void;
   /** Opens the review sheet once the saved order is loaded (from the truck's Order button). */
   openReview?: boolean;
+  /** What the search opens on, from Compare prices. */
+  find?: string;
 }) {
   const router = useRouter();
   const goBack = useGoBack();
@@ -93,7 +97,7 @@ export function OrderForm({
   const distributor = supplier.organization.type === 'distributor';
   const openDays = supplier.nextDeliveryDays.filter((d) => d.open);
   const [date, setDate] = useState(distributor ? (openDays[0]?.date ?? '') : seoulDate(1));
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(find);
   const query = useDebounced(q);
   const [onlyStarred, setOnlyStarred] = useState(false);
   /** Decided 2026-12-15 (owner): '' every category, 'none' no category, else a category id. */
@@ -105,6 +109,8 @@ export function OrderForm({
       ),
     [supplierId, query],
   );
+  // Decided 2027-01-01 (owner): says when another supplier of the store asks less.
+  const cheaper = useCheaper(supplierId);
   const [stars, setStars] = useState<Record<string, boolean>>({});
   const starred = (i: Item) => stars[i.id] ?? i.starred;
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -615,6 +621,7 @@ export function OrderForm({
                       price={i.yourPrice}
                       was={i.sale ? i.regularPrice : i.anchorPrice}
                       testId={`item-${i.name}`}
+                      afterPrice={<CheaperNote c={cheaper.get(i.id)} />}
                       side={
                         allowed === 'item' ? null : (
                           <div className="unit-side" data-testid="unit">

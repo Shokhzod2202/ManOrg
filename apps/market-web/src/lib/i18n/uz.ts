@@ -3667,4 +3667,15 @@ export const uz: Record<string, string> = {
     'Oxirgi {days} kunda qarzi {most} gacha chiqdi va uni to‘ladi. Bunga odatdagi bitta yetkazish qo‘shildi: {usual}.',
   'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
     'Oxirgi {days} kunda doim o‘sha kuni to‘ladi. Bu odatdagi bitta yetkazish: {usual}.',
+  // Comparing suppliers' prices, 2027-01-01
+  'Cheaper at {name}: {price}': '{name}da arzonroq: {price}',
+  'Last order {date}': 'Oxirgi buyurtma {date}',
+  'Compare prices': 'Narxlarni solishtirish',
+  'No product is sold by two of your suppliers yet. Products match by barcode.':
+    'Hozircha ikkita taʼminotchingiz sotadigan umumiy mahsulot yoʻq. Mahsulotlar shtrix-kod boʻyicha topiladi.',
+  'Product or supplier': 'Mahsulot yoki taʼminotchi',
+  'You pay {amount} more': '{amount} ortiqcha toʻlayapsiz',
+  'Let your AI assistant find the cheapest supplier':
+    'Eng arzon taʼminotchini AI yordamchingiz topsin',
+  'Copy this prompt into your assistant.': 'Bu matnni yordamchingizga nusxalang.',
 };

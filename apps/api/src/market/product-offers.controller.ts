@@ -6,12 +6,21 @@ import {
   type OrgContext,
   RequireOrg,
 } from '../common/request-context';
+import { ZodQuery } from '../common/zod';
+import {
+  type ComparisonQuery,
+  comparisonQuery,
+  PriceComparisonService,
+} from './price-comparison.service';
 import { ProductOffersService } from './product-offers.service';
 
 /** Decided 2026-12-17 (owner): order an item from the Scan screen, from each supplier selling it. */
 @Controller('market')
 export class ProductOffersController {
-  constructor(private readonly offers: ProductOffersService) {}
+  constructor(
+    private readonly offers: ProductOffersService,
+    private readonly comparison: PriceComparisonService,
+  ) {}
 
   /** Who sells this item, at the store's price; people who place orders only. */
   @Get('products/:id/offers')
@@ -33,5 +42,16 @@ export class ProductOffersController {
     @Param('code') code: string,
   ) {
     return this.offers.offersByCode(user, org, code);
+  }
+
+  /** Decided 2027-01-01 (owner): the store's own suppliers' prices side by side. Reads only. */
+  @Get('price-comparison')
+  @RequireOrg('orders.place')
+  compare(
+    @CurrentUser() user: AuthUser,
+    @CurrentOrg() org: OrgContext,
+    @ZodQuery(comparisonQuery) query: ComparisonQuery,
+  ) {
+    return this.comparison.compare(user, org, query);
   }
 }

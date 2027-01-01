@@ -6506,3 +6506,65 @@ button.co-need {
   justify-items: end;
   white-space: nowrap;
 }
+
+/* Decided 2027-01-01 (owner): suppliers' prices for one product, side by side. */
+.cheaper-note {
+  justify-self: start;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hover);
+  color: var(--ok);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+}
+.cheaper-note svg {
+  flex: none;
+}
+.compared {
+  display: grid;
+  gap: 0.4rem;
+}
+.price-offers {
+  display: grid;
+}
+.price-offer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.price-offer + .price-offer {
+  border-top: 1px solid var(--line);
+}
+.price-offer > span {
+  display: grid;
+}
+.price-offer > .grow {
+  flex: 1;
+  min-width: 0;
+}
+.compared .pill {
+  flex: none;
+  white-space: nowrap;
+}
+.price-offer > span:nth-child(2) {
+  text-align: right;
+  white-space: nowrap;
+}
+.price-offer > .best b {
+  color: var(--ok);
+}
+.price-offer > svg {
+  flex: none;
+  color: var(--muted);
+}

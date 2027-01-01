@@ -4939,6 +4939,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/market/price-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The store's own suppliers' prices for the same product, side by side (2027-01-01)
+         * @description Decided 2027-01-01 (owner): a store may compare what its own suppliers ask for the same product. Only prices the store can already see: its approved suppliers' catalogs at its own price (tier and sale applied), and the lists of its own Manual suppliers. No supplier sees another's price, nor that it was compared. Products are the same when the store matched them, or when they share a shop barcode that counts the same units in one scan; a system's own short number matches nothing. Hidden and unavailable products and those without a price are left out. What the store pays too much for comes first (`payMore`), then the widest difference. Reading only. Needs orders.place.
+         */
+        get: operations["comparePrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/market/barcodes/{code}/offers": {
         parameters: {
             query?: never;
@@ -13017,6 +13037,46 @@ export interface components {
                     /** Format: uuid */
                     productId: string;
                     quantity: number;
+                }[];
+            }[];
+        };
+        PriceComparison: {
+            /** @description How many products two or more suppliers sell. */
+            total: number;
+            items: {
+                /**
+                 * Format: uuid
+                 * @description The store's own product; null for something only its suppliers have.
+                 */
+                productId: string | null;
+                name: string;
+                /** @description Won a piece the cheapest saves against the supplier the store ordered it from last (90 days); 0 when that one is the cheapest, or it was not ordered. */
+                payMore: number;
+                /** @description Cheapest per piece first. */
+                offers: {
+                    supplier: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        manual: boolean;
+                    };
+                    /**
+                     * Format: uuid
+                     * @description The supplier's product, or the item on a Manual supplier's list.
+                     */
+                    itemId: string;
+                    /** @description The supplier's own name for it. */
+                    name: string;
+                    /**
+                     * @description What a Manual supplier's unitPrice is for; null is per piece.
+                     * @enum {string|null}
+                     */
+                    unit: "box" | "piece" | null;
+                    unitsPerBox: number;
+                    unitPrice: number;
+                    pricePerPiece: number;
+                    /** Format: date-time */
+                    lastOrderedAt: string | null;
                 }[];
             }[];
         };
@@ -24021,6 +24081,38 @@ export interface operations {
                         items: components["schemas"]["ProductOffer"][];
                         manual: components["schemas"]["ManualProductOffer"][];
                     };
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    comparePrices: {
+        parameters: {
+            query?: {
+                /** @description Only products this connected or Manual supplier sells. */
+                supplierId?: string;
+                /** @description How many products to send (default 5000). */
+                limit?: number;
+            };
+            header: {
+                /** @description The organization the request acts in; must be one of the caller's active memberships. */
+                "X-Organization-Id": components["parameters"]["OrganizationId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceComparison"];
                 };
             };
             400: components["responses"]["ValidationFailed"];

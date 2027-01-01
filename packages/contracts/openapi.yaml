@@ -9002,6 +9002,42 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /market/price-comparison:
+    get:
+      operationId: comparePrices
+      x-tenant-scoped: true
+      x-tenant-actor: contractor
+      summary: The store's own suppliers' prices for the same product, side by side (2027-01-01)
+      description: >-
+        Decided 2027-01-01 (owner): a store may compare what its own suppliers ask for the same
+        product. Only prices the store can already see: its approved suppliers' catalogs at its own
+        price (tier and sale applied), and the lists of its own Manual suppliers. No supplier sees
+        another's price, nor that it was compared. Products are the same when the store matched them,
+        or when they share a shop barcode that counts the same units in one scan; a system's own short
+        number matches nothing. Hidden and unavailable products and those without a price are left
+        out. What the store pays too much for comes first (`payMore`), then the widest difference.
+        Reading only. Needs orders.place.
+      tags: [market]
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+        - name: supplierId
+          in: query
+          description: Only products this connected or Manual supplier sells.
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          description: How many products to send (default 5000).
+          schema: { type: integer, minimum: 1, maximum: 5000 }
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PriceComparison' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /market/barcodes/{code}/offers:
     get:
       operationId: listBarcodeOffers
@@ -27562,6 +27598,64 @@ components:
                   properties:
                     productId: { type: string, format: uuid }
                     quantity: { type: integer }
+    PriceComparison:
+      type: object
+      required: [total, items]
+      properties:
+        total: { type: integer, description: 'How many products two or more suppliers sell.' }
+        items:
+          type: array
+          items:
+            type: object
+            required: [productId, name, payMore, offers]
+            properties:
+              productId:
+                type: [string, 'null']
+                format: uuid
+                description: The store's own product; null for something only its suppliers have.
+              name: { type: string }
+              payMore:
+                type: integer
+                description: >-
+                  Won a piece the cheapest saves against the supplier the store ordered it from last
+                  (90 days); 0 when that one is the cheapest, or it was not ordered.
+              offers:
+                type: array
+                description: Cheapest per piece first.
+                items:
+                  type: object
+                  required:
+                    [
+                      supplier,
+                      itemId,
+                      name,
+                      unit,
+                      unitsPerBox,
+                      unitPrice,
+                      pricePerPiece,
+                      lastOrderedAt,
+                    ]
+                  properties:
+                    supplier:
+                      type: object
+                      required: [id, name, manual]
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        manual: { type: boolean }
+                    itemId:
+                      type: string
+                      format: uuid
+                      description: The supplier's product, or the item on a Manual supplier's list.
+                    name: { type: string, description: The supplier's own name for it. }
+                    unit:
+                      type: [string, 'null']
+                      enum: [box, piece, null]
+                      description: What a Manual supplier's unitPrice is for; null is per piece.
+                    unitsPerBox: { type: integer }
+                    unitPrice: { type: integer }
+                    pricePerPiece: { type: integer }
+                    lastOrderedAt: { type: [string, 'null'], format: date-time }
     ManualProductOffer:
       type: object
       description: "One of the store's Manual suppliers with the item on its list (decided 2026-12-27). Quantities are in the unit named beside them (issue 163)."

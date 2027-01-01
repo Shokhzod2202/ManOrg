@@ -3654,4 +3654,15 @@ export const ru: Record<string, string> = {
     'За последние {days} дн. долг доходил до {most} и был выплачен. Добавлена одна обычная доставка: {usual}.',
   'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
     'За последние {days} дн. всегда платил в тот же день. Это одна обычная доставка: {usual}.',
+  // Comparing suppliers' prices, 2027-01-01
+  'Cheaper at {name}: {price}': 'Дешевле у {name}: {price}',
+  'Last order {date}': 'Последний заказ {date}',
+  'Compare prices': 'Сравнить цены',
+  'No product is sold by two of your suppliers yet. Products match by barcode.':
+    'Пока нет товара, который продают два ваших поставщика. Товары сопоставляются по штрихкоду.',
+  'Product or supplier': 'Товар или поставщик',
+  'You pay {amount} more': 'Вы переплачиваете {amount}',
+  'Let your AI assistant find the cheapest supplier':
+    'Пусть ИИ-помощник найдёт самого дешёвого поставщика',
+  'Copy this prompt into your assistant.': 'Скопируйте этот запрос своему помощнику.',
 };

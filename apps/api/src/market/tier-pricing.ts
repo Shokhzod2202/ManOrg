@@ -93,3 +93,42 @@ export async function priceForTier(
   if (!sale) return regular;
   return regular === null ? sale.price : Math.min(regular, sale.price);
 }
+
+/** priceForTier for a whole list at once: two queries, however long the list is. */
+export async function pricesForTier(
+  tx: Tx,
+  tier: TierRef | null,
+  products: { id: string; anchor: number | null }[],
+  at: Date,
+): Promise<Map<string, number | null>> {
+  const productId = { in: products.map((p) => p.id) };
+  const newest = <T extends { productId: string }>(rows: T[]) =>
+    // Newest last wins, so the rows are read oldest first.
+    new Map(rows.map((r) => [r.productId, r]));
+  const fixed = newest(
+    tier
+      ? await tx.productTierPrice.findMany({
+          where: { tierId: tier.id, productId, effectiveFrom: { lte: at } },
+          orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }],
+          select: { productId: true, unitPrice: true },
+        })
+      : [],
+  );
+  const sales = newest(
+    await tx.productSale.findMany({
+      where: { productId, startsAt: { lte: at }, OR: [{ endsAt: null }, { endsAt: { gt: at } }] },
+      orderBy: [{ startsAt: 'asc' }, { createdAt: 'asc' }],
+      select: { productId: true, salePrice: true },
+    }),
+  );
+  return new Map(
+    products.map(({ id, anchor }) => {
+      const regular =
+        fixed.get(id)?.unitPrice ??
+        (tier && anchor !== null ? discounted(anchor, tier.discountPercent) : anchor);
+      const sale = sales.get(id)?.salePrice;
+      if (sale === undefined) return [id, regular];
+      return [id, regular === null ? sale : Math.min(regular, sale)];
+    }),
+  );
+}

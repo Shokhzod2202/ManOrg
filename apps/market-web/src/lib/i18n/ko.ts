@@ -3600,4 +3600,15 @@ export const ko: Record<string, string> = {
     '최근 {days}일 동안 외상이 최대 {most}까지 늘었다가 모두 갚았습니다. 여기에 평소 배송 1회분 {usual}을 더했습니다.',
   'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
     '최근 {days}일 동안 항상 당일에 결제했습니다. 평소 배송 1회분은 {usual}입니다.',
+  // Comparing suppliers' prices, 2027-01-01
+  'Cheaper at {name}: {price}': '{name}에서 더 저렴: {price}',
+  'Last order {date}': '마지막 주문 {date}',
+  'Compare prices': '가격 비교',
+  'No product is sold by two of your suppliers yet. Products match by barcode.':
+    '두 공급업체가 함께 파는 상품이 아직 없어요. 상품은 바코드로 맞춰집니다.',
+  'Product or supplier': '상품 또는 공급업체',
+  'You pay {amount} more': '{amount} 더 내고 있어요',
+  'Let your AI assistant find the cheapest supplier':
+    'AI 비서에게 가장 저렴한 공급업체를 찾게 하세요',
+  'Copy this prompt into your assistant.': '이 프롬프트를 AI 비서에 붙여넣으세요.',
 };

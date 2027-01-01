@@ -543,6 +543,25 @@ export const TOOLS: Tool[] = [
     types: STORES,
     call: (a) => ({ method: 'GET', path: `/market/products/${a.product_id}/offers` }),
   }),
+  // Decided 2027-01-01 (owner): a store compares its own suppliers' prices.
+  tool({
+    name: 'compare_supplier_prices',
+    title: "Compare our suppliers' prices",
+    description:
+      "For stores. Products that two or more of this store's suppliers sell (shared barcode, or a match the store chose), at this store's own prices, cheapest per piece first. payMore is the won a piece saved by the cheapest against where the store ordered it last (90 days; 0 when it is the cheapest or not ordered). The largest payMore comes first; total says how many there are in all. unitPrice is per box or piece as unit says; compare with pricePerPiece. supplier_id keeps only what that supplier sells. Read only.",
+    input: z.object({
+      supplier_id: id('supplier').optional(),
+      limit: z.number().int().min(1).max(500).default(100),
+    }),
+    write: false,
+    scope: 'orders',
+    types: STORES,
+    call: (a) => ({
+      method: 'GET',
+      path: '/market/price-comparison',
+      query: { supplierId: a.supplier_id, limit: a.limit },
+    }),
+  }),
   // Decided 2026-12-29 (owner, issue 166): sorting a Manual supplier's long list into categories.
   tool({
     name: 'list_manual_suppliers',
