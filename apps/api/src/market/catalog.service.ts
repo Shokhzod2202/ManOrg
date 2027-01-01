@@ -1095,6 +1095,7 @@ export class CatalogService {
     address: string | null;
     phone: string | null;
     contactEmail: string | null;
+    contactTelegram: string | null;
     description: string | null;
     directoryListed: boolean;
     businessNumber: string | null;
@@ -1111,6 +1112,7 @@ export class CatalogService {
       address: o.address,
       phone: o.phone,
       contactEmail: o.contactEmail,
+      contactTelegram: o.contactTelegram,
       description: o.description,
       directoryListed: o.directoryListed,
       businessNumber: o.businessNumber,

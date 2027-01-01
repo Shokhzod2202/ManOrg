@@ -3654,6 +3654,10 @@ export const ru: Record<string, string> = {
     'За последние {days} дн. долг доходил до {most} и был выплачен. Добавлена одна обычная доставка: {usual}.',
   'In the last {days} days it always paid on the day. This is one usual delivery, {usual}.':
     'За последние {days} дн. всегда платил в тот же день. Это одна обычная доставка: {usual}.',
+  // HayPay Customer support (owner, 2027-01-01)
+  'Telegram name': 'Имя в Telegram',
+  'Your shoppers see your phone and Telegram in HayPay under Customer support.':
+    'Покупатели видят ваш телефон и Telegram в HayPay, в разделе «Служба поддержки».',
   // Owner, 2027-01-01: Stock Statistics
   '14 days': '14 дней',
   'At bought prices': 'По закупочным ценам',
