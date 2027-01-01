@@ -185,11 +185,25 @@ export const customerTermsSchema = z.strictObject({
 });
 export type CustomerTermsInput = z.infer<typeof customerTermsSchema>;
 
+/**
+ * Owner, 2027-01-01: a Telegram name as people paste it (@name, t.me/name or a full link), kept as
+ * the name alone. Telegram's own rule: 5 to 32 letters, digits and _, starting with a letter.
+ */
+export const telegramName = z
+  .string()
+  .trim()
+  .max(100)
+  .transform((v) =>
+    v.replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\//i, '').replace(/^@|\/$/g, ''),
+  )
+  .refine((v) => /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(v), 'Use a Telegram name, e.g. @halal_mart.');
+
 export const updateProfileSchema = z
   .strictObject({
     address: z.string().trim().max(300).nullable(),
     phone: z.string().trim().max(40).nullable(),
     contactEmail: z.email().max(254).nullable(),
+    contactTelegram: telegramName.nullable(),
     description: z.string().trim().max(1000).nullable(),
     directoryListed: z.boolean(),
     /** Decided 2026-12-08 (owner): business details shown to trading partners (Documents). */

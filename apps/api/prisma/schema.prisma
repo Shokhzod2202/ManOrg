@@ -322,6 +322,8 @@ model Organization {
   address                String?          @map("address")
   phone                  String?          @map("phone")
   contactEmail           String?          @map("contact_email")
+  /// Owner, 2027-01-01: the Telegram name shoppers may write to, without the @.
+  contactTelegram        String?          @map("contact_telegram")
   description            String?          @map("description")
   directoryListed        Boolean          @default(false) @map("directory_listed")
   /// Decided 2026-12-08 (owner): business details shared with trading partners (Documents).

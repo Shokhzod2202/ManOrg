@@ -35,8 +35,9 @@ import { useUnread } from '../lib/unread';
 export function AppBar({ path, backHref: up }: { path: string; backHref?: string | null }) {
   const { me, guest } = useSession();
   const search = useSearchParams();
-  // The app-only prices opened from Scan go back to Scan.
-  const backHref = storeDealsId(path) && search.get('from') === 'scan' ? '/app/scan' : up;
+  // The AI manager and the app-only prices opened from Scan go back to Scan, where the basket is.
+  const fromScan = search.get('from') === 'scan' && (storeAskId(path) || storeDealsId(path));
+  const backHref = fromScan ? '/app/scan' : up;
   const [stores, setStores] = useState<StoreRow[] | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const unread = useUnread(path);

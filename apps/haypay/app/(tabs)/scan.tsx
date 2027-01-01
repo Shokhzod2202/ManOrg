@@ -58,6 +58,7 @@ import { AppBar } from '../../src/parts/app-bar';
 import { askToSignIn } from '../../src/parts/guest';
 import { CancelAll, ProductGrid } from '../../src/parts/pieces';
 import { useTabSpace } from '../../src/parts/tab-bar';
+import { StoreHelp } from '../../src/parts/store-help';
 import { GuestWelcome, Welcome } from '../../src/parts/welcome';
 
 export default function ScanTab() {
@@ -254,6 +255,7 @@ function InStore({ storeId, where }: { storeId: string; where: React.ReactNode }
           known={(c) => knownCode(catalog, c)}
           height={Math.min(250, Math.round(height * 0.33))}
         />
+        <StoreHelp storeId={storeId} store={page.data?.store ?? null} />
         {note ? (
           <Notice kind={note.kind} testID="scan-note">
             {note.text}
@@ -523,6 +525,7 @@ function GuestInStore({ storeId }: { storeId: string }) {
   return (
     <Page bottom={space} testID="guest-scan">
       <Scanner onCode={onCode} known={(c) => knownCode(catalog, c)} />
+      <StoreHelp storeId={storeId} store={page.data?.store ?? null} guest />
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       {seen ? (
         <Card testID="guest-price">

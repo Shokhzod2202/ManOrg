@@ -370,8 +370,14 @@ export class AskStoreService {
     const prices = await clientPrices(tx, storeId, ids, new Date(), memberBp);
     const pictures = await tx.product.findMany({
       where: { organizationId: storeId, id: { in: ids } },
-      select: { id: true, imageUrl: true },
+      select: { id: true, imageUrl: true, shelf: true },
     });
+    // Owner, 2027-01-01: where it stands, once the store keeps its shelves.
+    const { shelvesOn } = await tx.organization.findUniqueOrThrow({
+      where: { id: storeId },
+      select: { shelvesOn: true },
+    });
+    const shelf = new Map(pictures.map((x) => [x.id, shelvesOn ? x.shelf : null]));
     const url = new Map<string, string | null>();
     for (const x of pictures)
       url.set(x.id, x.imageUrl ? await this.storage.signedUrl(x.imageUrl) : null);
@@ -383,6 +389,7 @@ export class AskStoreService {
         imageUrl: url.get(p.id) ?? null,
         price: price?.price ?? null,
         was: price?.was ?? null,
+        shelf: shelf.get(p.id) ?? null,
       };
     };
   }

@@ -5,7 +5,12 @@ const STORE = '11111111-1111-4111-8111-111111111111';
 
 describe('client tabs (2026-12-15)', () => {
   it('lights Scan on the store home, the basket and the store chat', () => {
-    for (const path of ['/app/scan', '/app/basket', `/app/stores/${STORE}/chat`]) {
+    for (const path of [
+      '/app/scan',
+      '/app/basket',
+      `/app/stores/${STORE}/chat`,
+      `/app/stores/${STORE}/ask`,
+    ]) {
       expect(tabSelected(path, '/app/scan')).toBe(true);
       expect(tabSelected(path, '/app/stores')).toBe(false);
     }

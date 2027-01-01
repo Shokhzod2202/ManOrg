@@ -629,6 +629,32 @@ export const uz: Record<string, string> = {
   'Add {days} days for {price}': '{price}ga {days} kun qoʻshish',
   'Become a member for {price}': '{price}ga aʼzo boʻlish',
   'Member price': 'Aʼzo narxi',
+  // AI manager and Customer support (owner, 2027-01-01)
+  'AI manager': 'AI menejer',
+  'Customer support': 'Mijozlarga yordam',
+  'Hello, {name}! I am the AI manager of {store}.':
+    'Salom, {name}! Men {store} doʻkonining AI menejeriman.',
+  'Hello! I am the AI manager of {store}.': 'Salom! Men {store} doʻkonining AI menejeriman.',
+  'Ask me about any product: the price, if it is in stock, where it is.':
+    'Istagan mahsulotni soʻrang: narxi, bor-yoʻqligi, qayerda turishi.',
+  'How can I help?': 'Qanday yordam bera olaman?',
+  'Hello! What are you looking for?': 'Salom! Nima qidiryapsiz?',
+  'On sale': 'Chegirmada',
+  'New products': 'Yangi mahsulotlar',
+  'Nothing is on sale in the app right now.': 'Hozir ilovada chegirmadagi mahsulot yoʻq.',
+  'Give feedback': 'Fikr bildirish',
+  'Your feedback': 'Fikringiz',
+  Feedback: 'Fikr',
+  'What should the store know? The staff will see your name.':
+    'Doʻkonga nima demoqchisiz? Xodimlar ismingizni koʻradi.',
+  'Ask a question': 'Savol berish',
+  'Thank you! The staff have it and can answer you in Messages.':
+    'Rahmat! Xodimlarga yetkazildi, javob Xabarlarga keladi.',
+  'Done. We will tell you when there is news.': 'Bajarildi. Yangilik boʻlsa, xabar beramiz.',
+  'I cannot look up products here yet. Shall I ask the staff?':
+    'Bu doʻkonda hali mahsulot qidira olmayman. Xodimlardan soʻraymi?',
+  'Message in HayPay': 'HayPay orqali xabar',
+  'Shelf {label}': 'Javon {label}',
   // Owner, 2027-01-01: app-only prices in the top bar
   'No app-only prices right now. Look again soon.':
     'Hozircha faqat ilova uchun narxlar yo‘q. Keyinroq yana qarang.',

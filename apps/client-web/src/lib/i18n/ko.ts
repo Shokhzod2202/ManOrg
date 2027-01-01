@@ -621,6 +621,32 @@ export const ko: Record<string, string> = {
   'Add {days} days for {price}': '{price}에 {days}일 더하기',
   'Become a member for {price}': '{price}에 회원 되기',
   'Member price': '회원가',
+  // AI manager and Customer support (owner, 2027-01-01)
+  'AI manager': 'AI 매니저',
+  'Customer support': '고객 지원',
+  'Hello, {name}! I am the AI manager of {store}.':
+    '{name}님, 안녕하세요! {store}의 AI 매니저입니다.',
+  'Hello! I am the AI manager of {store}.': '안녕하세요! {store}의 AI 매니저입니다.',
+  'Ask me about any product: the price, if it is in stock, where it is.':
+    '상품의 가격, 재고 여부, 위치를 물어보세요.',
+  'How can I help?': '무엇을 도와드릴까요?',
+  'Hello! What are you looking for?': '안녕하세요! 무엇을 찾으세요?',
+  'On sale': '할인 상품',
+  'New products': '새 상품',
+  'Nothing is on sale in the app right now.': '지금은 앱 할인 상품이 없어요.',
+  'Give feedback': '의견 보내기',
+  'Your feedback': '의견',
+  Feedback: '의견',
+  'What should the store know? The staff will see your name.':
+    '매장에 전할 말을 적어 주세요. 직원에게 이름이 보여요.',
+  'Ask a question': '질문하기',
+  'Thank you! The staff have it and can answer you in Messages.':
+    '감사합니다! 직원에게 전달했어요. 답변은 메시지로 와요.',
+  'Done. We will tell you when there is news.': '접수했어요. 소식이 있으면 알려 드릴게요.',
+  'I cannot look up products here yet. Shall I ask the staff?':
+    '이 매장은 아직 상품 찾기가 안 돼요. 직원에게 물어볼까요?',
+  'Message in HayPay': 'HayPay 메시지',
+  'Shelf {label}': '진열대 {label}',
   // Owner, 2027-01-01: app-only prices in the top bar
   'No app-only prices right now. Look again soon.':
     '지금은 앱 전용 가격이 없습니다. 곧 다시 확인해 주세요.',

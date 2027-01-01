@@ -636,6 +636,32 @@ export const ru: Record<string, string> = {
   'Add {days} days for {price}': 'Добавить дней: {days} за {price}',
   'Become a member for {price}': 'Стать членом за {price}',
   'Member price': 'Цена для членов',
+  // AI manager and Customer support (owner, 2027-01-01)
+  'AI manager': 'ИИ-менеджер',
+  'Customer support': 'Служба поддержки',
+  'Hello, {name}! I am the AI manager of {store}.':
+    'Здравствуйте, {name}! Я ИИ-менеджер магазина {store}.',
+  'Hello! I am the AI manager of {store}.': 'Здравствуйте! Я ИИ-менеджер магазина {store}.',
+  'Ask me about any product: the price, if it is in stock, where it is.':
+    'Спросите о любом товаре: цена, есть ли он и где стоит.',
+  'How can I help?': 'Чем помочь?',
+  'Hello! What are you looking for?': 'Здравствуйте! Что вы ищете?',
+  'On sale': 'Со скидкой',
+  'New products': 'Новинки',
+  'Nothing is on sale in the app right now.': 'Сейчас в приложении нет скидок.',
+  'Give feedback': 'Оставить отзыв',
+  'Your feedback': 'Ваш отзыв',
+  Feedback: 'Отзыв',
+  'What should the store know? The staff will see your name.':
+    'Что передать магазину? Сотрудники увидят ваше имя.',
+  'Ask a question': 'Задать вопрос',
+  'Thank you! The staff have it and can answer you in Messages.':
+    'Спасибо! Передали сотрудникам, они ответят в сообщениях.',
+  'Done. We will tell you when there is news.': 'Готово. Сообщим, когда будут новости.',
+  'I cannot look up products here yet. Shall I ask the staff?':
+    'Здесь я пока не могу искать товары. Спросить сотрудников?',
+  'Message in HayPay': 'Сообщение в HayPay',
+  'Shelf {label}': 'Полка {label}',
   // Owner, 2027-01-01: app-only prices in the top bar
   'No app-only prices right now. Look again soon.':
     'Сейчас нет цен только для приложения. Загляните позже.',

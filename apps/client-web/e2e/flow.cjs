@@ -132,29 +132,31 @@ async function setUpStore() {
   await c.waitForURL('**/app/scan**');
   await c.waitForSelector('[data-testid=menu]');
 
+  /** A store's own Scan: the field for a barcode or a pass. */
   const typeCode = async (page, code) => {
-    // The client app hides the typed barcode behind a link while the camera can be used.
-    // Wait for either one: the link can render a moment after the page, and checking only once
-    // made CI miss it and then wait for a box that never opened.
-    const open = page.locator('[data-testid=type-code]');
     const box = page.locator('input[aria-label=Barcode]');
-    await open.or(box).first().waitFor();
-    if (await open.isVisible()) await open.click();
     await box.fill(code);
     await box.press('Enter');
   };
-  await typeCode(c, COLA);
-  await c.waitForSelector('[data-testid=scan-note]:has-text("Cola 500 ml")');
-  await typeCode(c, LABEL);
-  await c.waitForSelector('[data-testid=scan-note]:has-text("Beef leg")');
+  // Owner, 2027-01-01: in HayPay a barcode that will not scan is typed to the AI manager.
+  const askCode = async (code, answer, adds) => {
+    await c.click('[data-testid=ai-manager]');
+    await c.fill('[data-testid=ask-input]', code);
+    await c.press('[data-testid=ask-input]', 'Enter');
+    if (adds) await c.click('[data-testid=ai-add]');
+    await c.waitForSelector(`[data-testid=ai-says]:has-text("${answer}")`);
+    await c.click('[data-testid=bar-back]');
+    await c.waitForSelector('[data-testid=ai-manager]');
+  };
+  await askCode(COLA, 'Cola 500 ml', true);
+  await askCode(LABEL, 'Beef leg', true);
   await c.click('[data-testid=menu-item]:has-text("Samsa")');
   await c.waitForSelector('[data-testid=cart-count]:has-text("3")');
   // A reload keeps the session (the refresh cookie lives under the base path) and the basket.
   await c.reload();
   await c.waitForSelector('[data-testid=cart-count]:has-text("3")');
   // Not sold in the app: said plainly, nothing added.
-  await typeCode(c, '8800000000999');
-  await c.waitForSelector('[data-testid=scan-note]:has-text("counter")');
+  await askCode('8800000000999', 'counter', false);
   // The store's logo is at the top; what was scanned is listed in the small window, newest first.
   await c.waitForSelector('[data-testid=store-logo]');
   if ((await c.locator('[data-testid=scanned-row]').count()) !== 3)

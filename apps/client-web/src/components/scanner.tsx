@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './icons';
 import {
   cameraPermission,
@@ -163,10 +163,13 @@ function Camera({
   continuous,
   autoStart,
   onClose,
+  onBlocked,
   known,
 }: {
   onCode: (code: string, meta: ScanMeta) => void;
   continuous: boolean;
+  /** Told whether the camera cannot be used (not allowed, none there, or it will not start). */
+  onBlocked?: (blocked: boolean) => void;
   /**
    * Decided 2026-12-19: whether the store has a code (undefined: cannot tell). A code it does not
    * have is held a moment while reading goes on, so a misread never shows as "not in the list".
@@ -456,6 +459,9 @@ function Camera({
     };
   }, [start, stop]);
 
+  const blocked = state === 'denied' || state === 'none' || state === 'error';
+  useEffect(() => onBlocked?.(blocked), [onBlocked, blocked]);
+
   const idle = state === 'idle' || state === 'denied' || state === 'none' || state === 'error';
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -577,7 +583,13 @@ export function Scanner({
   compact = false,
   label,
   known,
+  below,
 }: {
+  /**
+   * Owner, 2027-01-01: stands right under the camera, where "Type a barcode instead" was. The
+   * field for a typed barcode then shows by itself when the camera cannot be used.
+   */
+  below?: ReactNode;
   /** Decided 2026-12-19: whether the store has a code; see Camera. */
   known?: (code: string) => boolean | undefined;
   /** `meta`: how the code was read (camera, typed, the phone app), for reports to the store. */
@@ -593,6 +605,7 @@ export function Scanner({
   const [native, setNative] = useState(false);
   const [camera, setCamera] = useState(false);
   const [typing, setTyping] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     setNative(Boolean(window.HaydarNative?.scanner && window.ReactNativeWebView));
@@ -670,7 +683,13 @@ export function Scanner({
   return (
     <div className="stack">
       {live && camera && !native ? (
-        <Camera onCode={onCode} continuous autoStart="allowed" known={known} />
+        <Camera
+          onCode={onCode}
+          continuous
+          autoStart="allowed"
+          known={known}
+          onBlocked={setBlocked}
+        />
       ) : null}
       {live && native ? (
         <button type="button" className="cam-start-big" onClick={openCamera}>
@@ -678,7 +697,8 @@ export function Scanner({
         </button>
       ) : null}
       {/* Decided 2026-12-10 (owner): on Scan the typed barcode is one tap away, to leave room. */}
-      {live && camera && !native && !typing ? (
+      {below}
+      {live && camera && !native && !typing && !below ? (
         <button
           type="button"
           className="link small type-code"
@@ -689,7 +709,7 @@ export function Scanner({
         </button>
       ) : null}
       {/* Not a form: the scanner sits inside other forms. Enter (or a USB scanner) finds the code. */}
-      {live && camera && !native && !typing ? null : (
+      {live && camera && !native && !(below ? blocked : typing) ? null : (
         <div className="row">
           <input
             value={typed}
