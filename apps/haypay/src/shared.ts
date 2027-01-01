@@ -9,6 +9,7 @@ export * from '../../client-web/src/lib/directions';
 export * from '../../client-web/src/lib/halal-places';
 export { signInRequest } from '../../client-web/src/lib/sign-in-id';
 export * from '../../client-web/src/lib/one-more';
+export * from '../../client-web/src/lib/deals';
 export { STATUS } from '../../client-web/src/lib/status';
 export { mark } from '../../client-web/src/lib/mark';
 export type * from '../../client-web/src/lib/types';

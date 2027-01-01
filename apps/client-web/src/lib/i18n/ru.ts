@@ -636,4 +636,13 @@ export const ru: Record<string, string> = {
   'Add {days} days for {price}': 'Добавить дней: {days} за {price}',
   'Become a member for {price}': 'Стать членом за {price}',
   'Member price': 'Цена для членов',
+  // Owner, 2027-01-01: app-only prices in the top bar
+  'No app-only prices right now. Look again soon.':
+    'Сейчас нет цен только для приложения. Загляните позже.',
+  SALE: 'SALE',
+  'Scan to buy': 'Сканировать и купить',
+  'You get these prices only when you pay with HayPay.':
+    'Эти цены действуют только при оплате через HayPay.',
+  'You save {amount}': 'Выгода {amount}',
+  '{name} on sale: {price}, was {was}': '{name} со скидкой: {price}, было {was}',
 };

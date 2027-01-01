@@ -621,4 +621,13 @@ export const ko: Record<string, string> = {
   'Add {days} days for {price}': '{price}에 {days}일 더하기',
   'Become a member for {price}': '{price}에 회원 되기',
   'Member price': '회원가',
+  // Owner, 2027-01-01: app-only prices in the top bar
+  'No app-only prices right now. Look again soon.':
+    '지금은 앱 전용 가격이 없습니다. 곧 다시 확인해 주세요.',
+  SALE: 'SALE',
+  'Scan to buy': '스캔해서 구매',
+  'You get these prices only when you pay with HayPay.':
+    'HayPay로 결제할 때만 받을 수 있는 가격입니다.',
+  'You save {amount}': '{amount} 절약',
+  '{name} on sale: {price}, was {was}': '{name} 할인: {price}, 원래 {was}',
 };

@@ -26,6 +26,7 @@ import {
   Directions,
 } from '@manorg/app-native';
 import type { StorePage } from '../../../src/shared';
+import { useShowDeals } from '../../../src/lib/bar-deals';
 import { useSession } from '../../../src/lib/session';
 import { rememberStore, storePath } from '../../../src/lib/store-choice';
 import { useUnread } from '../../../src/lib/unread';
@@ -40,10 +41,11 @@ export default function Store() {
   const { guest } = useSession();
   const unread = useUnread();
   const state = useLoad<StorePage>(storePath(storeId, guest));
+  useShowDeals(state.data);
   const account = (go: () => void) => () => (guest ? askToSignIn.fire() : go());
   return (
     <View style={{ flex: 1, backgroundColor: C.paper }}>
-      <AppBar back storeId={storeId} />
+      <AppBar back storeId={storeId} sales />
       <Page bottom={40}>
         <Loaded state={state}>
           {(p) => (

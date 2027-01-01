@@ -21,6 +21,11 @@ export function storeAskId(path: string): string | null {
   return /^\/app\/stores\/([^/]+)\/ask$/.exec(path)?.[1] ?? null;
 }
 
+/** The store id on its page of app-only prices, or null. */
+export function storeDealsId(path: string): string | null {
+  return /^\/app\/stores\/([^/]+)\/deals$/.exec(path)?.[1] ?? null;
+}
+
 /** A receipt, `/app/purchases/:id`, or null. The list itself is not one. */
 export function purchaseId(path: string): string | null {
   return /^\/app\/purchases\/([^/]+)$/.exec(path)?.[1] ?? null;
@@ -38,6 +43,7 @@ export function insideStore(path: string): boolean {
     storePageId(path) !== null ||
     storePickupId(path) !== null ||
     storeAskId(path) !== null ||
+    storeDealsId(path) !== null ||
     purchaseId(path) !== null
   );
 }
@@ -48,6 +54,7 @@ export function insideStore(path: string): boolean {
  */
 export function tabSelected(path: string, href: string): boolean {
   if (path === '/app/basket' || storeChatId(path)) return href === '/app/scan';
+  if (storeDealsId(path)) return href === '/app/scan';
   return path === href || path.startsWith(`${href}/`);
 }
 
@@ -60,6 +67,7 @@ export function showAppBar(path: string): boolean {
     storePageId(path) !== null ||
     storePickupId(path) !== null ||
     storeAskId(path) !== null ||
+    storeDealsId(path) !== null ||
     purchaseId(path) !== null
   );
 }
@@ -73,6 +81,8 @@ export function barBack(path: string): string | null {
   if (pickup) return `/app/stores/${pickup}`;
   const ask = storeAskId(path);
   if (ask) return `/app/stores/${ask}`;
+  const deals = storeDealsId(path);
+  if (deals) return `/app/stores/${deals}`;
   if (storePageId(path)) return '/app/stores';
   if (purchaseId(path)) return '/app/purchases';
   return null;
