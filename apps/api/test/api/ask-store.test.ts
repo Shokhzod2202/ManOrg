@@ -227,8 +227,7 @@ describe('how shoppers reach the store (owner, 2027-01-01)', () => {
     expect(guest.body.store.telegram).toBe('halal_mart');
     expect(
       (await auditFor(storeId, { organizationId: storeId, userId: owner.userId })).some(
-        (a) =>
-          (a.after as { contactTelegram?: string } | null)?.contactTelegram === 'halal_mart',
+        (a) => (a.after as { contactTelegram?: string } | null)?.contactTelegram === 'halal_mart',
       ),
     ).toBe(true);
   });
