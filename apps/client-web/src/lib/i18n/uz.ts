@@ -655,4 +655,13 @@ export const uz: Record<string, string> = {
     'Bu doʻkonda hali mahsulot qidira olmayman. Xodimlardan soʻraymi?',
   'Message in HayPay': 'HayPay orqali xabar',
   'Shelf {label}': 'Javon {label}',
+  // Owner, 2027-01-01: app-only prices in the top bar
+  'No app-only prices right now. Look again soon.':
+    'Hozircha faqat ilova uchun narxlar yo‘q. Keyinroq yana qarang.',
+  SALE: 'SALE',
+  'Scan to buy': 'Skanerlab sotib olish',
+  'You get these prices only when you pay with HayPay.':
+    'Bu narxlar faqat HayPay orqali to‘laganda amal qiladi.',
+  'You save {amount}': '{amount} tejaysiz',
+  '{name} on sale: {price}, was {was}': '{name} chegirmada: {price}, avval {was}',
 };

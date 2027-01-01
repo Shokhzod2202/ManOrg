@@ -2,8 +2,10 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { DealRotor } from './deal-rotor';
 import { Icon } from './icons';
 import { get } from '../lib/api';
+import { useBarDeals } from '../lib/bar-deals';
 import { BASE_PATH, logoSrc } from '../lib/base';
 import { askToSignIn, storePath } from '../lib/guest';
 import { t } from '../lib/i18n';
@@ -14,6 +16,7 @@ import {
   purchaseId,
   storeAskId,
   storeChatId,
+  storeDealsId,
   storePageId,
   storePickupId,
 } from '../lib/tabs';
@@ -32,8 +35,9 @@ import { useUnread } from '../lib/unread';
 export function AppBar({ path, backHref: up }: { path: string; backHref?: string | null }) {
   const { me, guest } = useSession();
   const search = useSearchParams();
-  // The AI manager opened from Scan goes back to Scan, where the basket is.
-  const backHref = storeAskId(path) && search.get('from') === 'scan' ? '/app/scan' : up;
+  // The AI manager and the app-only prices opened from Scan go back to Scan, where the basket is.
+  const fromScan = search.get('from') === 'scan' && (storeAskId(path) || storeDealsId(path));
+  const backHref = fromScan ? '/app/scan' : up;
   const [stores, setStores] = useState<StoreRow[] | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const unread = useUnread(path);
@@ -61,6 +65,7 @@ export function AppBar({ path, backHref: up }: { path: string; backHref?: string
     storePageId(path) ??
     storePickupId(path) ??
     storeAskId(path) ??
+    storeDealsId(path) ??
     (path === '/app/basket' ? search.get('store') : null) ??
     purchaseStore;
   const waitingForStore = Boolean(receipt) && !purchaseStore;
@@ -118,6 +123,7 @@ export function AppBar({ path, backHref: up }: { path: string; backHref?: string
   const cartCount = store?.basketCount ?? 0;
   const messagesOn = Boolean(storeChatId(path));
   const basketOn = path === '/app/basket';
+  const deals = useBarDeals(store?.id);
 
   return (
     <header className="app-bar" data-testid="app-bar">
@@ -157,7 +163,10 @@ export function AppBar({ path, backHref: up }: { path: string; backHref?: string
           data-testid="bar-lockup"
         />
       )}
-      <div className="app-bar-title">
+      <DealRotor
+        deals={deals}
+        href={`/app/stores/${store?.id}/deals${path === '/app/scan' ? '?from=scan' : ''}`}
+      >
         <span className="app-bar-hello">
           {firstName ? t('Hello, {name}', { name: firstName }) : t('HayPay')}
         </span>
@@ -190,7 +199,7 @@ export function AppBar({ path, backHref: up }: { path: string; backHref?: string
         ) : (
           <span className="app-bar-name">{me?.name ?? (guest ? t('Guest') : '')}</span>
         )}
-      </div>
+      </DealRotor>
       <Link
         href={chatHref}
         className={`app-bar-btn${messagesOn ? ' on' : ''}${guest ? ' locked' : ''}`}
