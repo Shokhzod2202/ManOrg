@@ -1289,6 +1289,9 @@ main.content:has(.map-page) {
   color: var(--ink);
   padding: 0.3rem 0.7rem;
 }
+.chip-btn:not(.on):hover {
+  background: var(--hover);
+}
 .chip-btn.on {
   background: var(--green);
   color: var(--on-primary);
@@ -3417,9 +3420,21 @@ button.rep-prod .mbar-fill {
 }
 .stock-worth-line {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+}
+.stock-worth-line > :first-child {
+  flex: none;
+  max-width: 60%;
+}
+.stock-stats {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  text-align: center;
 }
 .stock-worth {
   font-family: var(--heading);
@@ -3444,10 +3459,12 @@ button.rep-prod .mbar-fill {
 }
 button.stock-tile {
   position: relative;
-  /* A bit over three fit, so the cut-off fourth shows the row goes on. */
-  flex: 0 0 30%;
-  min-width: 0;
+  /* A bit over three fit, so the cut-off fourth shows the row goes on; a longer word (Uzbek,
+     Russian) widens its own tile instead of being cut. */
+  flex: 0 0 auto;
+  min-width: 30%;
   display: grid;
+  justify-content: start;
   gap: 0;
   justify-items: start;
   align-content: center;
@@ -3497,6 +3514,139 @@ button.stock-tile.on {
   button.stock-tile {
     min-width: 0;
   }
+}
+/* Owner, 2027-01-01: Stock Statistics. Numbers with a word each. */
+.stat-grid,
+.stat-worth,
+.stat-soon {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+.stat-worth {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stat-soon {
+  gap: 8px;
+}
+.stat-grid > div,
+.stat-worth > div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.stat-grid b {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat-worth b {
+  font-family: var(--heading);
+  font-size: clamp(1.15rem, 5.6vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+.stat-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-height: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat-read b {
+  font-size: 1.4rem;
+}
+.stat-chart {
+  position: relative;
+  height: 130px;
+  border-bottom: 1px solid var(--line);
+  touch-action: pan-y;
+}
+.stat-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.stat-level {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.stat-area {
+  fill: var(--green);
+  opacity: 0.1;
+}
+.stat-at {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+.stat-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--card);
+}
+.stat-table summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+button.stat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 0;
+  text-align: left;
+  font-weight: 500;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.stat-soon button.stock-tile {
+  min-width: 0;
+}
+button.stat-row:last-child {
+  border-bottom: 0;
+}
+.stat-row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.stat-row-top > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stat-row-top > :last-child:not(:first-child) {
+  flex: none;
+}
+.stat-low {
+  color: var(--red);
 }
 .stock-start {
   display: grid;
