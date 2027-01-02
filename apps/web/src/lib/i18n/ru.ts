@@ -1738,4 +1738,11 @@ export const ru: Record<string, string> = {
   'I give up this money and these points.': 'Я отказываюсь от этих денег и баллов.',
   'Keep my account': 'Оставить аккаунт',
   'Delete for good': 'Удалить навсегда',
+
+  // Pasting a payment proof, 2027-01-01
+  Paste: 'Вставить',
+  'No picture to paste. Copy a photo first, then tap Paste.':
+    'Нечего вставить. Сначала скопируйте фото, затем нажмите «Вставить».',
+  'Could not read the clipboard. Allow pasting, or choose the files instead.':
+    'Не удалось прочитать буфер обмена. Разрешите вставку или выберите файлы.',
 };
