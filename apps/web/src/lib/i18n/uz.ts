@@ -1751,4 +1751,11 @@ export const uz: Record<string, string> = {
   'I give up this money and these points.': 'Bu pul va ballardan voz kechaman.',
   'Keep my account': 'Hisobimni qoldirish',
   'Delete for good': 'Butunlay o‘chirish',
+
+  // Pasting a payment proof, 2027-01-01
+  Paste: 'Joylash',
+  'No picture to paste. Copy a photo first, then tap Paste.':
+    'Joylash uchun rasm yoʻq. Avval rasmni nusxalang, keyin Joylashni bosing.',
+  'Could not read the clipboard. Allow pasting, or choose the files instead.':
+    'Bufer oʻqilmadi. Joylashga ruxsat bering yoki fayllarni tanlang.',
 };

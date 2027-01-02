@@ -2,6 +2,7 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { ConfirmDialog } from './confirm-dialog';
 import { Icon } from './icons';
+import { ProofField } from './proof-field';
 import { ErrorNote, FieldError } from './ui';
 import { patch, post } from '../lib/api';
 import { seoulDate, shortDate, won } from '../lib/format';
@@ -325,15 +326,9 @@ export function TaxInvoiceForm({
         {t('Note (optional)')}
         <input value={f.note} maxLength={500} onChange={(e) => set({ note: e.target.value })} />
       </label>
-      <label>
-        {t('Tax invoice: picture or PDF (optional)')}
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp,application/pdf"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-        />
+      <ProofField label={t('Tax invoice: picture or PDF (optional)')} onFile={setFile}>
         <FieldError fields={act.fields} name="file" />
-      </label>
+      </ProofField>
       <ErrorNote error={act.error} />
       <div className="row">
         <button type="button" className="ghost" onClick={onCancel}>

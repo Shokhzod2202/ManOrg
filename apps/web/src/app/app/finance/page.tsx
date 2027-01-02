@@ -2,6 +2,7 @@
 
 import { confirmAction } from '../../../components/confirm';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { ProofField } from '../../../components/proof-field';
 import { Empty, ErrorBox, Loading, PageHead } from '../../../components/ui';
 import {
   api,
@@ -1252,6 +1253,7 @@ function ContractorPayments({
   const [amount, setAmount] = useState<number | ''>('');
   const [note, setNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [sent, setSent] = useState(0);
   const [err, setErr] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -1272,6 +1274,8 @@ function ContractorPayments({
       setAmount('');
       setNote('');
       setFile(null);
+      // A new, empty file field.
+      setSent((n) => n + 1);
       setMsg(t('Sent. It counts once the bakery approves it.'));
       list.reload();
       onChange();
@@ -1334,15 +1338,11 @@ function ContractorPayments({
               onChange={(e) => setAmount(e.target.value ? Math.round(Number(e.target.value)) : '')}
             />
           </label>
-          <label className="field">
-            {t('Proof (transfer receipt: photo or PDF, up to 10 MB)')}
-            <input
-              type="file"
-              required
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
-          </label>
+          <ProofField
+            key={sent}
+            label={t('Proof (transfer receipt: photo or PDF, up to 10 MB)')}
+            onFile={setFile}
+          />
         </div>
         <label className="field">
           {t('Note (optional)')}
