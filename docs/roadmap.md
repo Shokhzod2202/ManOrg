@@ -24,13 +24,13 @@ page is a record, not a plan of work.
   **partly built**: one order now runs from the store to the distributor and back at 360x640 in all
   four languages before every update (`apps/market-web/e2e/order-loop.pw.ts`); tier 2 is next. See
   [`critical-flows.md`](critical-flows.md) and its Ideas.
-- **Move hosting from the Bakery PC to AWS.** Problem: the live app runs on one shop PC (with the
+- **Move hosting off the Bakery PC.** Problem: the live app ran on one shop PC (with the
   Shop PC as standby), so a power cut or Windows update can take every organization down. Idea:
   managed hosting with backups and an hourly health check that places and cancels a test order.
   Status: **partly built**: a daily backup that is proved by restoring it
   ([decision](decisions/2026-12-30-db-backup.md)) is ready to turn on, and the hourly check is
-  ready and waits for its test account ([decision](decisions/2026-12-30-health-check.md)); moving
-  the hosting is not started.
+  ready and waits for its test account ([decision](decisions/2026-12-30-health-check.md)).
+  The owner moved the hosting to Oracle Cloud (2027-01-01).
 
 ## The network
 
@@ -53,8 +53,9 @@ page is a record, not a plan of work.
   run out, and the next orders prepared by supplier for a person to check.
 - **Price comparison across suppliers.** Problem: the same product costs differently at each
   distributor. Idea: show the store each supplier's price side by side when ordering. Status:
-  **idea**. Careful: each distributor's prices are its own business data; agree with the owner
-  how this is shown before building.
+  **built, base version** ([decision](decisions/2027-01-01-compare-supplier-prices.md)): a store
+  sees only its own suppliers' prices for it, and no supplier sees another's. Next: the same line in
+  the phone app.
 - **Profit reports.** Problem: owners don't know which products make money. Idea: sales, margin
   per product, slow sellers, including kiosk and POS data. Status: **partly built** (sales
   reports; margin per product and slow sellers,
@@ -126,7 +127,8 @@ page is a record, not a plan of work.
 - **Halal shops map with deeper statistics behind a paywall.** Status: **partly built** (HayPay
   Stores map, #91; area statistics at `/v2/stats/` in the halal-shops-map repository, free for now).
   A real paywall needs the statistics served by HayPay to people who paid, because that site and its
-  files are public: **open question** for the owner.
+  files are public: **open question** for the owner. Owner, 2027-01-01: no statistics in HayPay
+  for now.
 - **Pay later.** Problem: a customer in a hurry takes something without paying (common in an
   unmanned store) and has no easy way to settle it. Idea: a Pay later button so they can pay or
   message the store from outside, for example from the car. Status: **base version built**, off

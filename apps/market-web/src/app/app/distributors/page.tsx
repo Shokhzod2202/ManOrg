@@ -52,6 +52,9 @@ export default function Suppliers() {
         : [],
     [admin],
   );
+  const suppliers =
+    (list.data?.items ?? []).filter((s) => s.status === 'approved').length +
+    (manual.data ?? []).length;
   const seesMoney = org?.role === 'admin';
   const owed = useLoad(async () => {
     // What is owed is for admins (decided 2026-12-26, owner).
@@ -285,6 +288,13 @@ export default function Suppliers() {
           );
         }}
       </Loaded>
+      {/* Decided 2027-01-01 (owner): only with two suppliers or more is there anything to compare. */}
+      {admin && !sorting && suppliers > 1 ? (
+        <Link className="card row between" href="/app/distributors/prices" data-testid="compare">
+          <strong>{t('Compare prices')}</strong>
+          <Icon name="right" size={20} />
+        </Link>
+      ) : null}
     </div>
   );
 }

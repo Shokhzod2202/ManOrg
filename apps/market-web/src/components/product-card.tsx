@@ -52,7 +52,10 @@ export function ProductCard({
   number,
   warn,
   actionsInTags = false,
+  afterPrice,
 }: {
+  /** Decided 2027-01-01 (owner): a short line under the price, e.g. a cheaper supplier. */
+  afterPrice?: ReactNode;
   /** The buttons sit at the right end of the flags' line instead of a line of their own. */
   actionsInTags?: boolean;
   /** Decided 2026-12-09 (owner): a warning on the seller's own list, e.g. "No barcode". */
@@ -168,6 +171,7 @@ export function ProductCard({
             )}
           </span>
         ) : null}
+        {afterPrice}
         {p.sale?.until ? (
           <span className="sale-note">
             {t('Sale until {date}', { date: shortDate(p.sale.until) })}

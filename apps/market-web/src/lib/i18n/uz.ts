@@ -3693,4 +3693,15 @@ export const uz: Record<string, string> = {
   'bought {price}': 'olingan {price}',
   'runs out {date}': '{date} tugaydi',
   'shelf {price}': 'sotuv {price}',
+  // Comparing suppliers' prices, 2027-01-01
+  'Cheaper at {name}: {price}': '{name}da arzonroq: {price}',
+  'Last order {date}': 'Oxirgi buyurtma {date}',
+  'Compare prices': 'Narxlarni solishtirish',
+  'No product is sold by two of your suppliers yet. Products match by barcode.':
+    'Hozircha ikkita taʼminotchingiz sotadigan umumiy mahsulot yoʻq. Mahsulotlar shtrix-kod boʻyicha topiladi.',
+  'Product or supplier': 'Mahsulot yoki taʼminotchi',
+  'You pay {amount} more': '{amount} ortiqcha toʻlayapsiz',
+  'Let your AI assistant find the cheapest supplier':
+    'Eng arzon taʼminotchini AI yordamchingiz topsin',
+  'Copy this prompt into your assistant.': 'Bu matnni yordamchingizga nusxalang.',
 };

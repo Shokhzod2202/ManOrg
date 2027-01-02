@@ -95,6 +95,17 @@ export const ORDER_PROMPT = `Attached is my order list (a note, a photo or a mes
 4. Show me the order (product, quantity, price) and the delivery date, and wait for my OK.
 5. Then call place_order with supplier_id, delivery_date (YYYY-MM-DD) and the lines (product_id and quantity).`;
 
+/** Decided 2027-01-01 (owner): Suppliers → Compare prices. */
+export const COMPARE_PRICES_PROMPT = `Compare my suppliers' prices in HAYDAR and tell me where to buy.
+
+1. Call whoami, then compare_supplier_prices with limit 200. It lists products that two or more of my suppliers sell, at my own prices. Compare pricePerPiece, not unitPrice: a box holds many pieces.
+2. Show me a table, the largest payMore first: product, where I ordered it last and that price, the cheapest supplier and its price, and the difference per piece. Leave out products where payMore is 0. If total is larger than the number you got, say so.
+3. Then suggest which supplier to buy each product from. Do not suggest splitting an order over many suppliers for a few won: say when the saving is too small to be worth it.
+4. Do not order anything unless I ask. Then use list_suppliers, supplier_catalog and place_order, show me the order first and wait for my OK. A Manual supplier's order is placed in the app: tell me what to pick there.
+5. If you are not connected to HAYDAR, tell me so and ask me for the suppliers' price lists instead. Do not guess a price.
+
+Answer in my language.`;
+
 /** Decided 2026-12-29 (issue 166): a Manual supplier's page → Categories. */
 export const manualSupplierCategoriesPrompt = (
   supplier: string,

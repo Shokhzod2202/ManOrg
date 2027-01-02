@@ -3626,4 +3626,15 @@ export const ko: Record<string, string> = {
   'bought {price}': '구매 {price}',
   'runs out {date}': '{date} 소진',
   'shelf {price}': '판매 {price}',
+  // Comparing suppliers' prices, 2027-01-01
+  'Cheaper at {name}: {price}': '{name}에서 더 저렴: {price}',
+  'Last order {date}': '마지막 주문 {date}',
+  'Compare prices': '가격 비교',
+  'No product is sold by two of your suppliers yet. Products match by barcode.':
+    '두 공급업체가 함께 파는 상품이 아직 없어요. 상품은 바코드로 맞춰집니다.',
+  'Product or supplier': '상품 또는 공급업체',
+  'You pay {amount} more': '{amount} 더 내고 있어요',
+  'Let your AI assistant find the cheapest supplier':
+    'AI 비서에게 가장 저렴한 공급업체를 찾게 하세요',
+  'Copy this prompt into your assistant.': '이 프롬프트를 AI 비서에 붙여넣으세요.',
 };

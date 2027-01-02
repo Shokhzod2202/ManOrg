@@ -228,7 +228,7 @@ const DISTRIBUTOR_ONLY = [
   '/app/organization/telegram',
 ];
 /** Pages under an open one that only stores use: what suppliers send that the POS has not got. */
-const STORE_ONLY = ['/app/inventory/unregistered'];
+const STORE_ONLY = ['/app/inventory/unregistered', '/app/distributors/prices'];
 /** Pages under Organization management (open to everyone) that only admins use. */
 const ADMINS_ONLY = ['/app/organization/notifications', '/app/organization/telegram'];
 

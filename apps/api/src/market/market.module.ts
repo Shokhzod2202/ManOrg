@@ -41,6 +41,7 @@ import { PromotionsService } from './promotions.service';
 import { OrderDraftsController } from './order-drafts.controller';
 import { OrderDraftsService } from './order-drafts.service';
 import { OrderSuggestionsService } from './order-suggestions.service';
+import { PriceComparisonService } from './price-comparison.service';
 import { ProductOffersController } from './product-offers.controller';
 import { ProductOffersService } from './product-offers.service';
 import { PartnersController } from './partners.controller';
@@ -112,6 +113,7 @@ import { GeocodeService } from '../organizations/geocode';
     PartnersService,
     OrderDraftsService,
     OrderSuggestionsService,
+    PriceComparisonService,
     ProductOffersService,
     SalesService,
     SlowSellersService,
